@@ -155,5 +155,16 @@ dt { font-size: 13px; color: #565260; } dt mark { display: block; width: max-con
 }
 @media (prefers-reduced-motion: reduce) { .play, .panel, .card { animation: none; } }
 /* semua karakter terlihat sekaligus, juga di HP */
-.goods.cast { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 480px) { .goods.cast { gap: 6px; } .goods.cast article { padding: 7px; } .goods.cast h3 { font-size: 16px; } .goods.cast .btn { font-size: 14px; padding: 6px 2px; } }
+.goods.cast { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.goods.cast article { display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 2px 8px; padding: 7px; }
+.goods.cast .face { grid-row: 1 / 4; align-self: start; }
+.goods.cast h3 { font-size: 16px; line-height: 1.1; }
+.goods.cast p { font-size: 13px; line-height: 1.25; }
+.goods.cast .btn, .goods.cast .done { grid-column: 1 / -1; margin-top: 4px; }
+@media (max-width: 480px) {
+  .goods.cast { gap: 7px; }
+  .goods.cast article { grid-template-columns: 44px minmax(0, 1fr); gap: 1px 7px; padding: 5px 6px; }
+  .goods.cast h3 { font-size: 14.5px; }
+  .goods.cast p { font-size: 12px; line-height: 1.2; }
+  .goods.cast .btn, .goods.cast .done { font-size: 15px; padding: 4px; min-height: 40px; margin-top: 3px; }
+}

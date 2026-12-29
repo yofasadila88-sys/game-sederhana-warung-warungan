@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { costume } from './costumes.js';
 import { faceTexture, EXPRESSIONS, FACE_W, LOOKS } from './face.js';
+import { canvasTexture } from './atlas.js';
 import { SHOES } from '../state/catalog.js';
 import { mulberry32 } from '../sim/spawner.js';
 
@@ -20,6 +21,10 @@ const BODIES = {
     outfit: 'mutia', hair: 'cepol', long: true, native: 'pump', bracelet: true, tall: 1.12, scale: 1.05, head: 0.86, headY: 0.19, legLen: 1.3, armY: 0.35, hairRough: 0.5, neck: 0.9, armX: 0.14, legX: 0.07, arm: 0.84, leg: 0.88, sleeve: [1, 1], pant: 1, foot: 1, armOut: 0.04, hip: 0.84, capeZ: -0.16,
     torso: [[0.168, -0.1], [0.16, -0.04], [0.148, 0.04], [0.142, 0.12], [0.145, 0.2], [0.148, 0.28], [0.135, 0.355], [0.095, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
   },
+  rara: {
+    outfit: 'rara', hair: 'panjang', long: true, native: 'pump', watch: true, glasses: true, badge: true, openCollar: true, cuffLen: 0.62, tall: 1.11, scale: 1.04, head: 0.87, headY: 0.19, legLen: 1.27, armY: 0.35, hairRough: 0.42, neck: 0.95, armX: 0.153, legX: 0.076, arm: 0.95, leg: 0.95, sleeve: [1.05, 1], pant: 1.1, foot: 1, armOut: 0.07, hip: 0.95, capeZ: -0.18,
+    torso: [[0.184, -0.08], [0.18, -0.02], [0.17, 0.05], [0.163, 0.12], [0.165, 0.2], [0.166, 0.28], [0.147, 0.355], [0.1, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
+  },
   manto: {
     outfit: 'manto', hair: 'ikal', native: 'sandal', bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
     torso: [[0.222, -0.075], [0.23, 0.0], [0.234, 0.09], [0.228, 0.18], [0.214, 0.27], [0.196, 0.335], [0.16, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.05,
@@ -36,6 +41,7 @@ const bump = (d, x, y, z, r) => {
 function headPoint(d, out = V(), hair) {
   if (hair === 'ikal') return manHead(d, out);
   if (hair === 'cepol') return womanHead(d, out);
+  if (hair === 'panjang') return womanHead(d, out, 0.08);
   let r = 1;
   r += 0.085 * (bump(d, 0.62, -0.42, 0.68, 0.42) + bump(d, -0.62, -0.42, 0.68, 0.42)); // pipi
   r += 0.045 * bump(d, 0, -0.86, 0.6, 0.3); // dagu
@@ -48,9 +54,9 @@ function headPoint(d, out = V(), hair) {
   return out.set(d.x * r * 0.222, d.y * r * 0.243, d.z * r * 0.215);
 }
 /** Wajah oval, dagu kecil, hidung mungil. */
-function womanHead(d, out) {
+function womanHead(d, out, pipi = 0.05) {
   let r = 1;
-  r += 0.05 * (bump(d, 0.62, -0.36, 0.68, 0.4) + bump(d, -0.62, -0.36, 0.68, 0.4)) + 0.05 * bump(d, 0, -0.88, 0.5, 0.28);
+  r += pipi * (bump(d, 0.62, -0.36, 0.68, 0.4) + bump(d, -0.62, -0.36, 0.68, 0.4)) + 0.05 * bump(d, 0, -0.88, 0.5, 0.28);
   r += 0.05 * bump(d, 0, 0.35, -1, 0.7);
   r -= 0.022 * (bump(d, 0.36, -0.04, 0.93, 0.2) + bump(d, -0.36, -0.04, 0.93, 0.2));
   r += 0.1 * bump(d, 0, -0.275, 0.96, 0.12) + 0.035 * bump(d, 0, -0.1, 1, 0.12);
@@ -73,6 +79,7 @@ function manHead(d, out) {
 const hairline = (d, hair) => {
   const a = Math.abs(Math.atan2(d.x, d.z)); // 0 depan .. PI belakang
   const s = THREE.MathUtils.smoothstep;
+  if (hair === 'panjang') return 0.84 - 0.72 * s(a, 0.6, 1.35) - 0.5 * s(a, 1.6, 2.4);
   if (hair === 'cepol') return 0.7 - 0.7 * s(a, 0.28, 1.2) - 0.08 * s(a, 1.4, 1.8) - 0.4 * s(a, 1.8, 2.5);
   if (hair === 'ikal') return 0.6 + 0.05 * Math.cos(a * 5) - 0.62 * s(a, 0.85, 1.2) - 0.1 * s(a, 1.5, 1.8) - 0.4 * s(a, 1.8, 2.4);
   return 0.6 - 0.5 * s(a, 0.75, 1.25) - 0.12 * s(a, 1.5, 1.9) - 0.42 * s(a, 1.9, 2.6);
@@ -228,6 +235,89 @@ function bunHair() {
   }
   return mergeGeometries(parts);
 }
+
+/** Rambut panjang bergelombang, belah samping, jatuh melewati bahu. */
+function longHair() {
+  const rng = mulberry32(47);
+  const part = V(0.24, 0.88, 0.4).normalize(); // titik belahan
+  const EDGE = 0.98; // sudut bukaan wajah
+  const S = THREE.MathUtils.smoothstep;
+  const d = V(); const e = V();
+  // a: sudut keliling, t: 0 belahan .. 1 ujung rambut
+  const at = (a, t, lift = 0, len = 1, out = V()) => {
+    const back = S(Math.abs(a), EDGE, PI); // 0 dekat wajah .. 1 belakang
+    const K = 0.45;
+    e.set(Math.sin(a), 0.02, Math.cos(a));
+    if (t <= K) {
+      d.copy(part).lerp(e, Math.sin((t / K) * PI / 2)).normalize();
+      return headPoint(d, out, 'panjang').multiplyScalar(1.045 + 0.1 * S(t / K, 0, 0.55) + lift);
+    }
+    const u = (t - K) / (1 - K);
+    headPoint(e.normalize(), out, 'panjang').multiplyScalar(1.145 + lift);
+    const drop = (0.4 + 0.1 * back) * len;
+    const amp = S(u, 0, 0.35);
+    const side = (Math.sin(u * 8.5 + a * 2.2) * 0.021 + Math.sin(a * 9 + u * 6) * 0.007) * amp; // gelombang menyamping
+    const puff = (Math.sin(u * 8.5 + a * 2.2 + 1.3) * 0.02 + Math.sin(a * 7) * 0.008) * amp; // gelombang keluar-masuk
+    const flare = 1 + 0.12 * Math.sin(u * PI * 0.9) - 0.06 * u * (1 - back);
+    out.x = out.x * flare + Math.cos(a) * side + Math.sin(a) * puff;
+    out.z = out.z * (1 + 0.07 * u) - Math.sin(a) * side + Math.cos(a) * puff - 0.012 * back;
+    out.y -= u * drop;
+    return out;
+  };
+  const sheet = new THREE.PlaneGeometry(1, 1, 90, 30);
+  const p = sheet.attributes.position; const uv = sheet.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const a = EDGE + uv.getX(i) * (PI * 2 - EDGE * 2);
+    const q = at(a > PI ? a - PI * 2 : a, 1 - uv.getY(i), 0, 0.95);
+    p.setXYZ(i, q.x, q.y, q.z);
+  }
+  sheet.computeVertexNormals();
+  const parts = [sheet];
+  const N = 150;
+  for (let i = 0; i < N; i++) {
+    const a = EDGE - 0.03 + ((i + rng() * 0.6) / N) * (PI * 2 - EDGE * 2 + 0.06);
+    const s = a > PI ? a - PI * 2 : a;
+    const len = 0.9 + rng() * 0.16; const lift = rng() * 0.022;
+    const pts = Array.from({ length: 19 }, (_, k) => at(s, k / 18, lift, len, V()));
+    const curve = new THREE.CatmullRomCurve3(pts); const seg = 28;
+    const g = new THREE.TubeGeometry(curve, seg, 0.006 + rng() * 0.0045, 5); const q = g.attributes.position;
+    for (let k = Math.floor(seg * 0.7); k <= seg; k++) { // ujung meruncing
+      curve.getPointAt(k / seg, d); const f = 1 - 0.92 * ((k / seg - 0.7) / 0.3) ** 1.6 || 1;
+      for (let n = 0; n < 6; n++) { const m = k * 6 + n; if (k / seg > 0.7) q.setXYZ(m, d.x + (q.getX(m) - d.x) * f, d.y + (q.getY(m) - d.y) * f, d.z + (q.getZ(m) - d.z) * f); }
+    }
+    parts.push(g);
+  }
+  return mergeGeometries(parts);
+}
+
+/** Kacamata cat-eye tipis: bingkai dan lensa terpisah. */
+function glassesParts() {
+  const z = (x) => 0.232 - x * x * 1.9;
+  const rim = []; const lens = [];
+  for (const s of [-1, 1]) {
+    const pts = Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * PI * 2; const c = Math.cos(a); const n = Math.sin(a);
+      const x = 0.085 + c * 0.061 + 0.006 * n * c; const y = -0.022 + n * 0.046 + 0.011 * c + 0.007 * c * n; // sudut luar atas terangkat
+      return V(s * x, y, z(x));
+    });
+    rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 56, 0.0046, 6, true));
+    rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 0.143, 0.008, z(0.143)), V(s * 0.176, 0.008, 0.15), V(s * 0.222, 0.002, 0.03)]), 12, 0.0034, 5));
+    const g = new THREE.CircleGeometry(1, 28); const q = g.attributes.position;
+    for (let i = 1; i < q.count; i++) { const v = pts[(s > 0 ? i - 1 : 28 - i + 1) % 28]; q.setXYZ(i, v.x, v.y, v.z); }
+    q.setXYZ(0, s * 0.083, -0.02, z(0.083)); g.computeVertexNormals(); lens.push(g);
+  }
+  rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.028, -0.012, z(0.028)), V(0, -0.004, z(0) + 0.002), V(0.028, -0.012, z(0.028))]), 10, 0.0036, 6));
+  return { rim: mergeGeometries(rim), lens: mergeGeometries(lens) };
+}
+
+/** Kartu nama yang tergantung di tali leher. */
+const badgeTexture = () => canvasTexture(128, 180, (c, w, h) => {
+  c.fillStyle = '#eef1f7'; c.fillRect(0, 0, w, h); c.fillStyle = '#22305f'; c.fillRect(0, 0, w, 48);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = '34px "Lilita One", sans-serif'; c.fillText('RARA', w / 2, 26);
+  c.fillStyle = '#c3cce0'; c.fillRect(36, 60, 56, 66); c.fillStyle = '#1c1715'; c.beginPath(); c.arc(64, 88, 20, 0, 7); c.fill(); c.fillRect(44, 88, 40, 30);
+  c.fillStyle = '#e0ab86'; c.beginPath(); c.ellipse(64, 92, 12, 15, 0, 0, 7); c.fill();
+  c.fillStyle = '#22305f'; c.fillRect(26, 138, 76, 8); c.fillRect(38, 154, 52, 6);
+});
 
 function earGeometry(s) {
   const a = new THREE.SphereGeometry(0.05, 16, 12); a.scale(0.36, 1, 0.68);
@@ -393,12 +483,14 @@ export class Character {
     this.mat = {
       face: M({ map: this.faces.netral, vertexColors: true, roughness: 0.52 }),
       skin: M({ color: SKIN, roughness: 0.55 }),
-      hair: M({ color: HAIR, roughness: B.hairRough }),
+      hair: M({ color: HAIR, roughness: B.hairRough, side: B.hair === 'panjang' ? THREE.DoubleSide : THREE.FrontSide }),
       shirt: M({ roughness: 0.85, side: THREE.DoubleSide }),
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
       sandal: M({ color: '#26272b', roughness: B.native === 'pump' ? 0.3 : 0.8 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
+      ...(B.glasses && { frame: M({ color: '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
+      ...(B.badge && { badge: M({ map: badgeTexture(), roughness: 0.4 }) }),
       cape: M({ side: THREE.DoubleSide, roughness: 0.8 }),
     };
     const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, this.mat[mat]); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -417,18 +509,26 @@ export class Character {
       torso.computeVertexNormals();
     }
     this.shirt = mesh(torso, 'shirt', j.spine);
-    mesh(new THREE.TorusGeometry(B.torso.at(-1)[0] + 0.002, 0.011, 8, 24).rotateX(PI / 2).translate(0, 0.434, 0), 'sleeve', j.spine);
+    if (!B.openCollar) mesh(new THREE.TorusGeometry(B.torso.at(-1)[0] + 0.002, 0.011, 8, 24).rotateX(PI / 2).translate(0, 0.434, 0), 'sleeve', j.spine);
     mesh(new THREE.CylinderGeometry(0.052 * B.neck, 0.06 * B.neck * 0.92, 0.1, 18).translate(0, 0.45, 0), 'skin', j.spine);
 
-    if (B.long) mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.045, 28, 1, true, 0.4, PI * 2 - 0.8).translate(0, 0.452, 0), 'sleeve', j.spine); // kerah tegak
+    if (B.openCollar) { // kerah kemeja terbuka
+      mesh(new THREE.CylinderGeometry(0.058, 0.074, 0.05, 28, 1, true, 0.62, PI * 2 - 1.24).translate(0, 0.446, 0), 'sleeve', j.spine);
+    } else if (B.long) mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.045, 28, 1, true, 0.4, PI * 2 - 0.8).translate(0, 0.452, 0), 'sleeve', j.spine); // kerah tegak
 
     j.head = joint(j.spine, 0, 0.475, 0.008);
     const head = joint(j.head, 0, B.headY, 0.012);
     head.scale.setScalar(B.head);
     mesh(headGeometry(B.hair, SKIN), 'face', head);
-    mesh(B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : hairGeometry(), 'hair', head).receiveShadow = false;
-    mesh(earGeometry(1), 'skin', head);
-    mesh(earGeometry(-1), 'skin', head);
+    mesh(B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : hairGeometry(), 'hair', head).receiveShadow = false;
+    if (B.hair !== 'panjang') { mesh(earGeometry(1), 'skin', head); mesh(earGeometry(-1), 'skin', head); } // telinga tertutup rambut panjang
+    if (B.glasses) { const g = glassesParts(); mesh(g.rim, 'frame', head); mesh(g.lens, 'lens', head).castShadow = false; }
+    if (B.badge) {
+      this.badge = joint(j.spine, 0, 0.142, B.torso[3][0] * B.depth + 0.008);
+      mesh(new RoundedBoxGeometry(0.066, 0.094, 0.006, 2, 0.003), 'sole', this.badge);
+      mesh(new THREE.PlaneGeometry(0.06, 0.086).translate(0, 0, 0.0036), 'badge', this.badge);
+      mesh(new RoundedBoxGeometry(0.014, 0.02, 0.008, 1, 0.002).translate(0, 0.054, 0), 'silver', this.badge);
+    }
 
     const upperArm = lathe([[0.02, -0.19], [0.036, -0.175], [0.041, -0.1], [0.045, 0]], 16);
     const foreArm = mergeGeometries([
@@ -454,13 +554,18 @@ export class Character {
       const el = (j['e' + k] = joint(arm, 0, -0.175, 0));
       mesh(thick(s < 0 ? foreArm.clone().rotateY(PI) : foreArm, B.arm), 'skin', el);
       if (B.bracelet && s > 0) mesh(new THREE.TorusGeometry(0.0326 * B.arm, 0.0045, 6, 24).rotateX(PI / 2).translate(0, -0.128, 0), 'silver', el);
-      if (cuff) mesh(cuff, 'sleeve', el);
+      if (cuff) mesh(thick(cuff, 1, B.cuffLen ?? 1), 'sleeve', el);
+      if (B.watch && s < 0) {
+        mesh(new THREE.TorusGeometry(0.0335 * B.arm, 0.006, 8, 24).scale(1, 1, 1.9).rotateX(PI / 2).translate(0, -0.128, 0), 'silver', el);
+        mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.011, 20).rotateZ(PI / 2).translate(-0.038 * B.arm, -0.128, 0), 'silver', el);
+        mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.012, 20).rotateZ(PI / 2).translate(-0.0395 * B.arm, -0.128, 0), 'sole', el);
+      }
       const leg = (j['l' + k] = joint(j.hips, s * B.legX, -0.01, 0));
       mesh(thick(pant, B.pant, B.legLen), 'shorts', leg);
       mesh(thick(thigh, B.leg, B.legLen), 'skin', leg);
       const kn = (j['k' + k] = joint(leg, 0, -0.22 * B.legLen, 0));
       mesh(thick(shin, B.leg, B.legLen), 'skin', kn);
-      if (trouser) mesh(thick(trouser, 1, B.legLen), 'shorts', kn);
+      if (trouser) mesh(thick(trouser, B.pant, B.legLen), 'shorts', kn);
       const ft = (j['f' + k] = joint(kn, 0, -0.19 * B.legLen, 0));
       const sh = joint(ft, 0, -0.078, 0);
       sh.scale.setScalar(B.foot);
@@ -477,6 +582,7 @@ export class Character {
   }
 
   setOutfit(id) {
+    if (this.badge) this.badge.visible = id === 'hiu'; // tanda pengenal hanya untuk baju kantornya
     const c = costume(id === 'hiu' ? this.b.outfit : id); // 'hiu' = baju khas karakter
     this.mat.shirt.map = c.shirt; this.mat.sleeve.map = c.sleeve;
     this.mat.shirt.metalness = this.mat.sleeve.metalness = c.metal ? 0.45 : 0;

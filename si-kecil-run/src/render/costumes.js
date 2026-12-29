@@ -62,7 +62,28 @@ const leaf = (c, x, y, s, a) => {
 };
 const vine = (c, x, y, s) => { c.strokeStyle = 'rgba(173,149,179,.5)'; c.lineWidth = 2.5; c.beginPath(); for (let t = 0; t < 9; t += 0.3) { const r = s * (1 - t / 10); c.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); } c.stroke(); };
 
+// Ranting berdaun biru bergaya goresan tinta
+const sprig = (c, x, y, s, a) => {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s); c.strokeStyle = '#3d4c92'; c.lineWidth = 3; c.fillStyle = 'rgba(92,110,184,.38)';
+  c.beginPath(); c.moveTo(0, 50); c.quadraticCurveTo(12, 0, 0, -50); c.stroke();
+  for (let i = 0; i < 7; i++) { c.save(); c.translate(5 - Math.abs(i - 3) * 1.4, 40 - i * 15); c.rotate(i === 6 ? 0 : i % 2 ? 0.95 : -0.95); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-10, -16, 0, -34); c.quadraticCurveTo(10, -16, 0, 0); c.fill(); c.stroke(); c.restore(); }
+  c.restore();
+};
+
 const DEF = {
+  rara: {
+    shorts: '#1f2740', shirt: (c, w, h) => {
+      c.fillStyle = '#f3f1ee'; c.fillRect(0, 0, w, h);
+      for (const s of [-1, 1]) for (const [x, y, k, a] of [[120, 0.24, 0.75, 0.5], [165, 0.42, 0.85, -0.4], [105, 0.6, 0.7, 0.7], [190, 0.72, 0.9, 0.2], [90, 0.87, 0.75, -0.7], [270, 0.9, 0.8, 0.9]]) sprig(c, w / 2 + s * x, h * y, k, s * a);
+      for (const [x, y, a] of [[0, 0.3, 0.2], [70, 0.52, -0.6], [-60, 0.6, 0.6], [0, 0.82, 0]]) sprig(c, (x + w) % w, h * y, 0.8, a);
+      c.strokeStyle = '#d3d0cd'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2 + 12, h * 0.2); c.lineTo(w / 2 + 12, h); c.stroke();
+      c.fillStyle = '#c9ccd3'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(w / 2, h * (0.27 + i * 0.16), 5, 0, 7); c.fill(); }
+      c.strokeStyle = '#25305a'; c.lineWidth = 13; c.beginPath(); c.moveTo(w / 2 - 105, 0); c.lineTo(w / 2, h * 0.56); c.lineTo(w / 2 + 105, 0); c.stroke(); // tali tanda pengenal
+      c.fillStyle = '#dea985'; c.beginPath(); c.moveTo(w / 2 - 80, 0); c.lineTo(w / 2 + 80, 0); c.lineTo(w / 2, h * 0.21); c.fill();
+      for (const s of [-1, 1]) { c.fillStyle = '#fbfaf8'; c.strokeStyle = '#cfccc9'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2 + s * 78, 0); c.lineTo(w / 2 + s * 12, h * 0.185); c.lineTo(w / 2 + s * 100, h * 0.2); c.lineTo(w / 2 + s * 165, 0); c.fill(); c.stroke(); }
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#f3f1ee'; c.fillRect(0, 0, w, h); c.save(); c.scale(1, 0.24); /* tekstur lengan memanjang */ for (let i = 0; i < 9; i++) sprig(c, (i * 131 + 40) % w, (h * (0.08 + ((i * 0.37) % 0.72))) / 0.24, 0.9, i % 2 ? 0.7 : -0.5); c.restore(); c.fillStyle = '#dcd9d6'; c.fillRect(0, h - 20, w, 3); },
+  },
   mutia: {
     shorts: '#222127', shirt: (c, w, h) => {
       c.fillStyle = UNGU; c.fillRect(0, 0, w, h);

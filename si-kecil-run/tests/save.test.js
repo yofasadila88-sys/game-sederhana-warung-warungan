@@ -67,6 +67,13 @@ test('Mutia juga harus dibeli dan tidak ikut terbuka bersama Mang Manto', () => 
   assert.deepEqual([t.money, t.char, t.chars], [0, 'mutia', ['syereyansh', 'manto', 'mutia']]);
   assert.equal(sanitize(JSON.parse(JSON.stringify(t))).char, 'mutia');
 });
+test('Mba Rara harus dibeli dulu', () => {
+  const s = { ...fresh(), money: 499999 };
+  assert.equal(buy(s, 'char', 'rara'), s);
+  const t = buy({ ...s, money: 500000 }, 'char', 'rara');
+  assert.deepEqual([t.money, t.char], [0, 'rara']);
+  assert.equal(sanitize({ ...s, char: 'rara' }).char, 'syereyansh');
+});
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;
   const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);
