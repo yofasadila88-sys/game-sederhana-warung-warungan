@@ -8,6 +8,7 @@ export const CHARACTERS = [
   { id: 'sriyanto', name: 'Pak Sriyanto', price: 1700000, bonus: 0.3, text: 'Komandan', outfit: 'Seragam Komandan', shoe: 'Sepatu Kulit' },
   { id: 'muntolip', name: 'Muntolip', price: 2300000, bonus: 0.4, text: 'Marketing lepas', outfit: 'Kaos Selempang', shoe: 'Kets Hitam' },
   { id: 'alya', name: 'Alya Rona', price: 3000000, bonus: 0.5, text: 'Psikolog', outfit: 'Blazer Ungu', shoe: 'Pantofel Krem' },
+  { id: 'yofasadila', name: 'Yofasadila', price: 4000000, bonus: 0.6, text: 'Bos studio', outfit: 'Jaket Army', shoe: 'Kets Putih' },
 ];
 // 'hiu' dan 'putih' adalah baju/alas kaki khas: tampilannya mengikuti karakter yang dipakai
 export const OUTFITS = [

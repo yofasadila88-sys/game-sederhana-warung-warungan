@@ -195,6 +195,7 @@ test('kemampuan karakter', () => {
   const naik = (ability) => { const s = empty({ ability }); s.items = [{ id: 1, type: 'bebek', s: 2, x: 0, y: 0.8 }]; return run(s, 4).ride.max; };
   assert.ok(naik('muntolip') > RIDE.time * 1.5 && naik(null) === RIDE.time);
   const alya = empty({ ability: 'alya' }); alya.combo = 45; alya.hit(crash, 'side'); run(alya, 300); assert.equal(alya.comboMult, 4);
+  const yofa = empty({ ability: 'yofasadila' }); assert.equal(yofa.comboMult, 2); yofa.combo = 45; assert.equal(yofa.comboMult, 4); yofa.hit(crash, 'side'); assert.equal(yofa.comboMult, 2);
   const biasa = empty(); biasa.combo = 45; biasa.hit(crash, 'side'); assert.equal(biasa.comboMult, 1);
 });
 test('kemampuan tidak mengubah lintasan', () => {

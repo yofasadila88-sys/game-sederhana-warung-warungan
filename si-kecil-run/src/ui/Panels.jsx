@@ -33,14 +33,17 @@ const SWATCH = {
 
 const KIND = { char: [CHARACTERS, 'chars'], outfit: [OUTFITS, 'outfits'], shoe: [SHOES, 'shoes'], pet: [PETS, 'pets'] };
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // bila foto gagal dimuat
 export function Shop({ save, portrait, petPortrait, first = 'char', onBuy, onFeed, onClose }) {
   const [tab, setTab] = useState(first);
   const [faces, setFaces] = useState({});
   useEffect(() => { // satu potret per jeda supaya panel langsung terbuka
     const left = [...(tab === 'pet' ? PETS : CHARACTERS)].find((c) => !faces[c.id]);
     if (!left) return undefined;
-    const t = setTimeout(() => { const img = (tab === 'pet' ? petPortrait : portrait)(left.id); setFaces((f) => ({ ...f, [left.id]: img })); }, 60);
-    return () => clearTimeout(t);
+    let live = true;
+    const t = setTimeout(() => { const put = (img) => live && setFaces((f) => ({ ...f, [left.id]: img }));
+      const img = (tab === 'pet' ? petPortrait : portrait)(left.id); if (img.then) img.then(put, () => put(BLANK)); else put(img); }, 60);
+    return () => { live = false; clearTimeout(t); };
   });
   const me = CHARACTERS.find((c) => c.id === save.char);
   const tabs = (

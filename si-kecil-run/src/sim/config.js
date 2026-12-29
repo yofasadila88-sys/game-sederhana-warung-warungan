@@ -84,6 +84,7 @@ export const ABILITIES = {
   sriyanto: { name: 'Siaga', text: 'Dapat payung saat mulai dan tiap masuk area baru', umbrella: true },
   muntolip: { name: 'Raja Jalanan', text: 'Naik kendaraan 1,6× lebih lama', ride: 1.6 },
   alya: { name: 'Tenang', text: 'Multiplier tidak pernah turun', calm: true },
+  yofasadila: { name: 'Bos Cuan', text: 'Multiplier mulai dari ×2 dan tidak pernah di bawahnya', floor: 2 },
 };
 
 // Kebiasaan hewan peliharaan. Hanya menambah uang, tidak pernah membantu bertahan, supaya tantangan antar teman adil.

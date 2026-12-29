@@ -60,6 +60,7 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 ## Menambah konten
 
 - **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), baju khas di `DEF` (`costumes.js`), dan kemampuan di `ABILITIES` (`config.js`, urutannya sama; tambahkan di akhir).
+- **Karakter dari model 3D jadi** (contoh: Yofasadila): `render/yofasadila.js` menyalin pose animasi game ke tulang model, dan `assets/yofasadila/` berisi model yang sudah diringankan (dari 126 ribu ke 35 ribu segitiga). Asetnya potongan terpisah yang baru diunduh saat karakter dipakai atau Toko dibuka.
 - **Kostum**: satu baris di `OUTFITS` (`catalog.js`), satu gambar di `DEF` (`costumes.js`), satu warna di `SWATCH` (`Panels.jsx`). Skin khusus satu karakter: tambahkan `only: '<id karakter>'`, dan bila rambut atau badannya berubah, isi `skins` di `BODIES` (`character.js`).
 - **Rintangan**: ukuran di `OBSTACLES` (`config.js`), model di `obstacleGeometries` (`props.js`), lalu masukkan ke daftar di `spawner.js`. Tes akan memastikan lintasan tetap bisa dilewati.
 - **Area baru**: satu baris di `AREAS` (`config.js`), pembuat ruas di `LAND` dan suasana di `MOODS` (`world.js`), lagu di `LAGU` (`lagu.js`), suara alam di `ambience` (`audio.js`). Bos di `BOSS` (`config.js`) dan `BOS` (`specials.js`), benda lemparannya di `thrownBaru`. Wujud rintangan khusus: lihat `coastObstacles` (`coast.js`).

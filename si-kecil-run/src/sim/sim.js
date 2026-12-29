@@ -60,7 +60,7 @@ export class RunSim {
 
   speedAt = (s) => (this.diff.v0 + (this.diff.v1 - this.diff.v0) * (1 - Math.exp(-Math.max(0, s) / 1500))) * (this.rule.speed ?? 1);
 
-  get comboMult() { return Math.min(COMBO_MAX, 1 + Math.floor(this.combo / COMBO_STEP)); }
+  get comboMult() { return Math.max(this.can.floor ?? 1, Math.min(COMBO_MAX, 1 + Math.floor(this.combo / COMBO_STEP))); }
   get mult() { return this.comboMult * (this.active.dobel > 0 ? 2 : 1); }
 
   emit(type, data) { this.events.push({ type, ...data }); }

@@ -1,6 +1,7 @@
 import './bend.js';
 import * as THREE from 'three';
 import { Character } from './character.js';
+import * as yofa from './yofasadila.js';
 import { World } from './world.js';
 import { RunView } from './runview.js';
 import { chaserGeometry } from './spooky.js';
@@ -64,7 +65,7 @@ export class Engine {
     const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(s, 0.04).texture; this.scene.environmentIntensity = 0.4; pm.dispose();
   }
 
-  dispose() { cancelAnimationFrame(this.raf); removeEventListener('resize', this.resize); this.r.dispose(); }
+  dispose() { this.gone = true; cancelAnimationFrame(this.raf); removeEventListener('resize', this.resize); this.r.dispose(); }
 
   setQuality(q) {
     this.quality = q;
@@ -92,18 +93,25 @@ export class Engine {
   }
 
   /** Model dibuat saat pertama dibutuhkan lalu disimpan. */
-  character(id) { return (this.cast[id] ??= new Character(id)); }
+  character(id) { return (this.cast[id] ??= id === 'yofasadila' ? new yofa.Yofasadila() : new Character(id)); }
+  /** Model yang berat diunduh saat dibutuhkan. */
+  prepare(id) { return id === 'yofasadila' && !yofa.ready() ? yofa.load() : null; }
   setCharacter(id) {
     const old = this.ch;
     if (old?.id === id) return;
     const c = (this.ch = this.character(id));
-    if (old) { this.scene.remove(old.root); c.root.position.copy(old.root.position); c.root.rotation.copy(old.root.rotation); c.play(old.anim); }
-    this.scene.add(c.root);
+    const stage = old?.root.parent ?? this.scene; // bisa sedang di panggung film pembuka
+    if (old) { stage.remove(old.root); c.root.position.copy(old.root.position); c.root.rotation.copy(old.root.rotation); c.play(old.anim); }
+    stage.add(c.root);
   }
   setPet(id, level = 1) { if (id) this.pet.crown(id, level >= PET_LEVELS); this.pet.set(id || null); }
   /** Hiasan event di jalan; barang yang dikumpulkan ikut berganti bentuk. */
   setEvent(id) { const h = this.world.hias; h.use(id); if (h.now) this.view.items.acara.geometry = h.now.barang; }
-  dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
+  dress(char, outfit, shoe) {
+    this.want = char; const wait = this.prepare(char);
+    if (wait) { wait.then(() => { if (this.want === char && !this.gone) this.dress(char, outfit, shoe); }, () => {}); return; } // sementara itu karakter sebelumnya tetap tampil
+    this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe);
+  }
 
   /** Foto karakter dengan baju khasnya untuk kartu toko. */
   portrait(id, S = 256) {
@@ -113,16 +121,16 @@ export class Engine {
     const keep = { p: c.root.position.clone(), q: c.root.rotation.clone() }; const parent = c.root.parent;
     c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0.25, 0); s.add(c.root);
     c.setOutfit('hiu');
-    if (!live) { c.play('idle'); for (let i = 0; i < 30; i++) c.update(1 / 30); }
+    const was = { anim: c.anim, t: c.t, pose: { ...c.pose } }; const over = c.override; c.override = null; c.play('idle'); for (let i = 0; i < 30; i++) c.update(1 / 30);
     c.root.updateMatrixWorld(true);
-    const y = c.j.head.getWorldPosition(new V()).y + 0.13;
-    const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20); cam.position.set(0, y + 0.05, 2.1 * c.b.tall); cam.lookAt(0, y, 0);
+    const y = c.j.head.getWorldPosition(new V()).y + (c.b.photo?.[1] ?? 0.13);
+    const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20); cam.position.set(0, y + 0.05, c.b.photo?.[0] ?? 2.1 * c.b.tall); cam.lookAt(0, y, 0);
     const size = r.getSize(new THREE.Vector2()); const dpr = r.getPixelRatio();
     r.setPixelRatio(1); r.setSize(S, S, false); r.render(s, cam);
     const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').drawImage(r.domElement, 0, 0);
     r.setPixelRatio(dpr); r.setSize(size.x, size.y, false);
     c.root.position.copy(keep.p); c.root.rotation.copy(keep.q); s.remove(c.root); if (parent) parent.add(c.root);
-    if (live) c.setOutfit(this.wear);
+    if (live) { c.setOutfit(this.wear); c.anim = was.anim; c.t = was.t; Object.assign(c.pose, was.pose); c.override = over; c.update(0); }
     r.render(this.scene, this.cam); // cegah satu frame kosong
     return cv.toDataURL('image/jpeg', 0.9);
   }

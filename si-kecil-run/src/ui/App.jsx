@@ -207,7 +207,7 @@ export default function App() {
   }, [hint, phase, update]);
 
   const portraits = useRef({});
-  const portrait = (id) => (portraits.current[id] ??= eng.current.portrait(id));
+  const portrait = (id) => { const e = eng.current; const wait = e.prepare(id); return wait ? wait.then(() => (portraits.current[id] ??= e.portrait(id))) : (portraits.current[id] ??= e.portrait(id)); };
   const petPortrait = (id) => (portraits.current[`pet-${id}`] ??= eng.current.petPortrait(id));
   const sticker = (id, got) => (portraits.current[`stiker-${id}-${got}`] ??= eng.current.stickerPortrait(id, got));
   const chest = () => { const r = openChest(saveRef.current); if (!r) return null; update(r.save); audio.current.play(r.prize.outfit || r.prize.id === 'jackpot' ? 'langka' : 'peti'); eng.current.showcase('toko'); return r.prize; };
