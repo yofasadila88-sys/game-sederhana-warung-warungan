@@ -20,10 +20,10 @@ export class KameraSajian {
     const tegak = lebar / tinggi < 0.8, s = this.s, k = this.k;
     k.fov = 26;
     // potret: sisakan ruang bawah untuk panel; lanskap: geser karakter sedikit ke kanan panel nama
-    const muat = tegak ? 0.57 : 0.93, d = (s.tinggi * this.zoom) / muat / 2 / Math.tan(THREE.MathUtils.degToRad(k.fov / 2));
+    const muat = tegak ? clamp((tinggi - 356) / tinggi, 0.38, 0.62) : 0.93, d = (s.tinggi * this.zoom) / muat / 2 / Math.tan(THREE.MathUtils.degToRad(k.fov / 2));
     k.position.set(Math.sin(s.yaw) * Math.cos(s.pitch) * d, Math.max(0.12, s.y + Math.sin(s.pitch) * d), Math.cos(s.yaw) * Math.cos(s.pitch) * d);
     k.lookAt(0, s.y, 0);
-    k.setViewOffset(lebar, tinggi, 0, tegak ? tinggi * 0.15 : 0, lebar, tinggi);
+    k.setViewOffset(lebar, tinggi, 0, tegak ? 118 : 0, lebar, tinggi);      // 60 px judul di atas, 296 px panel di bawah
   }
 }
 

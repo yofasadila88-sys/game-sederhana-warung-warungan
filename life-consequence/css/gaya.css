@@ -41,6 +41,13 @@ dt{color:var(--redup)}dd{margin:0;font-weight:600;text-align:right}
 .gerak button:hover,.aksi button:hover,#kembali:hover{border-color:var(--benang)}
 .gerak [aria-pressed=true]{background:var(--benang);border-color:var(--benang);color:#1b1206}
 
+dl div:has(.busana){align-items:center}
+.busana{display:flex;gap:6px}
+.busana button{min-height:44px;padding:0 13px;border:1px solid var(--garis);border-radius:4px;background:rgba(11,12,17,.62);font-weight:600;font-size:14px;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+.busana button:hover{border-color:var(--benang)}
+.busana [aria-pressed=true]{background:var(--benang);border-color:var(--benang);color:#1b1206}
+.busana [aria-busy=true]{opacity:.55;cursor:progress}
+
 /* ---- Mode bermain ---- */
 #kembali{position:absolute;left:calc(20px + var(--al));top:calc(18px + var(--at))}
 .aksi{position:absolute;right:calc(20px + var(--ar));top:calc(18px + var(--at));display:flex;gap:6px}
@@ -61,8 +68,8 @@ body.sentuhan #stik{display:block}body.sentuhan .sentuh{display:flex}body.sentuh
   .identitas{left:18px;right:18px;bottom:calc(16px + var(--ab));max-width:none}
   .peran{display:none}h1{font-size:34px;margin:0 0 10px}
   dl{display:grid;grid-template-columns:auto auto 1fr;gap:0 18px;margin-bottom:14px;padding:8px 0;border-bottom:1px solid var(--garis)}
-  dl div{display:block;padding:0;border:0}dt{font-size:12px}dd{text-align:left;font-size:14px}
-  .gerak{left:0;right:0;bottom:calc(214px + var(--ab));max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 18px;scrollbar-width:none;pointer-events:auto}
+  dl div{display:block;padding:0;border:0}dt{font-size:12px}dd{text-align:left;font-size:14px}.busana{margin-top:2px}.busana button{padding:0 11px}
+  .gerak{left:0;right:0;bottom:calc(238px + var(--ab));max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 18px;scrollbar-width:none;pointer-events:auto}
   .gerak button{flex:none}.gerak::-webkit-scrollbar{display:none}
   .sudut{right:calc(14px + var(--ar));top:calc(62px + var(--at));transform:none}
   .sudut button{min-height:44px}

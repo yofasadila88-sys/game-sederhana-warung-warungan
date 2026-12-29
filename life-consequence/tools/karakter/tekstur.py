@@ -206,6 +206,17 @@ def kain():
     h += gaussian_filter(n, 1.2, mode='wrap') * .35 + gaussian_filter(n, (30, 14), mode='wrap') * 120 + gaussian_filter(rng.normal(0, 1, (N, N)), 34, mode='wrap') * 260; simpan('kain_n', normal(h, .085))
 
 
+def rib_n():
+    """rajutan rib: alur tegak"""
+    N = 256; x = np.arange(N) * 2 * np.pi / N; h = np.repeat((np.abs(np.sin(x * 8)) ** .6)[None], N, 0) + rng.normal(0, .03, (N, N)); simpan('rib_n', normal(h, .9))
+
+
+def kaki():
+    """kulit tungkai: warna kulit wajah + variasi halus; v = tinggi"""
+    N = 512; k = cv2.imread(f'{OUT}/kulit.png')[0, -1, ::-1].astype(float) * [.98, 1.01, 1.0]; n = lambda s, a: gaussian_filter(rng.normal(0, 1, (N, N)), s, mode='wrap') * s * a
+    simpan('kaki', k * (1 + n(1.2, .035) + n(9, .03) + n(40, .03))[..., None])
+
+
 # ================= kulit =================
 def kulit(D, foto):
     B = D['BAG']['kulit']; v, t, uv, asal = B['v'], B['t'], B['uv'], B['asal']; V, V0, FIT = pickle.load(open(f'{K}/fit.pkl', 'rb')); N = 2048
@@ -257,6 +268,7 @@ def kulit(D, foto):
 
 if __name__ == '__main__':
     D = pickle.load(open(f'{K}/bagian.pkl', 'rb')); apa = sys.argv[2:] or ['bordir', 'kerah', 'kain', 'batik_iket', 'batik_kain', 'mata', 'rambut', 'kulit']
+    if not sys.argv[2:] and os.environ.get('BUSANA') == 'kasual': apa = ['kain', 'rib_n', 'mata', 'rambut', 'kulit', 'kaki']
     for a in apa:
         if a == 'kulit': kulit(D, cv2.imread(sys.argv[1])[..., ::-1].copy())
         else: globals()[a]()

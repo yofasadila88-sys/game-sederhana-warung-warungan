@@ -26,8 +26,9 @@ bpy.ops.object.mode_set(mode='OBJECT')
 def mat(n, tex=None, nrm=None, warna=(1, 1, 1), kasar=.6, logam=0., alfa=None, dua=False, spek=.5):
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = kasar; b.inputs['Metallic'].default_value = logam; b.inputs['Base Color'].default_value = (*warna, 1); b.inputs['Specular IOR Level'].default_value = spek; m.use_backface_culling = not dua
     def gbr(f, data=False):
-        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{K}/tex/{f}.png', check_existing=True)
-        if data: t.image.colorspace_settings.name = 'Non-Color'
+        t = nt.nodes.new('ShaderNodeTexImage')
+        if os.path.exists(f'{K}/tex/{f}.png'): t.image = bpy.data.images.load(f'{K}/tex/{f}.png', check_existing=True)
+        if data and t.image: t.image.colorspace_settings.name = 'Non-Color'
         return t
     if tex:
         t = gbr(tex); nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
@@ -40,6 +41,10 @@ M = {'kulit': mat('kulit', 'kulit', kasar=.56, spek=.35), 'kain_hitam': mat('kai
      'bordir': mat('bordir', 'bordir', 'bordir_n', kasar=.48, logam=.25, alfa=True), 'kerah': mat('kerah', 'kerah', 'kerah_n', kasar=.6, logam=.1, dua=True), 'emas': mat('emas', warna=(.80, .52, .20), kasar=.27, logam=1.), 'perak': mat('perak', warna=(.7, .7, .72), kasar=.3, logam=.6),
      'hitam_kilap': mat('hitam_kilap', warna=(.007, .007, .008), kasar=.24, spek=.6), 'batik_kain': mat('batik_kain', 'batik_kain', kasar=.72, spek=.3, dua=True), 'batik_iket': mat('batik_iket', 'batik_iket', kasar=.7, spek=.3, dua=True), 'mata': mat('mata', 'mata', kasar=.08), 'gigi': mat('gigi', warna=(.72, .66, .56), kasar=.3), 'lidah': mat('lidah', warna=(.36, .09, .08), kasar=.45), 'rambut': mat('rambut', 'rambut', kasar=.85, spek=.12, alfa=True, dua=True), 'rambut_solid': mat('rambut_solid', warna=(.009, .0075, .007), kasar=.9, spek=.1, dua=True)}
 
+if D.get('KEL'):  # busana kasual
+    M |= {'jaket': mat('jaket', nrm='kain_n', warna=(.070, .082, .040), kasar=.78, spek=.3, dua=True), 'rib': mat('rib', nrm='rib_n', warna=(.040, .047, .023), kasar=.85, spek=.25, dua=True), 'kaos': mat('kaos', nrm='kain_n', warna=(.74, .73, .70), kasar=.88, spek=.25, dua=True), 'kaos_rib': mat('kaos_rib', nrm='rib_n', warna=(.70, .69, .66), kasar=.88, spek=.25, dua=True),
+          'celana_pendek': mat('celana_pendek', nrm='kain_n', warna=(.40, .30, .185), kasar=.84, spek=.3, dua=True), 'jahit': mat('jahit', warna=(.24, .17, .10), kasar=.9), 'kaki': mat('kaki', 'kaki', kasar=.58, spek=.35), 'kulit_sepatu': mat('kulit_sepatu', warna=(.74, .73, .71), kasar=.42, dua=True), 'sol': mat('sol', warna=(.62, .58, .50), kasar=.7), 'aksen': mat('aksen', warna=(.055, .066, .032), kasar=.6, dua=True)}
+
 # --- morph wajah dari target ekspresi MakeHuman (CC0) ---
 U = 'expression/units/asian/'
 MORPH = {'kedip': [('eye-left-closure', 1.), ('eye-right-closure', 1.)], 'mulutBuka': [('mouth-open', .62)], 'senyum': [('mouth-corner-puller', .6)], 'monyong': [('mouth-pursing', .7)], 'mulutLebar': [('mouth-retraction', .5)], 'alisNaik': [('eyebrows-left-up', .8), ('eyebrows-right-up', .8)]}
@@ -51,7 +56,7 @@ def delta(k, asal):
 
 
 # --- gabungkan bagian per kelompok jala ---
-KEL = {'Wajah': ['kulit', 'gigi', 'lidah'], 'Mata': ['mata_L', 'mata_R'], 'Rambut': ['rambut', 'jumbai'], 'Iket': ['iket'], 'Beskap': ['beskap', 'bordir', 'kerah'], 'Aksesori': ['emas', 'jam', 'jarum'], 'Kain': ['kain', 'wiru'], 'Bawahan': ['celana', 'sepatu']}
+KEL = D.get('KEL') or {'Wajah': ['kulit', 'gigi', 'lidah'], 'Mata': ['mata_L', 'mata_R'], 'Rambut': ['rambut', 'jumbai'], 'Iket': ['iket'], 'Beskap': ['beskap', 'bordir', 'kerah'], 'Aksesori': ['emas', 'jam', 'jarum'], 'Kain': ['kain', 'wiru'], 'Bawahan': ['celana', 'sepatu']}
 for nk, isi in KEL.items():
     v = np.concatenate([BAG[b]['v'] for b in isi]); off = np.cumsum([0] + [len(BAG[b]['v']) for b in isi]); t = np.concatenate([BAG[b]['t'] + o for b, o in zip(isi, off)]); uv = np.concatenate([BAG[b]['uv'] for b in isi]); w = np.concatenate([BAG[b]['w'] for b in isi])
     # maksimal 4 pengaruh

@@ -1,6 +1,6 @@
 # LIFE CONSEQUENCE V1.0 — Fase 1: Karakter Utama
 
-Karakter 3D **Egi Yofasadila** dengan busana Sunda, halaman Character Showcase, dan kontrol third-person untuk PC dan HP. Fase ini sengaja belum berisi map, NPC, pekerjaan, atau ekonomi; mode bermain memakai lantai uji polos.
+Karakter 3D **Egi Yofasadila** dengan dua busana (kasual dan adat Sunda), halaman Character Showcase, dan kontrol third-person untuk PC dan HP. Fase ini sengaja belum berisi map, NPC, pekerjaan, atau ekonomi; mode bermain memakai lantai uji polos.
 
 ## Menjalankan
 
@@ -28,6 +28,15 @@ python3 -m http.server 8080      # atau: npx serve -l 8080
 | Kamera ke belakang karakter | R | otomatis saat berjalan |
 | Salam / Bicara / Duduk | G / T / C | tombol kanan atas |
 
+## Busana
+
+Ganti lewat tombol **Kasual / Adat Sunda** di Character Showcase; pilihan diingat di browser.
+
+- **Kasual** (bawaan): kaos putih, jaket bomber hijau, celana pendek krem, sepatu kets putih, jam tangan hitam
+- **Adat Sunda**: beskap hitam berbordir emas, iket dan kain batik, celana dan sepatu hitam, bros, jam tangan
+
+Keduanya memakai rangka, wajah, dan animasi yang sama. Busana baru cukup ditambahkan ke `BUSANA` di `js/main.js` dan tombol di `index.html`.
+
 ## Struktur folder
 
 ```
@@ -41,15 +50,15 @@ life-consequence/
 │   ├── kontrol.js           keyboard, mouse, joystick virtual, sentuh
 │   └── panggung.js          studio gelap, cahaya, lantai uji
 ├── assets/models/
-│   ├── egi_yofasadila.glb       versi standar, bisa dibuka di Blender/Unity/Godot
-│   └── egi_yofasadila.web.glb   versi terkompresi (meshopt) yang dipakai website
+│   ├── egi_kasual.glb, egi_yofasadila.glb           versi standar (kasual, Sunda) untuk Blender/Unity/Godot
+│   └── egi_kasual.web.glb, egi_yofasadila.web.glb   versi terkompresi (meshopt) yang dipakai website
 ├── vendor/three/            Three.js r188 lokal, tanpa CDN
 └── tools/karakter/          pipeline Python + Blender pembuat karakter
 ```
 
 ## Isi model
 
-- 1,79 m, sekitar 99 ribu segitiga, 63 tulang (jari lengkap, bola mata, 4 tulang bantu kain)
+- 1,79 m, sekitar 99 ribu (Sunda) dan 126 ribu (kasual) segitiga, 63 tulang (jari lengkap, bola mata, 4 tulang bantu kain)
 - 13 klip: `Idle` `Walk` `Run` `JumpStart` `JumpAir` `JumpLand` `TurnLeft` `TurnRight` `Greeting` `Talking` `SitDown` `Sitting` `StandUp`
 - 6 morph wajah: `kedip` `mulutBuka` `senyum` `monyong` `mulutLebar` `alisNaik`
 
@@ -57,7 +66,7 @@ Memakai karakter di fase berikutnya:
 
 ```js
 import { muatKarakter } from './js/karakter.js';
-const egi = await muatKarakter('assets/models/egi_yofasadila.web.glb');
+const egi = await muatKarakter('assets/models/egi_kasual.web.glb');
 scene.add(egi.akar);
 egi.gerak(dt, { arah: 0, daya: 1, lari: false });   // tiap frame; arah radian, null = diam
 egi.lompat(); egi.salam(); egi.bicara(); egi.duduk();
@@ -77,10 +86,10 @@ MH_DATA=$PWD/makehuman/makehuman/data FACE_TASK=$PWD/face_landmarker.task \
 
 Empat angka terakhir adalah kotak wajah (x y lebar tinggi) di foto. Foto referensi tidak disimpan di repo.
 
-Titik ubah yang paling sering: `cocok.py` (bentuk tubuh), `bangun.py` (busana, iket, rambut), `tekstur.py` (bordir, batik), `animasi.py` (gerak).
+Titik ubah yang paling sering: `cocok.py` (bentuk tubuh), `bangun.py` (tubuh, busana Sunda, rambut), `kasual.py` (busana kasual; warna kainnya di `ekspor.py`), `tekstur.py` (bordir, batik), `animasi.py` (gerak).
 
 ## Lisensi bahan
 
 - Anatomi, rig, dan target ekspresi dasar: aset MakeHuman, CC0
 - Three.js: MIT · Font Plus Jakarta Sans dan Marcellus: SIL OFL
-- Busana, batik, bordir, rambut, aksesori, dan animasi dibuat khusus untuk proyek ini
+- Semua busana, batik, bordir, rambut, aksesori, dan animasi dibuat khusus untuk proyek ini

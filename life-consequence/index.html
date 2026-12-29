@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b0c11">
 <title>LIFE CONSEQUENCE V1.0 — Egi Yofasadila</title>
-<meta name="claude:search" content="Game 3D third-person di browser, tahap karakter utama. Halaman Character Showcase bernuansa studio gelap: putar karakter berbusana adat Sunda, lihat depan, samping, belakang, wajah, dan pratinjau animasi. Tombol mulai membuka lantai uji untuk berjalan, berlari, melompat, duduk, dan memberi salam dengan keyboard atau joystick sentuh.">
+<meta name="claude:search" content="Game 3D third-person di browser, tahap karakter utama. Halaman Character Showcase bernuansa studio gelap: putar karakter, ganti busana antara kasual (kaos, jaket, celana pendek) dan adat Sunda, lihat depan, samping, belakang, wajah, dan pratinjau animasi. Tombol mulai membuka lantai uji untuk berjalan, berlari, melompat, duduk, dan memberi salam dengan keyboard atau joystick sentuh.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c11'/%3E%3Cpath d='M16 5l4 9 7 2-11 11L5 16l7-2z' fill='%23c9a16b'/%3E%3C/svg%3E">
-<link rel="preload" href="assets/models/egi_yofasadila.web.glb" as="fetch" crossorigin>
+<link rel="preload" href="assets/models/egi_kasual.web.glb" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/gaya.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -28,7 +28,10 @@
     <dl>
       <div><dt>Usia</dt><dd>28 tahun</dd></div>
       <div><dt>Tinggi</dt><dd>179 cm</dd></div>
-      <div><dt>Busana</dt><dd>Beskap &amp; iket Sunda</dd></div>
+      <div><dt>Busana</dt><dd class="busana" role="group" aria-label="Ganti busana">
+        <button type="button" data-busana="kasual" aria-pressed="true">Kasual</button>
+        <button type="button" data-busana="sunda" aria-pressed="false">Adat Sunda</button>
+      </dd></div>
     </dl>
     <button id="mulai" class="utama" type="button">MULAI PERMAINAN</button>
   </div>

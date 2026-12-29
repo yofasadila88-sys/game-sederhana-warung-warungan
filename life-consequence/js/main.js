@@ -20,6 +20,8 @@ let rasio = Math.min(devicePixelRatio || 1, hemat ? 1.75 : 2);
 const panggung = new Panggung(renderer, hemat); panggung.pilih('studio');
 const kamera = new THREE.PerspectiveCamera(26, 1, 0.05, 120);
 const kSajian = new KameraSajian(kamera), kIkut = new KameraIkut(kamera), kontrol = new Kontrol(kanvas);
+const BUSANA = { kasual: 'assets/models/egi_kasual.web.glb', sunda: 'assets/models/egi_yofasadila.web.glb' };
+const lemari = {};                                     // busana yang sudah dimuat
 let karakter, layar = 'muat', L = 1, T = 1, gerakSajian = 'diam', jedaLompat = 0;
 
 function ukur() { L = innerWidth; T = innerHeight; renderer.setPixelRatio(rasio); renderer.setSize(L, T, false); kamera.aspect = L / T; kamera.updateProjectionMatrix(); }
@@ -46,6 +48,21 @@ function pilihGerak(n) {
   else if (k !== 'berdiri' && karakter.diTanah) karakter.ganti('darat');      // di udara: tunggu mendarat dulu
 }
 tombolGerak.forEach(b => b.addEventListener('click', () => pilihGerak(b.dataset.gerak)));
+
+// ---- ganti busana: rangka & animasi sama, hanya model yang ditukar ----
+const tombolBusana = $$('[data-busana]'); let busana = null, diminta = null;
+async function pakaiBusana(id, kemajuan) {
+  diminta = id; const b = tombolBusana.find(t => t.dataset.busana === id); b.setAttribute('aria-busy', 'true');
+  try {
+    const baru = await (lemari[id] ??= muatKarakter(BUSANA[id], kemajuan).catch(e => { lemari[id] = null; throw e; }));
+    if (diminta !== id || busana === id) return;       // pilihan sudah berubah selama memuat
+    const lama = karakter; karakter = baru; busana = id; karakter.kembaliKeAwal();
+    if (lama) { panggung.adegan.remove(lama.akar); karakter.akar.position.copy(lama.akar.position); karakter.akar.rotation.copy(lama.akar.rotation); }
+    panggung.adegan.add(karakter.akar); tandai(tombolBusana, b);
+    try { localStorage.setItem('lc-busana', id); } catch { /* penyimpanan diblokir */ }
+  } finally { b.removeAttribute('aria-busy'); }
+}
+tombolBusana.forEach(b => b.addEventListener('click', () => pakaiBusana(b.dataset.busana).catch(console.error)));
 $('#mulai').addEventListener('click', () => pindah('main'));
 $('#kembali').addEventListener('click', () => pindah('sajian'));
 
@@ -91,11 +108,11 @@ function putaran(t) {
 }
 
 try {
-  karakter = await muatKarakter('assets/models/egi_yofasadila.web.glb', p => { $('#muat-isi').style.transform = `scaleX(${p})`; });
-  panggung.adegan.add(karakter.akar);
+  let awal = 'kasual'; try { if (localStorage.getItem('lc-busana') in BUSANA) awal = localStorage.getItem('lc-busana'); } catch { /* penyimpanan diblokir */ }
+  await pakaiBusana(awal, p => { $('#muat-isi').style.transform = `scaleX(${p})`; });
   await renderer.compileAsync(panggung.adegan, kamera);
   pindah('sajian'); renderer.setAnimationLoop(putaran);
-  window.LC = { karakter, kontrol, kamera, kIkut, kSajian, renderer };   // untuk uji & konsol
+  window.LC = { get karakter() { return karakter; }, get busana() { return busana; }, kontrol, kamera, kIkut, kSajian, renderer };   // untuk uji & konsol
 } catch (e) {
   console.error(e);
   gagal(location.protocol === 'file:' ? 'Halaman ini harus dibuka lewat server lokal, bukan klik dua kali. Lihat README untuk caranya.' : 'Model karakter gagal dimuat. Periksa koneksi lalu muat ulang halaman.');

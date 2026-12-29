@@ -51,14 +51,15 @@ def pol(th, r, y):
 
 
 # ---------- BESKAP ----------
-def beskap():
+def beskap(longgar=1.):
+    """baju atasan; longgar = kelonggaran relatif, panjangnya mengikuti tepi()"""
     tt = mh.tris([f for f, g in zip(FACES, GRUP) if g == 'helper-tights'])
     c = V[tt].mean(1); tt = tt[c[:, 1] > .6]
     v, t = compact(V, tt); v, t = subdiv(v, t)
     lengan = badan.attr(v, W)[:, [IDX[n] for n in IDX if n.split('_')[0] in ('upperarm', 'forearm', 'hand')]].sum(1)
     def ease(v):
         torso = .15 + smooth(5.9, 3.9, v[:, 1]) * (.13 + .10 * smooth(-.6, .8, v[:, 2]))
-        return torso * (1 - lengan) + .125 * lengan
+        return (torso * (1 - lengan) + .125 * lengan) * longgar
     pin = np.array(sum(loops(t), []))
     for k in range(5):
         v = laplace(v, t, 7 if k < 3 else 3, .55, pin)
@@ -84,8 +85,8 @@ def beskap():
     yh = tepi(th)
     for k in range(1, N + 1):
         s = k / N; y = ycut + (yh - ycut) * s
-        r = r0 + np.maximum(jatuh(np.c_[y, th]) - base, 0) * smooth(0, .5, s) + .05 * s
-        r = np.maximum(r, sel(np.c_[y, th]) + .2)
+        r = r0 + np.maximum(jatuh(np.c_[y, th]) - base, 0) * smooth(0, .5, s) + .05 * s * longgar
+        r = np.maximum(r, sel(np.c_[y, th]) + .2 * longgar)
         rows.append(pol(th, r, y))
     G = np.array(rows); n0 = len(v); m = len(th)
     v = np.r_[v, G[1:].reshape(-1, 3)]
@@ -112,12 +113,18 @@ def bobot_beskap(P):
     return w * (1 - f) + bobot_rok(q) * f
 
 
-jw = bobot_beskap(jv)
 import scipy.sparse as sp
-_a = np.r_[jt[:, 0], jt[:, 1], jt[:, 2]]; _b = np.r_[jt[:, 1], jt[:, 2], jt[:, 0]]
-A = sp.csr_matrix((np.ones(2 * len(_a)), (np.r_[_a, _b], np.r_[_b, _a])), (len(jv),) * 2); A.data[:] = 1
-A = sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
-for _ in range(6): jw = .5 * jw + .5 * (A @ jw)
+
+
+def ratakan_bobot(w, t, kali=6):
+    a, b = np.r_[t[:, 0], t[:, 1], t[:, 2]], np.r_[t[:, 1], t[:, 2], t[:, 0]]
+    A = sp.csr_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, a])), (len(w),) * 2); A.data[:] = 1
+    A = sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
+    for _ in range(kali): w = .5 * w + .5 * (A @ w)
+    return w
+
+
+jw = ratakan_bobot(bobot_beskap(jv), jt)
 
 
 def lipatan(v, t, w, tebal=.1):
