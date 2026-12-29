@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE, PET_SKILLS } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE, PET_SKILLS, RULES, AREA_IDS } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -212,4 +212,36 @@ test('hewan: menambah uang, tidak mengubah lintasan, jarak, atau pengejar', () =
 test('monyet: multiplier bertahan lebih lama tanpa uang baru', () => {
   const lama = (pet) => { const s = empty({ pet }); s.combo = 60; s.comboT = s.hold; const t0 = s.time; while (s.mult === s.comboMult && s.comboMult >= 5 && s.time - t0 < 60) s.step(1 / 60); return s.time - t0; };
   assert.ok(lama('monyet') > lama(null) * 2);
+});
+test('aturan mingguan: setiap aturan selalu bisa dilewati di area mana pun', () => {
+  for (const rule of Object.keys(RULES)) for (let seed = 1; seed <= 12; seed++) {
+    const sim = run(new RunSim({ seed: seed * 91, rule, area: AREA_IDS[seed % 6] }), 3000, autopilot);
+    assert.ok(!sim.over, `${rule} ${seed} berhenti di ${sim.dist.toFixed(0)} m (${JSON.stringify(sim.events.at(-1))})`);
+    assert.equal(sim.p.stumbleT, 0);
+    if (rule === 'tanpalompat') assert.equal(sim.count.jumps, 0);
+    if (rule === 'hantu') assert.ok(sim.chase !== null);
+  }
+});
+test('aturan mingguan: lompat mati, kaki kaca, lari lebih cepat', () => {
+  assert.ok(run(new RunSim({ seed: 1, rule: 'tanpalompat' }), 5, (s) => s.jump()).count.jumps === 0);
+  const bump = (rule) => { const s = new RunSim({ seed: 1, rule }); s.hit({ def: {}, kind: 'mobil' }, 'side'); return s.over; };
+  assert.deepEqual([bump('kaca'), bump(null)], [true, false]);
+  assert.ok(new RunSim({ seed: 1, rule: 'kilat' }).speed > new RunSim({ seed: 1 }).speed * 1.25);
+});
+test('barang event tidak mengubah lintasan dan bisa diambil', () => {
+  const [a, b] = [null, 'agustus'].map((acara) => run(new RunSim({ seed: 5, acara }), 2500, autopilot));
+  assert.deepEqual(a.spawner.rows.map((r) => [r.s, r.lane, r.act]), b.spawner.rows.map((r) => [r.s, r.lane, r.act]));
+  assert.equal(a.count.acara, 0);
+  assert.ok(b.count.acara >= 10 && b.count.acara < 40, `${b.count.acara}`);
+});
+test('bangkit sekali: lanjut dari jarak yang sama, tidak bisa dua kali', () => {
+  for (let seed = 1; seed <= 25; seed++) for (const kind of ['crash', 'fall']) {
+    const sim = run(new RunSim({ seed, area: AREA_IDS[seed % 6] }), 300 + seed * 30, autopilot);
+    sim.p.safeT = 0; sim.active.perisai = 0; sim.lives = 0; sim.ride = null; sim.hit({ def: { hole: kind === 'fall' }, kind: 'mobil' }, kind);
+    assert.ok(sim.over); const at = sim.dist;
+    assert.ok(sim.revive()); assert.equal(sim.dist, at); assert.equal(sim.cause, null);
+    run(sim, at + 500, autopilot);
+    assert.ok(!sim.over, `seed ${seed} ${sim.dist - at}`);
+    sim.lose('crash', 'mobil'); assert.ok(!sim.revive()); assert.equal(sim.result().bangkit, Math.floor(at));
+  }
 });

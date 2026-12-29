@@ -93,6 +93,20 @@ export const PET_SKILLS = {
   monyet: { hold: 2.5, text: 'Multiplier bertahan 2,5× lebih lama' },
   tuyul: { fetch: ['uang1', 'uang2', 'uang5', 'celengan', 'koin'], every: 0.18, near: 8, text: 'Mengambil semua uang di semua jalur' },
 };
+// Aturan unik tantangan mingguan. Angkanya dibaca RunSim, Spawner, dan Engine (mirror).
+export const RULES = {
+  tanpalompat: { name: 'Tanpa Lompat', text: 'Lompat dimatikan. Pindah jalur atau sliding saja.', noJump: true },
+  kilat: { name: 'Serba Cepat', text: 'Lari 1,3× lebih cepat dari biasanya.', speed: 1.3 },
+  kaca: { name: 'Kaki Kaca', text: 'Sekali tersenggol langsung kalah.', fragile: true },
+  balik: { name: 'Kontrol Terbalik', text: 'Geser kiri jadi ke kanan, geser kanan jadi ke kiri.', mirror: true },
+  hujan: { name: 'Hujan Seharian', text: 'Jalan licin dari awal sampai akhir.', wet: true },
+  hantu: { name: 'Dikejar Terus', text: 'Kuntilanak mengejar di semua area. Ambil uang supaya dia menjauh.', chase: true, creepMax: 0.9 },
+};
+export const TOKEN = { every: 70, value: 2000 }; // barang event musiman: jarak minimal antar barang, nilai uang
+// Bangkit sekali tiap lari, dibayar uang game. Tidak ditawarkan di tantangan teman dan mingguan.
+export const REVIVE = { min: 200, safe: 2.5, clear: 34 };
+export const reviveCost = (dist) => Math.min(250000, Math.round((20000 + 40 * dist) / 5000) * 5000);
+
 export const ABILITY_IDS = Object.keys(ABILITIES);
 
 export const POWERS = ['magnet', 'dobel', 'perisai'];

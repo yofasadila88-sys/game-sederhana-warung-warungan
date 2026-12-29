@@ -151,6 +151,8 @@ export class Audio {
       case 'pet-tuyul': for (let i = 0; i < 5; i++) this.tone(1050 - i * 40, t + i * 0.1, 0.09, { to: 820 - i * 30, type: 'triangle', vol: 0.18 }); break;
       case 'peti': this.noise(t, 0.12, 500, 0.6); this.tone(180, t, 0.4, { to: 340, type: 'sawtooth', vol: 0.1 }); up([72, 76, 79, 84], 0.07, { type: 'triangle', vol: 0.24 }); break;
       case 'langka': up([72, 76, 79, 84, 88, 91, 96], 0.09, { type: 'triangle', vol: 0.3 }); for (const m of [60, 64, 67]) this.tone(hz(m), t + 0.6, 1.1, { type: 'triangle', vol: 0.13 }); break;
+      case 'acara': up([79, 84, 86, 91], 0.05, { type: 'triangle', vol: 0.24 }); break;
+      case 'naiklevel': up([67, 72, 76, 79, 84, 88], 0.09, { type: 'triangle', vol: 0.3 }); break;
       case 'area': up([60, 64, 67, 72], 0.09, { type: 'triangle', vol: 0.22 }); break;
       case 'fall': this.tone(850, t, 0.85, { to: 110, vol: 0.28 }); this.noise(t + 0.85, 0.25, 260, 0.8, this.sBus, 'lowpass'); break;
       case 'record': up([69, 69, 72, 76, 77, 76, 77, 81], 0.11, { type: 'triangle', vol: 0.32 }); break;

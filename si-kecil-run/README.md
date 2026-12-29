@@ -42,6 +42,13 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 - **Hewan**: harga di `PETS` (`catalog.js`), kebiasaan di `PET_SKILLS` (`config.js`), model di `LOOK` (`src/render/pets.js`). Hanya menambah uang, tidak memengaruhi jarak atau keselamatan, supaya tantangan antar teman adil.
 - **Peti** (`CHEST` di `catalog.js`, `openChest` di `save.js`): dibayar uang game saja. Peluangnya ditampilkan di layar langsung dari data yang sama; ada jaminan kostum langka dan tes bahwa rata-rata isinya di bawah harga. Kostum langka: `chest: true` di `OUTFITS`.
 
+## Event musiman, tantangan mingguan, level, dan bangkit
+
+- **Event** (`EVENTS` di `src/state/musim.js`): aktif otomatis dari tanggal perangkat. Ramadan dan Lebaran dihitung dengan kalender Hijriah bawaan browser (bisa selisih sehari dari sidang isbat), 17 Agustus berlangsung sepanjang Agustus. Hiasan dan barangnya di `HIAS` (`src/render/hias.js`), kostumnya `event: '...'` di `OUTFITS`.
+- **Tantangan mingguan** (`weekly()` di `musim.js`): aturan, area, dan benih lintasan dihitung dari nomor pekan, berganti tiap Senin. Aturannya di `RULES` (`src/sim/config.js`); tes membuktikan tiap aturan selalu bisa dilewati. Link-nya berbentuk `?tantang=m.<pekan>.<jarak>.<nama>`.
+- **Level** (`xpOf`, `TITLES` di `musim.js`): 1 XP tiap 10 m, 25 XP tiap bos.
+- **Bangkit** (`REVIVE`, `reviveCost` di `config.js`, `RunSim.revive`): sekali tiap lari, mulai 200 m, tidak ada di tantangan teman dan mingguan.
+
 ## Menambah konten
 
 - **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), baju khas di `DEF` (`costumes.js`), dan kemampuan di `ABILITIES` (`config.js`, urutannya sama; tambahkan di akhir).

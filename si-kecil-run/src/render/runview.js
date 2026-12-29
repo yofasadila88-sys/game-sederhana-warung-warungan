@@ -31,6 +31,7 @@ export class RunView {
       koin: inst(items.koin, shine, false), celengan: inst(items.celengan, shine), magnet: inst(items.magnet, shine), dobel: inst(items.dobel, shine), perisai: inst(items.perisai, shine), odong: inst(rides.odong, mat), bebek: inst(rides.bebek, mat),
       uang1: inst(note, noteMat('1.000', '#9fe08f', '#23702c')), uang2: inst(note, noteMat('2.000', '#9cc9f5', '#1f4f94')), uang5: inst(note, noteMat('5.000', '#ffb870', '#a3440f')),
     };
+    this.items.acara = inst(items.koin, new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.12, emissiveMap: mat.map })); // bentuknya mengikuti event
     // partikel
     this.N = 140; this.sparks = Array.from({ length: this.N }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 1, max: 1, g: 0 })); this.next = 0;
     this.pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), this.N); this.pm.frustumCulled = false; scene.add(this.pm);

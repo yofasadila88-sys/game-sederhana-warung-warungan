@@ -4,7 +4,7 @@ import { ABILITIES, PET_SKILLS } from '../sim/config.js';
 import { loginDay } from '../state/save.js';
 import { Icon, Bar, rp, num } from './bits.jsx';
 
-const Panel = ({ title, onClose, children, tabs }) => (
+export const Panel = ({ title, onClose, children, tabs }) => (
   <section className="panel" role="dialog" aria-label={title}>
     <header><h2>{title}</h2><button className="round" aria-label="Tutup" onClick={onClose}><Icon n="close" /></button></header>
     {tabs}
@@ -13,6 +13,7 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
+  koko: 'linear-gradient(90deg,#1f7a5a 38%,#ffd23c 38% 41%,#f4ecd4 41% 59%,#ffd23c 59% 62%,#1f7a5a 62%)', raya: 'repeating-conic-gradient(#8ecb3c 0 25%,#d9e86a 0 50%) 0 0/18px 18px', pejuang: 'linear-gradient(125deg,#b39a63 38%,#d8322f 38% 50%,#fffaf0 50% 62%,#b39a63 62%)',
   macan: 'repeating-linear-gradient(105deg,#f39a32 0 13px,#2a1c14 13px 18px)', galaksi: 'radial-gradient(circle at 50% 50%,#ffc86a 0 11px,transparent 12px),linear-gradient(120deg,#1a1440,#5a2f96,#161a4a)', astronot: 'linear-gradient(90deg,#f2f5f8 20%,#ff7a2a 20% 28%,#f2f5f8 28% 38%,#3a4656 38% 62%,#f2f5f8 62% 72%,#ff7a2a 72% 80%,#f2f5f8 80%)',
   tulang: 'repeating-linear-gradient(#15161c 0 8px,#eafff0 8px 12px)',
   mutia2: 'linear-gradient(90deg,#f3f0f6 40%,#626a78 40% 60%,#f3f0f6 60%)',
@@ -68,7 +69,7 @@ export function Shop({ save, portrait, petPortrait, first = 'char', onBuy, onClo
             <div className={tab === 'char' || tab === 'pet' ? 'sw face' : 'sw'} style={sample(g)} />
             <h3>{tab !== 'char' && tab !== 'pet' && !g.price && !g.gift ? me[tab] : g.name}</h3>{tab === 'char' ? <p>{ABILITIES[g.id].name}</p> : tab === 'pet' ? <p>{PET_SKILLS[g.id].text}</p> : g.text && <p>{g.text}</p>}<p>{tab === 'pet' ? g.kind : g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
             {on && tab === 'pet' ? <button className="btn" onClick={() => onBuy(tab, g.id)}>Istirahatkan</button> : on ? <span className="done"><Icon n="check" />Dipakai</span>
-              : g.gift && !has ? <span className="done lock">{g.chest ? 'Dari peti' : 'Hari ke-7'}</span>
+              : g.gift && !has ? <span className="done lock">{g.chest ? 'Dari peti' : g.event ? 'Dari event' : 'Hari ke-7'}</span>
               : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? (tab === 'pet' ? 'Ajak lari' : 'Pakai') : rp(g.price)}</button>}
           </article>
         );
@@ -115,7 +116,7 @@ export function Daily({ save, onClaim, onClose }) {
   );
 }
 
-const Goal = ({ title, text, v, target, reward, claimed, onClaim }) => (
+export const Goal = ({ title, text, v, target, reward, claimed, onClaim }) => (
   <article className={`row ${claimed ? 'claimed' : ''}`}>
     <div><h3>{title}</h3>{text && <p>{text}</p>}<Bar v={v} max={target} /><p>{num(Math.min(v, target))} / {num(target)} · hadiah {rp(reward)}</p></div>
     {claimed ? <span className="done"><Icon n="check" />Selesai</span> : <button className="btn price" disabled={v < target} onClick={onClaim}>Ambil</button>}

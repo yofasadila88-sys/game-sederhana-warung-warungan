@@ -99,6 +99,9 @@ const CELLS = {
   tiket: [1792, 896, 256, 96, board('#8a4ad0', '#fff', [['RUMAH KACA', 40]], { border: '#ffe14d' })],
   loket: [1024, 960, 256, 64, board('#d8325a', '#fff', [['LOKET TIKET', 36]], { border: '#ffe14d' })],
   jagung: [1280, 960, 256, 64, board('#35a86a', '#ffe14d', [['JAGUNG BAKAR', 34]])],
+  puasa: [256, 672, 256, 64, board('#1f7a5a', '#fff', [['MARHABAN YA RAMADAN', 24, '#ffe14d']], { border: '#ffe14d' })],
+  raya: [768, 672, 256, 64, board('#2e8a3c', '#fff', [['SELAMAT IDUL FITRI', 27, '#ffe14d']], { border: '#fff' })],
+  merdeka: [512, 64, 256, 64, board('#d8322f', '#fff', [['DIRGAHAYU INDONESIA', 25]], { border: '#fff' })],
   angkot: [768, 576, 256, 96, board('#ffe14d', '#1c1c1c', [['PASAR - DESA', 36]])],
 };
 

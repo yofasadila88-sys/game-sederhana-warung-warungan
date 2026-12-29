@@ -1,7 +1,7 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
   COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE, DROP,
-  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES, PET_SKILLS,
+  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES, PET_SKILLS, RULES, TOKEN, REVIVE,
 } from './config.js';
 import { Spawner } from './spawner.js';
 import { mulberry32 } from './rng.js';
@@ -12,7 +12,9 @@ export const VIEW_AHEAD = 175;
 
 /** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
 export class RunSim {
-  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null, pet = null } = {}) {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null, pet = null, rule = null, acara = null } = {}) {
+    this.rule = RULES[rule] ?? {}; // aturan tantangan mingguan
+    this.revivedAt = null; // jarak saat bangkit
     this.pet = PET_SKILLS[pet] ?? {}; // hanya memengaruhi uang
     this.petT = 0;
     this.nextEgg = this.pet.egg ?? Infinity;
@@ -24,7 +26,7 @@ export class RunSim {
     this.power = { ...power, magnet: power.magnet * (this.can.magnet ?? 1) };
     this.bonus = bonus;
     this.plan = new Plan(seed, area);
-    this.spawner = new Spawner(mulberry32(seed), this.diff, (s) => areaAt(area, s), this.plan);
+    this.spawner = new Spawner(mulberry32(seed), this.diff, (s) => areaAt(area, s), this.plan, { noJump: this.rule.noJump, token: !!acara });
     this.zone = null; // kejutan yang sedang berlangsung
     this.boss = null; // { area, s0, s1, lead }
     this.ride = null; // { type, t, max }
@@ -35,14 +37,14 @@ export class RunSim {
     this.events = [];
     this.time = 0;
     this.dist = 0;
-    this.speed = this.diff.v0;
+    this.speed = this.speedAt(0);
     this.money = 0;
     this.score = 0;
     this.combo = 0;
     this.comboT = 0;
     this.nextMilestone = MILESTONE;
     this.active = { magnet: 0, dobel: 0, perisai: 0 };
-    this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1, bosses: 0, rams: 0 };
+    this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1, bosses: 0, rams: 0, acara: 0 };
     this.chase = null; // null = tidak dikejar
     this.over = false;
     this.cause = null;
@@ -54,7 +56,7 @@ export class RunSim {
     this.populate();
   }
 
-  speedAt = (s) => this.diff.v0 + (this.diff.v1 - this.diff.v0) * (1 - Math.exp(-Math.max(0, s) / 1500));
+  speedAt = (s) => (this.diff.v0 + (this.diff.v1 - this.diff.v0) * (1 - Math.exp(-Math.max(0, s) / 1500))) * (this.rule.speed ?? 1);
 
   get comboMult() { return Math.min(COMBO_MAX, 1 + Math.floor(this.combo / COMBO_STEP)); }
   get mult() { return this.comboMult * (this.active.dobel > 0 ? 2 : 1); }
@@ -72,7 +74,7 @@ export class RunSim {
     p.lane = to;
     this.emit('lane', { dir });
   }
-  jump() { if (!this.over) this.p.jumpBuf = P.jumpBuffer; }
+  jump() { if (!this.over && !this.rule.noJump) this.p.jumpBuf = P.jumpBuffer; }
   slide() {
     const p = this.p;
     if (this.over || this.ride) return;
@@ -193,7 +195,7 @@ export class RunSim {
   /** Kejutan dan bos yang berlaku di jarak ini. */
   special() {
     const z = this.plan.at(this.dist);
-    const type = z && z.type !== 'bos' ? z.type : null;
+    const type = z && z.type !== 'bos' ? z.type : this.rule.wet ? 'licin' : null;
     if (type !== this.zone) {
       this.zone = type;
       this.emit('zone', { zone: type, area: this.area });
@@ -214,12 +216,13 @@ export class RunSim {
   }
 
   haunt(dt) {
-    const on = this.area === 'horor' && this.dist > CHASE.from;
+    const on = (this.area === 'horor' || !!this.rule.chase) && this.dist > CHASE.from;
+    const max = this.rule.creepMax ?? CHASE.creepMax;
     if (on && this.chase === null) { this.chase = CHASE.start; this.emit('chase'); } else if (!on && this.chase !== null) {
       this.chase = null;
       this.emit('escape', { value: this.pay(CHASE.prize, false) });
     }
-    if (this.chase !== null && !this.boss && this.chase < CHASE.creepMax) this.chase = Math.min(CHASE.creepMax, this.chase + CHASE.creep * dt);
+    if (this.chase !== null && !this.boss && this.chase < max) this.chase = Math.min(max, this.chase + CHASE.creep * dt);
   }
   repel(k) { if (this.chase !== null) this.chase = Math.max(0, this.chase - k); }
 
@@ -281,7 +284,7 @@ export class RunSim {
       this.emit('shield', { x: o.x, kind: o.kind });
       return;
     }
-    if (how === 'side' && p.stumbleT <= 0) {
+    if (how === 'side' && p.stumbleT <= 0 && !this.rule.fragile) {
       // senggolan samping pertama: terpental kembali, belum kalah
       [p.lane, p.prevLane] = [p.prevLane, p.lane];
       p.stumbleT = P.stumbleTime;
@@ -292,6 +295,17 @@ export class RunSim {
     }
     if (this.survive(o)) return;
     this.lose(how === 'fall' ? 'fall' : how === 'side' && this.chase !== null ? 'caught' : 'crash', o.kind);
+  }
+  /** Bangkit di tempat jatuh: jalan di depan dibersihkan supaya pemain sempat bersiap. */
+  revive() {
+    if (!this.over || this.revivedAt !== null) return false;
+    const p = this.p;
+    this.over = false; this.cause = null; this.revivedAt = Math.floor(this.dist);
+    for (const o of this.obstacles) if (o.s - this.dist < REVIVE.clear) o.dead = true;
+    Object.assign(p, { prevLane: p.lane, y: 0, vy: 0, grounded: true, slideT: 0, jumpBuf: 0, slideQueued: false, stumbleT: 0, safeT: REVIVE.safe, doubled: false });
+    if (this.chase !== null) this.chase = Math.min(this.chase, CHASE.start);
+    this.boost = 0.6;
+    return true;
   }
   lose(cause, kind) {
     this.over = true;
@@ -344,6 +358,9 @@ export class RunSim {
         const value = this.pay(MONEY[it.type].value * (it.type === 'koin' ? 1 : this.can.notes ?? 1));
         this.score += 10 * this.mult;
         this.emit('money', { item: it.type, value, x: it.x, y: it.y });
+      } else if (it.type === 'acara') { // hanya uang dan misi, tidak menyentuh multiplier atau pengejar
+        this.count.acara++;
+        this.emit('token', { value: this.pay(TOKEN.value), x: it.x, y: it.y });
       } else if (it.type in RIDES) {
         const max = RIDE.time * (this.can.ride ?? 1);
         this.ride = { type: it.type, t: max, max };
@@ -370,7 +387,7 @@ export class RunSim {
   result() {
     return {
       money: this.money, dist: Math.floor(this.dist), score: Math.floor(this.score),
-      ...this.count, cause: this.cause,
+      ...this.count, cause: this.cause, bangkit: this.revivedAt,
     };
   }
 }

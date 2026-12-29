@@ -6,6 +6,7 @@ import { buildHaunted, ghostParts } from './spooky.js';
 import { buildCoast } from './coast.js';
 import { buildCity } from './city.js';
 import { buildFair, ferrisParts } from './fair.js';
+import { Hias } from './hias.js';
 import { hill, hillY, HILL_K } from './bend.js';
 import { areaAt, AREA_LEN } from '../sim/config.js';
 import { villagerParts } from './props.js';
@@ -65,7 +66,7 @@ export class World {
         if (aSway > 0.0) { float w = uTime * 1.7 + position.x * 0.35 + position.z * 0.3; transformed.x += sin(w) * 0.16 * aSway; transformed.y += cos(w * 1.3) * 0.05 * aSway; }`);
     };
     this.rng = mulberry32(Date.now() & 0xffff);
-    this.sky(); this.ground(); this.people();
+    this.sky(); this.ground(); this.people(); this.hias = new Hias(scene, mat); // hiasan event musiman
     this.hujan = 0; this.gelap = 0; // 0..1, diatur kejutan
     this.start = 'desa'; this.geos = {}; this.m = {}; this.n = {};
     for (const id in LAND) if (id !== 'desa') setTimeout(() => this.land(id), 400); // disiapkan saat menu supaya lari tidak tersendat
@@ -277,7 +278,7 @@ export class World {
       s.position.set(x + Math.sin(t * 0.2 + o) * 1.5, 1 + hillY(z), z); s.visible = m.kabut > 0.01;
       s.material.color.copy(m.fog).lerp(m.sun, 0.25); s.material.opacity = m.kabut * smoothstep(5 - z, 0, 8) * (1 - smoothstep(5 - z, 55, 72));
     }
-    this.ferris(dist, t); this.fly.material.color.set(areaAt(this.start, dist) === 'horor' ? '#c6ff9a' : '#ffd98a');
+    this.hias.update(dist); this.ferris(dist, t); this.fly.material.color.set(areaAt(this.start, dist) === 'horor' ? '#c6ff9a' : '#ffd98a');
     this.fly.visible = m.malam > 0.05; this.fly.material.opacity = m.malam * (0.65 + 0.3 * Math.sin(t * 3));
     if (this.fly.visible) {
       const p = this.fly.geometry.attributes.position;

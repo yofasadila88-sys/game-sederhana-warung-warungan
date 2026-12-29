@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin, openChest } from '../src/state/save.js';
+import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin, openChest, refresh, claimEvent, claimWeek } from '../src/state/save.js';
 import { encodeDuel, decodeDuel } from '../src/ui/share.js';
-import { ABILITY_IDS, PET_SKILLS } from '../src/sim/config.js';
+import { eventKey, schedule, toDate, weekIndex, weekly, levelOf, EVENTS } from '../src/state/musim.js';
+import { RULES, reviveCost, ABILITY_IDS, PET_SKILLS } from '../src/sim/config.js';
 import { MISSIONS, CHARACTERS, OUTFITS, SHOES, PETS, CHEST } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
@@ -26,8 +27,9 @@ test('misi harian: tetap di hari yang sama, berganti esok, progres ikut tersimpa
   assert.ok(rollDaily(save, '2026-01-02').daily.list.every((m) => m.progress === 0));
 });
 test('rekor dan saldo diperbarui', () => {
-  const { save, records } = applyRun(fresh(), RUN);
-  assert.equal(save.money, 200000);
+  const { save, records, xp } = applyRun(fresh(), RUN);
+  assert.deepEqual(xp, { gain: 90, from: 1, to: 2, prize: 20000 });
+  assert.equal(save.money, 200000 + xp.prize);
   assert.ok(records.money && records.dist);
   const again = applyRun(save, { ...RUN, money: 10 });
   assert.equal(again.save.best.money, 200000);
@@ -164,4 +166,47 @@ test('volume: simpanan lama nyala/mati diterjemahkan, nilai aneh kembali ke seda
   assert.equal(sanitize({ settings: { sfx: false } }).settings.alam, 0);
   assert.equal(sanitize({ settings: { sfx: true } }).settings.alam, 2);
   assert.equal(sanitize({ settings: { sfx: true, alam: false } }).settings.alam, 0);
+});
+test('kalender event: Ramadan, Lebaran, dan Agustus jatuh di tanggal yang benar', () => {
+  const at = (k) => eventKey(toDate(k));
+  assert.deepEqual(['2027-02-20', '2027-03-15', '2027-08-17', '2028-02-10', '2026-12-29'].map(at), ['ramadan-1448', 'lebaran-1448', 'agustus-2027', 'ramadan-1449', '']);
+  const next = schedule(toDate('2026-12-29'));
+  assert.deepEqual(Object.keys(next).sort(), ['agustus', 'lebaran', 'ramadan']);
+  for (const x of Object.values(next)) assert.ok(x.from >= toDate('2026-12-29') && x.to > x.from);
+});
+test('misi event: progres bertahan selama acara, kostum setelah semua diklaim, berganti di acara berikutnya', () => {
+  let s = refresh(fresh(), '2027-08-10');
+  assert.equal(runSetup(s).acara, 'agustus');
+  s = applyRun(s, { ...RUN, dist: 4000, jumps: 100, acara: 30 }, '2027-08-10').save;
+  assert.equal(claimEvent(s, 'm1'), s, 'belum selesai');
+  s = sanitize(JSON.parse(JSON.stringify(applyRun(s, { ...RUN, dist: 4000, jumps: 100, acara: 30 }, '2027-08-20').save)));
+  const m0 = s.money;
+  for (const m of EVENTS.agustus.missions) { assert.ok(!s.outfits.includes('pejuang')); s = claimEvent(s, m.id); }
+  assert.ok(s.outfits.includes('pejuang')); assert.equal(s.money, m0 + 370000);
+  assert.equal(claimEvent(s, 'm1'), s, 'tidak bisa dua kali');
+  s = refresh(s, '2027-09-02'); assert.deepEqual(s.event, { key: '', list: [] }); assert.equal(runSetup(s).acara, null);
+  assert.ok(s.outfits.includes('pejuang'));
+});
+test('tantangan mingguan: sama sepekan penuh, berganti tiap Senin, hadiah sekali', () => {
+  assert.equal(weekIndex(toDate('2026-12-28')), weekIndex(toDate('2027-01-03')));
+  assert.equal(weekIndex(toDate('2027-01-04')), weekIndex(toDate('2027-01-03')) + 1);
+  const n = weekIndex(toDate('2027-01-05')); assert.deepEqual(weekly(n), weekly(n)); assert.notEqual(weekly(n).seed, weekly(n + 1).seed);
+  assert.equal(new Set([0, 1, 2, 3, 4, 5].map((i) => weekly(n + i).rule)).size, Object.keys(RULES).length);
+  let s = applyRun(fresh(), { ...RUN, weekly: n }, '2027-01-05').save;
+  assert.equal(s.week.best, 900);
+  const m = s.money; s = claimWeek(claimWeek(s, 1), 1); assert.equal(s.money, m + 100000); assert.equal(claimWeek(s, 2), s);
+  assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(applyRun(s, { ...RUN, dist: 3000 }, '2027-01-05').save.week.best, 900, 'lari biasa tidak dihitung');
+  assert.equal(refresh(s, '2027-01-11').week.best, 0);
+});
+test('level: pemain lama mulai dari jarak yang sudah ditempuh, tanpa hadiah susulan', () => {
+  const old = fresh(); delete old.xp; delete old.event; delete old.week; old.stats.dist = 20000; old.stats.bosses = 4; old.money = 5;
+  const s = sanitize(old); assert.equal(s.xp, 2100); assert.equal(s.money, 5);
+  assert.equal(levelOf(0).title, 'Anak Kampung'); assert.equal(levelOf(1e6).title, 'Sultan Cuan');
+  assert.ok(reviveCost(600) < reviveCost(2000) && reviveCost(1e6) === 250000);
+});
+test('link tantangan mingguan membawa nomor pekan dan aturannya', () => {
+  const d = decodeDuel(encodeDuel({ ...weekly(52), dist: 1234, name: 'Budi' }));
+  assert.deepEqual(d, { ...weekly(52), dist: 1234, name: 'Budi' });
+  for (const bad of ['m.', 'm.zzzzzz.1.a', 'm.1.0.a', 'm.-5.9.a']) assert.equal(decodeDuel(bad), null, bad);
 });

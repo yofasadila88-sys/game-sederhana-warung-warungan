@@ -7,8 +7,9 @@ import { chaserGeometry } from './spooky.js';
 import { BossView, Rain, RIDE_LOOK, rideGeometries } from './specials.js';
 import { PetView } from './pets.js';
 import { makeAtlas } from './atlas.js';
+import { EVENTS } from '../state/musim.js';
 import { RunSim, autopilot } from '../sim/sim.js';
-import { AREAS, BOSS, RIDES, SURPRISE, ABILITIES } from '../sim/config.js';
+import { AREAS, BOSS, RIDES, SURPRISE, ABILITIES, RULES, reviveCost, REVIVE } from '../sim/config.js';
 
 const V = THREE.Vector3;
 const damp = THREE.MathUtils.damp;
@@ -98,6 +99,8 @@ export class Engine {
     this.scene.add(c.root);
   }
   setPet(id) { this.pet.set(id || null); }
+  /** Hiasan event di jalan; barang yang dikumpulkan ikut berganti bentuk. */
+  setEvent(id) { const h = this.world.hias; h.use(id); if (h.now) this.view.items.acara.geometry = h.now.barang; }
   dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
 
   /** Foto karakter dengan baju khasnya untuk kartu toko. */
@@ -138,18 +141,30 @@ export class Engine {
   }
 
   start(setup) {
+    this.asked = this.waiting = false;
     this.setup = { seed: (Math.random() * 2 ** 31) | 0, area: 'desa', ...setup };
     this.sim = new RunSim(this.setup);
     this.view.clear(); this.world.start = this.audio.area = setup.area ?? 'desa'; this.world.reset();
     this.phase = 'run'; this.t = 0; this.celebrate = 0; this.shake = 0;
     this.ch.pose.y = 0; this.ch.play('run'); this.sendHud();
+    const rule = RULES[this.setup.rule]; if (rule) this.on('pop', { text: `${rule.name}!`, big: true });
     const skill = ABILITIES[this.setup.ability]; if (skill) this.on('pop', { text: `${this.setup.borrowed ? 'Kemampuan pinjaman' : 'Kemampuan'}: ${skill.name}` });
   }
   pause() { if (this.phase === 'run') { this.phase = 'paused'; return true; } return false; }
+  /** Pemain memilih bangkit: jeda dulu, lalu `resume()` setelah hitung mundur. */
+  revive() {
+    if (!this.waiting || !this.sim.revive()) return false;
+    this.waiting = false; this.phase = 'paused'; this.shake = 0; this.t = 1; this.ghost.visible = false;
+    this.ch.pose.y = 0; this.ch.root.position.set(this.sim.p.x, 0, 0); this.ch.play('run'); for (let i = 0; i < 12; i++) this.ch.update(1 / 30, this.sim.speed);
+    this.sendHud(); return true;
+  }
+  /** Pemain memilih selesai. */
+  finish() { this.waiting = false; }
   resume() { if (this.phase === 'paused') this.phase = 'run'; }
   menu() { this.sim = null; this.view.clear(); this.world.reset(); this.audio.area = this.world.start; this.phase = 'menu'; this.ch.play('sapa'); this.t = 0; }
   input(a) {
     if (this.phase !== 'run') return;
+    if (this.sim.rule.mirror) a = { left: 'right', right: 'left' }[a] ?? a;
     if (a === 'left') this.sim.move(-1); else if (a === 'right') this.sim.move(1); else if (a === 'up') this.sim.jump(); else this.sim.slide();
   }
   showcase(focus) { this.focus = focus; if (focus === 'toko') { this.ch.play('happy'); this.t = 0; } }
@@ -171,7 +186,7 @@ export class Engine {
   /** Kejutan, bos, kendaraan, dan kemampuan. Mengembalikan true bila kejadiannya sudah ditangani. */
   special(ev) {
     const { sim, view, audio } = this; const uang = (v) => `Rp${v.toLocaleString('id-ID')}`;
-    if (ev.type === 'fetch') this.pet.dash(ev.x, ev.ahead);
+    if (ev.type === 'token') { const e = EVENTS[this.setup.acara]; audio.play('acara'); view.burst(ev.x, ev.y, 0, ['#ffd23c', '#ffffff', '#ff8a3c', '#49e06b'], 16, 4, 1.2); this.on('pop', { text: `${e.token}! +${uang(ev.value)}` }); } else if (ev.type === 'fetch') this.pet.dash(ev.x, ev.ahead);
     else if (ev.type === 'egg') { audio.play('telur'); this.pet.hop(); view.burst(this.pet.x, 0.5, 0.2, ['#ffd23c', '#fff3b0', '#ffffff'], 16, 3.5, 1.2); this.on('pop', { text: `Telur emas! +${uang(ev.value)}` }); } else if (ev.type === 'zone') {
       audio.hujan = ev.zone === 'licin';
       if (!ev.zone) return true;
@@ -230,7 +245,10 @@ export class Engine {
       ch.play(sim.ride ? 'naik' : st ? 'stumble' : p.slideT > 0 ? 'slide' : !p.grounded ? (p.vy > -3.5 ? 'jump' : 'fall') : 'run');
       if ((this.celebrate -= dt) > 0) ch.override = 'ketawa'; else if (p.stumbleT > 0) ch.override = 'kaget';
     } else if (this.phase === 'ending') {
-      if (this.t > (sim.cause === 'fall' ? 1.05 : 1.5)) { this.phase = 'over'; this.t = 0; this.clearStage(); this.on('over', { ...sim.result(), seed: this.setup.seed, area: this.setup.area, difficulty: this.setup.difficulty, ability: this.setup.ability }); ch.play(this.record ? 'happy' : 'sad'); }
+      if (this.t > (sim.cause === 'fall' ? 1.05 : 1.5)) {
+        if (this.setup.lanjut && !this.asked && sim.dist >= REVIVE.min) { this.asked = this.waiting = true; this.on('tawar', { dist: Math.floor(sim.dist), money: sim.money, price: reviveCost(sim.dist) }); }
+        if (!this.waiting) { this.phase = 'over'; this.t = 0; this.clearStage(); this.on('over', { ...sim.result(), rule: this.setup.rule ?? null, weekly: this.setup.weekly ?? null, seed: this.setup.seed, area: this.setup.area, difficulty: this.setup.difficulty, ability: this.setup.ability }); ch.play(this.record ? 'happy' : 'sad'); }
+      }
     } else if (this.phase === 'menu' && ch.anim !== 'idle' && this.t > 2.6) ch.play('idle');
     else if (this.phase === 'menu' && ch.anim === 'idle' && ch.t > 7) { ch.play('sapa'); this.t = 0; }
 

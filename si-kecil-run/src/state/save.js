@@ -1,6 +1,7 @@
 import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT, PETS, CHEST } from './catalog.js';
 import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
+import { EVENTS, eventKey, eventId, toDate, weekIndex, WEEK_GOALS, xpOf, levelOf, levelPrize } from './musim.js';
 
 const KEY = 'si-kecil-run';
 const STAT_KEYS = ['runs', 'dist', 'koin', 'notes', 'jumps', 'slides', 'powers', 'money', 'maxMult', 'bosses', 'rams'];
@@ -15,6 +16,9 @@ export const fresh = () => ({
   pets: [], pet: '', chest: { opened: 0, dry: 0 }, // dry: peti berturut-turut tanpa kostum langka
   daily: { date: '', list: [] },
   login: { date: '', day: 0 },
+  xp: 0,
+  event: { key: '', list: [] }, // misi event musiman yang sedang berlangsung
+  week: { n: -1, best: 0, claimed: [] }, // tantangan pekan ke-n
   achieved: [],
   difficulty: 'normal', area: 'desa',
   settings: { sfx: 2, music: 2, alam: 2, // volume: 0 mati, 1 pelan, 2 sedang, 3 keras
@@ -60,6 +64,10 @@ export function sanitize(raw) {
   s.settings.alam = vol(raw.settings?.alam ?? raw.settings?.sfx); // dulu satu tombol dengan efek
   if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
   if (/^\d{4}-\d\d-\d\d$/.test(raw.login?.date)) s.login = { date: raw.login.date, day: num(raw.login.day, 7) };
+  s.xp = raw.xp === undefined ? xpOf({ dist: s.stats.dist, bosses: s.stats.bosses }) : num(raw.xp); // pemain lama mulai dari jarak yang sudah ditempuh
+  const ev = typeof raw.event?.key === 'string' ? eventId(raw.event.key) : '';
+  if (ev && Array.isArray(raw.event.list)) s.event = { key: raw.event.key, list: EVENTS[ev].missions.map(({ id }) => { const m = raw.event.list.find((x) => x?.id === id); return { id, progress: num(m?.progress), claimed: m?.claimed === true }; }) };
+  if (Number.isInteger(raw.week?.n)) s.week = { n: raw.week.n, best: num(raw.week.best), claimed: WEEK_GOALS.map((_, i) => i).filter((i) => raw.week.claimed?.includes?.(i)) };
   s.name = cleanName(raw.name);
   s.tutorial = raw.tutorial === true;
   if (typeof raw.daily?.date === 'string' && Array.isArray(raw.daily.list)) {
@@ -88,6 +96,15 @@ export function rollDaily(s, date = dateKey()) {
   return { ...s, daily: { date, list: list.map((m) => ({ id: m.id, progress: 0, claimed: false })) } };
 }
 
+/** Menyegarkan semua yang bergantung tanggal: misi harian, event musiman, tantangan mingguan. */
+export function refresh(s0, date = dateKey()) {
+  let s = rollDaily(s0, date); const d = toDate(date);
+  const key = eventKey(d); const n = weekIndex(d);
+  if (s.event.key !== key) s = { ...s, event: { key, list: (EVENTS[eventId(key)]?.missions ?? []).map((m) => ({ id: m.id, progress: 0, claimed: false })) } };
+  if (s.week.n !== n) s = { ...s, week: { n, best: 0, claimed: [] } };
+  return s;
+}
+
 const yesterday = (key) => { const [y, m, d] = key.split('-').map(Number); return dateKey(new Date(y, m - 1, d - 1)); };
 /** Hari ke berapa (1-7) yang bisa diklaim sekarang; 0 bila hari ini sudah diklaim. */
 export function loginDay(s, date = dateKey()) {
@@ -104,7 +121,7 @@ export function claimLogin(s0, date = dateKey()) {
 }
 
 export function applyRun(s0, r, date = dateKey()) {
-  const s = structuredClone(rollDaily(s0, date));
+  const s = structuredClone(refresh(s0, date));
   s.money += r.money;
   const records = {};
   for (const k in s.best) { records[k] = r[k] > s.best[k]; s.best[k] = Math.max(s.best[k], r[k]); }
@@ -117,7 +134,13 @@ export function applyRun(s0, r, date = dateKey()) {
     const def = MISSIONS.find((x) => x.id === m.id);
     m.progress = Math.min(def.target, def.mode === 'sum' ? m.progress + (r[def.key] ?? 0) : Math.max(m.progress, r[def.key] ?? 0));
   }
-  return { save: s, records };
+  for (const m of s.event.list) { const def = EVENTS[eventId(s.event.key)].missions.find((x) => x.id === m.id); m.progress = Math.min(def.target, m.progress + (r[def.key] ?? 0)); }
+  if (r.weekly === s.week.n) s.week.best = Math.max(s.week.best, r.dist);
+  const xp = { gain: xpOf(r), from: levelOf(s.xp).level, prize: 0 };
+  s.xp += xp.gain; xp.to = levelOf(s.xp).level;
+  for (let l = xp.from + 1; l <= xp.to; l++) xp.prize += levelPrize(l);
+  s.money += xp.prize;
+  return { save: s, records, xp };
 }
 
 export function buy(s0, type, id) {
@@ -183,12 +206,27 @@ export function claimMission(s0, id) {
   m.claimed = true; s.money += def.reward;
   return s;
 }
+export function claimEvent(s0, id) {
+  const ev = EVENTS[eventId(s0.event.key)]; const def = ev?.missions.find((x) => x.id === id);
+  const s = structuredClone(s0); const m = s.event.list.find((x) => x.id === id);
+  if (!def || !m || m.claimed || m.progress < def.target) return s0;
+  m.claimed = true; s.money += def.reward;
+  if (s.event.list.every((x) => x.claimed) && !s.outfits.includes(ev.outfit)) s.outfits.push(ev.outfit);
+  return s;
+}
+export function claimWeek(s0, i) {
+  const g = WEEK_GOALS[i];
+  if (!g || s0.week.claimed.includes(i) || s0.week.best < g.dist) return s0;
+  return { ...s0, money: s0.money + g.reward, week: { ...s0.week, claimed: [...s0.week.claimed, i] } };
+}
 export function claimAchievement(s0, id) {
   const a = ACHIEVEMENTS.find((x) => x.id === id);
   if (s0.achieved.includes(id) || a.get(s0) < a.target) return s0;
   return { ...s0, money: s0.money + a.reward, achieved: [...s0.achieved, id] };
 }
 export const claimable = (s) => ({
+  event: s.event.list.filter((m) => !m.claimed && m.progress >= EVENTS[eventId(s.event.key)].missions.find((x) => x.id === m.id).target).length,
+  mingguan: WEEK_GOALS.filter((g, i) => !s.week.claimed.includes(i) && s.week.best >= g.dist).length,
   misi: s.daily.list.filter((m) => !m.claimed && m.progress >= MISSIONS.find((x) => x.id === m.id).target).length,
   prestasi: ACHIEVEMENTS.filter((a) => !s.achieved.includes(a.id) && a.get(s) >= a.target).length,
 });
@@ -197,6 +235,7 @@ export const claimable = (s) => ({
 export function runSetup(s) {
   const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
   return {
+    acara: eventId(s.event.key) || null,
     difficulty: s.difficulty, area: s.area, ability: s.char, pet: s.pet || null,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
     bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
@@ -206,7 +245,7 @@ export function runSetup(s) {
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* penyimpanan diblokir atau rusak */ }
-  return rollDaily(sanitize(raw));
+  return refresh(sanitize(raw));
 }
 export function persist(s) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }

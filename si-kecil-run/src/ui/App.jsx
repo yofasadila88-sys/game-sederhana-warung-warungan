@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
-import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily, loginDay, claimLogin, openChest } from '../state/save.js';
-import { DIFFICULTY, AREAS, ABILITIES } from '../sim/config.js';
+import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, refresh, claimEvent, claimWeek, loginDay, claimLogin, openChest } from '../state/save.js';
+import { EVENTS, eventId, levelOf, weekly } from '../state/musim.js';
+import { DIFFICULTY, AREAS, ABILITIES, RULES } from '../sim/config.js';
 import { bindInput } from './input.js';
-import { Icon, rp, num } from './bits.jsx';
+import { Events, Weekly, nearest, tgl } from './Acara.jsx';
+import { Icon, Bar, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
 import { readDuel, clearDuelUrl } from './share.js';
 import { Shop, Chest, Daily, Missions, Achievements, Settings } from './Panels.jsx';
@@ -29,7 +31,7 @@ export default function App() {
   const saveRef = useRef(null);
   saveRef.current ??= load();
   const [save, setSave] = useState(saveRef.current);
-  const [phase, setPhase] = useState('menu'); // menu | run | paused | count | over
+  const [phase, setPhase] = useState('menu'); // menu | run | paused | count | offer | over
   const [panel, setPanel] = useState(null);
   const [hud, setHud] = useState(null);
   const [pops, setPops] = useState([]);
@@ -46,6 +48,8 @@ export default function App() {
   }, []);
   const [duel, setDuel] = useState(readDuel); // tantangan dari link teman
   const duelOn = useRef(null); // tantangan yang sedang dimainkan
+  const [offer, setOffer] = useState(null); // tawaran bangkit
+  const [preview, setPreview] = useState(null); // hiasan event yang diintip
   const [sharing, setSharing] = useState(false);
   const phaseRef = useRef('menu');
   phaseRef.current = phase;
@@ -68,7 +72,7 @@ export default function App() {
       if (type === 'hud') {
         setHud(data);
         const d = duelOn.current;
-        if (d && !d.beat && data.dist > d.dist) { d.beat = true; a.play('record'); on('pop', { text: `${d.name} terlewati!`, big: true }); }
+        if (d?.dist && !d.beat && data.dist > d.dist) { d.beat = true; a.play('record'); on('pop', { text: `${d.name} terlewati!`, big: true }); }
       }
       else if (type === 'pop') {
         const id = ++popId;
@@ -78,15 +82,19 @@ export default function App() {
         });
         const t = setTimeout(() => { timers.delete(t); setPops((p) => p.filter((x) => x.id !== id)); }, data.big || data.bad ? 1700 : 1200);
         timers.add(t);
-      } else if (type === 'buzz') { try { navigator.vibrate?.(data); } catch { /* tidak didukung */ } } else if (type === 'over') {
-        const { save: next, records } = applyRun(saveRef.current, data);
+      } else if (type === 'buzz') { try { navigator.vibrate?.(data); } catch { /* tidak didukung */ } } else if (type === 'tawar') {
+        a.playing = false; setHint(false);
+        if (saveRef.current.money + data.money < data.price) eng.current.finish(); else { setOffer(data); setPhase('offer'); }
+      } else if (type === 'over') {
+        const { save: next, records, xp } = applyRun(saveRef.current, data);
         update(next);
         eng.current.outcome(records.money || records.dist);
         a.playing = false;
         if (records.money || records.dist) a.play('record');
+        else if (xp.to > xp.from) a.play('naiklevel');
         const d = duelOn.current;
-        setResult({ ...data, records, duel: d && { name: d.name, diff: data.dist - d.dist } });
-        if (d && data.dist > d.dist) { setDuel(null); clearDuelUrl(); }
+        setResult({ ...data, records, xp, duel: d?.dist && { name: d.name, diff: data.dist - d.dist } });
+        if (d?.dist && data.dist > d.dist) { setDuel(null); clearDuelUrl(); }
         setHint(false);
         setPhase('over');
       } else if (type === 'lost') setError('Tampilan 3D terhenti oleh perangkat. Muat ulang halaman untuk melanjutkan; progresmu sudah tersimpan.');
@@ -119,16 +127,17 @@ export default function App() {
   useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);
   useEffect(() => { eng.current?.setPet(save.pet); }, [save.pet]);
   useEffect(() => { eng.current?.setArea(save.area); }, [save.area]);
+  useEffect(() => { eng.current?.setEvent(preview ?? eventId(save.event.key)); }, [preview, save.event.key]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
 
   const start = useCallback((vs = null) => {
     if (!eng.current) return;
-    update(rollDaily(saveRef.current));
+    update(refresh(saveRef.current));
     audio.current.unlock(); audio.current.play('click'); audio.current.setMode('run');
     duelOn.current = vs && { ...vs, beat: false };
-    setSharing(false); setPanel(null); setPops([]); setResult(null);
+    setSharing(false); setPanel(null); setPops([]); setResult(null); setOffer(null);
     setHint(!saveRef.current.tutorial);
-    eng.current.start({ ...runSetup(saveRef.current), ...(vs && { seed: vs.seed, area: vs.area, difficulty: vs.difficulty, ability: vs.ability, borrowed: vs.ability !== saveRef.current.char }) });
+    eng.current.start({ ...runSetup(saveRef.current), lanjut: !vs, ...(vs && { seed: vs.seed, area: vs.area, difficulty: vs.difficulty, ability: vs.ability, rule: vs.rule, weekly: vs.weekly, borrowed: !!vs.ability && vs.ability !== saveRef.current.char }) });
     setPhase('run');
   }, [update]);
 
@@ -136,6 +145,15 @@ export default function App() {
     if (phaseRef.current === 'count' || eng.current?.pause()) { audio.current.playing = false; setPhase('paused'); }
   }, []);
   const resume = useCallback(() => { audio.current.play('click'); setCount(3); setPhase('count'); }, []);
+
+  /** Bayar dari saldo; kekurangannya diambil dari uang lari ini. */
+  const revive = () => {
+    const s = saveRef.current; const own = Math.min(s.money, offer.price);
+    if (!eng.current.revive()) return;
+    eng.current.sim.money -= offer.price - own; update({ ...s, money: s.money - own });
+    audio.current.play('langka'); setOffer(null); setCount(3); setPhase('count');
+  };
+  const giveUp = () => { audio.current.play('click'); setOffer(null); eng.current.finish(); };
 
   useEffect(() => { // hitung mundur sebelum lanjut
     if (phase !== 'count') return undefined;
@@ -167,7 +185,7 @@ export default function App() {
     const vis = () => {
       if (document.hidden) { pause(); audio.current.suspend(); } else {
         if (audio.current.ctx) audio.current.unlock();
-        if (phaseRef.current === 'menu') update(rollDaily(saveRef.current));
+        if (phaseRef.current === 'menu') update(refresh(saveRef.current));
       }
     };
     const blur = () => pause();
@@ -187,7 +205,7 @@ export default function App() {
   const chest = () => { const r = openChest(saveRef.current); if (!r) return null; update(r.save); audio.current.play(r.prize.outfit || r.prize.id === 'jackpot' ? 'langka' : 'peti'); eng.current.showcase('toko'); return r.prize; };
   const act = (next, sound = 'buy') => { audio.current.play(update(next) ? sound : 'click'); };
   const open = (p) => { audio.current.play('click'); setPanel(p); };
-  const badge = claimable(save);
+  const badge = claimable(save); const lv = levelOf(save.xp); const near = nearest(save); const week = weekly(save.week.n); const missions = badge.misi + badge.prestasi + badge.event + badge.mingguan;
   const menu = phase === 'menu';
 
   if (error) return <><canvas ref={canvas} className="stage" /><div className="boot"><h1>Si Kecil Run</h1><p>{error}</p><button className="btn main" onClick={() => location.reload()}>Muat ulang</button></div></>;
@@ -208,14 +226,18 @@ export default function App() {
           {!panel && (
             <>
               <div className="logo"><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
+              <div className="news">
+                <button className="btn" onClick={() => open('mingguan')}><Icon n="week" /><span><small>Tantangan mingguan</small>{RULES[week.rule].name}</span>{badge.mingguan > 0 && <i>{badge.mingguan}</i>}</button>
+                {near && <button className={`btn ${near.live ? 'price' : ''}`} onClick={() => open('event')}><Icon n="star" /><span><small>{near.live ? 'Event berlangsung' : `Event ${tgl(near.from)}`}</small>{EVENTS[near.id].name}</span>{badge.event > 0 && <i>{badge.event}</i>}</button>}
+              </div>
               <div className="dock">
                 {duel ? (
                   <section className="duel" aria-label="Tantangan">
-                    <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {DIFFICULTY[duel.difficulty].name} · kemampuan {ABILITIES[duel.ability].name}</p>
+                    <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {duel.rule ? <>aturan {RULES[duel.rule].name}</> : <>{DIFFICULTY[duel.difficulty].name} · kemampuan {ABILITIES[duel.ability].name}</>}</p>
                     <button className="btn price" onClick={() => start(duel)}>Terima</button>
                     <button className="round" aria-label="Tolak tantangan" onClick={() => { audio.current.play('click'); setDuel(null); clearDuelUrl(); }}><Icon n="close" /></button>
                   </section>
-                ) : <p className="best">Rekor uang <b>{rp(save.best.money)}</b> · Terjauh <b>{num(save.best.dist)} m</b></p>}
+                ) : <p className="best"><b className="lv">Lv {lv.level}</b><span>{lv.title}<Bar v={lv.into} max={lv.need} /></span><span className="rec">Terjauh <b>{num(save.best.dist)} m</b></span></p>}
                 <div className="seg area" role="radiogroup" aria-label="Area awal">
                   {Object.entries(AREAS).map(([id, a]) => (
                     <button key={id} role="radio" aria-checked={save.area === id} onClick={() => act({ ...save, area: id }, 'click')}>{a.name}<small>uang ×{a.reward.toLocaleString('id-ID')}</small></button>
@@ -240,6 +262,8 @@ export default function App() {
           {panel === 'toko' && <Shop save={save} portrait={portrait} petPortrait={petPortrait} onBuy={(t, id) => { const next = buy(save, t, id); act(next, t === 'pet' && next.pet ? `pet-${id}` : 'buy'); }} onClose={() => open(null)} />}
           {panel === 'peti' && <Chest save={save} onOpen={chest} onWear={(id) => act(buy(save, 'outfit', id))} onClose={() => open(null)} />}
           {panel === 'harian' && <Daily save={save} onClaim={() => act(claimLogin(save), 'bonus')} onClose={() => open(null)} />}
+          {panel === 'mingguan' && <Weekly save={save} onStart={() => start({ ...week })} onClaim={(i) => act(claimWeek(save, i), 'bonus')} onClose={() => open(null)} />}
+          {panel === 'event' && <Events save={save} preview={preview} onPreview={(id) => { audio.current.play('click'); setPreview(id); }} onClaim={(id) => act(claimEvent(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onClose={() => open(null)} />}
@@ -256,7 +280,7 @@ export default function App() {
             {hud.lives > 0 && <div className="power life"><Icon n="heart" /><span><small>Tahan Banting</small></span></div>}
             {Object.entries(hud.active).map(([k, v]) => v > 0 && <div key={k} className={`power ${k}`}><Icon n={k} /><span><small>{POWER_NAME[k]}</small><em><u style={{ width: `${(v / hud.max[k]) * 100}%` }} /></em></span></div>)}
           </div>
-          <div className="mid"><b>{num(hud.dist)}<small> m</small></b>{duelOn.current && <span className="target">{hud.dist > duelOn.current.dist ? 'Kamu unggul!' : `Target ${num(duelOn.current.dist)} m`}</span>}</div>
+          <div className="mid"><b>{num(hud.dist)}<small> m</small></b>{duelOn.current && <span className="target">{!duelOn.current.dist ? RULES[duelOn.current.rule].name : hud.dist > duelOn.current.dist ? 'Kamu unggul!' : `Target ${num(duelOn.current.dist)} m`}</span>}</div>
           <div className="right">
             <div className="score"><small>Skor</small><b>{num(hud.score)}</b></div>
             <button className="round" aria-label="Jeda" onClick={pause}><Icon n="pause" /></button>
@@ -286,6 +310,16 @@ export default function App() {
         </section></div>
       )}
 
+      {phase === 'offer' && offer && (
+        <div className="ui over"><section className="card" role="dialog" aria-label="Bangkit lagi">
+          <h2>Bangkit lagi?</h2>
+          <p>{offer.dist < save.best.dist && save.best.dist - offer.dist <= 400 ? <b>Kurang {num(save.best.dist - offer.dist + 1)} m lagi untuk rekor baru!</b> : <>Kamu sudah lari <b>{num(offer.dist)} m</b> dan dapat <b>{rp(offer.money)}</b>.</>}</p>
+          <button className="btn main" onClick={revive}><Icon n="heart" />Bangkit {rp(offer.price)}</button>
+          <button className="btn" onClick={giveUp}>Selesai</button>
+          <p>Cuma sekali tiap lari, dibayar uang game. Saldomu {rp(save.money)}{save.money < offer.price && ', kurangnya diambil dari uang lari ini'}.</p>
+        </section></div>
+      )}
+
       {phase === 'over' && result && (
         <div className="ui over"><section className="card" role="dialog" aria-label="Permainan selesai">
           <h2>{result.duel?.diff > 0 ? 'Kamu menang!' : result.records.money || result.records.dist ? 'Rekor baru!' : result.cause === 'fall' ? 'Yah, kejeblos!' : result.cause === 'caught' ? 'Ketangkap kunti!' : 'Aduh, nabrak!'}</h2>
@@ -296,13 +330,15 @@ export default function App() {
             <div><dt>Multiplier</dt><dd>×{result.maxMult}</dd></div>
           </dl>
           {result.duel && <p className="versus">{result.duel.diff > 0 ? `Unggul ${num(result.duel.diff)} m dari ${result.duel.name}` : `Kurang ${num(1 - result.duel.diff)} m lagi untuk mengalahkan ${result.duel.name}`}</p>}
-          <p>Saldo {rp(save.money)} · Rekor uang {rp(save.best.money)}</p>
+          {result.weekly !== null && !result.duel && <p className="versus">{RULES[result.rule].name} · terbaik {num(save.week.best)} m</p>}
+          <div className={`xp ${result.xp.to > result.xp.from ? 'up' : ''}`}><b className="lv">Lv {lv.level}</b><span>{result.xp.to > result.xp.from ? <>Naik level! +{rp(result.xp.prize)}</> : lv.title}<Bar v={lv.into} max={lv.need} /></span><small>+{num(result.xp.gain)} XP</small></div>
+          <p className="saldo">Saldo {rp(save.money)} · Rekor uang {rp(save.best.money)}</p>
           <button className="btn main" onClick={() => start(duelOn.current)}><Icon n="again" />{result.duel && result.duel.diff <= 0 ? 'Coba Lagi' : 'Lari Lagi'}</button>
           <div className="two"><button className="btn price" onClick={() => { audio.current.play('click'); setSharing(true); }}><Icon n="share" />Pamerkan</button>
-          <button className="btn" onClick={quit}><Icon n="home" />Menu{badge.misi + badge.prestasi > 0 && <i>{badge.misi + badge.prestasi}</i>}</button></div>
+          <button className="btn" onClick={quit}><Icon n="home" />Menu{missions > 0 && <i>{missions}</i>}</button></div>
         </section></div>
       )}
-      {phase === 'over' && result && sharing && <Share result={result} name={save.name} photo={() => eng.current.photo(1080, 1350)} onName={(name) => update({ ...saveRef.current, name })} onClose={() => { audio.current.play('click'); setSharing(false); }} />}
+      {phase === 'over' && result && sharing && <Share result={result} xp={save.xp} name={save.name} photo={() => eng.current.photo(1080, 1350)} onName={(name) => update({ ...saveRef.current, name })} onClose={() => { audio.current.play('click'); setSharing(false); }} />}
     </>
   );
 }

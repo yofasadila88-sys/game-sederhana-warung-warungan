@@ -224,3 +224,22 @@ a.btn { color: var(--ink); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .chest, .chest .lid, .chest .rays { animation: none !important; } }
 .chest .btn { min-height: 44px; padding: 6px 16px; font-size: 16px; }
 @media (max-height: 480px) and (min-aspect-ratio: 105/100) { .dock .best { display: none; } .chest > svg { width: 92px; height: 68px; } }
+
+/* level, kabar event dan tantangan mingguan */
+.best { display: flex; align-items: center; gap: 9px; padding: 5px 13px 5px 6px; text-align: left; line-height: 1.15; }
+.best .bar, .xp .bar { height: 6px; margin: 3px 0 0; min-width: 92px; background: #0005; } .best .bar u, .xp .bar u { background: var(--kuning); }
+.best .rec { padding-left: 9px; border-left: 2px solid #fff4; font-size: 13px; } .best .rec b { display: block; }
+.lv { flex: none; padding: 3px 9px; font: 400 16px/1.2 "Lilita One", "Arial Black", sans-serif; color: var(--ink); background: var(--kuning); border-radius: 10px; }
+.news { margin: auto auto 10px; width: min(440px, 100%); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .news + .dock { margin-top: 0; }
+.news .btn { justify-content: flex-start; min-height: 46px; padding: 4px 10px; gap: 8px; font-size: 16px; line-height: 1.1; text-align: left; } .news .ic { width: 23px; height: 23px; color: var(--merah); } .news .price .ic { color: var(--ink); }
+.news span { overflow: hidden; text-overflow: ellipsis; } .news small { display: block; font: 700 12.5px/1.2 "Nunito Variable", system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; }
+.xp { display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 8px; font-size: 14.5px; line-height: 1.15; background: var(--putih); border-radius: 13px; } .xp span { flex: 1; } .xp .bar { background: #e5dcc2; } .xp .bar u { background: var(--merah); } .xp small { font-size: 14px; font-weight: 900; }
+.xp.up { background: var(--kuning); } .xp.up .lv { color: #fff; background: var(--merah); } .xp.up .bar { background: #0002; }
+.rule { flex: none; padding: 13px 15px; color: #fff; background: linear-gradient(#35406a, #262f4c); border-radius: 18px; } .rule small { font-size: 13.5px; } .panel .rule h3 { font-size: 29px; color: var(--kuning); } .panel .rule p { font-size: 15px; color: #fff; }
+.rule .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; } .rule .tags span { padding: 2px 10px; font-size: 13.5px; background: #fff2; border-radius: 9px; }
+.season { border: 3px solid transparent; } .season.on { border-color: var(--merah); } .row.season > div:first-child b { color: var(--ink); }
+@media (min-aspect-ratio: 105/100) { .news { position: absolute; left: var(--sl); bottom: var(--sb); margin: 0; width: min(430px, 48vw); } .news + .dock { margin-top: auto; } }
+@media (max-height: 480px) and (min-aspect-ratio: 105/100) { .over .saldo { display: none; } .logo { transform: translateY(-50%); } .logo h1 { font-size: min(9vw, 15.5vh); } .xp { padding: 4px 10px 4px 6px; } }
+@media (max-height: 700px) and (max-aspect-ratio: 105/100) { /* HP pendek: wajah karakter jangan tertutup */
+  .dock { gap: 7px; } .dock .best { display: none; } .dock .play { min-height: 54px !important; font-size: 24px !important; } .dock nav .btn { min-height: 50px; } .news { margin-bottom: 7px; } .logo p { display: none; }
+}

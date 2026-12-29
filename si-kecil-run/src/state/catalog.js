@@ -17,6 +17,9 @@ export const OUTFITS = [
   { id: 'macan', name: 'Macan Loreng', price: 0, bonus: 0.2, gift: true, chest: true, text: 'Langka' }, // chest: hanya dari peti kejutan
   { id: 'galaksi', name: 'Galaksi Malam', price: 0, bonus: 0.23, gift: true, chest: true, text: 'Langka' },
   { id: 'astronot', name: 'Astronot Cilik', price: 0, bonus: 0.26, gift: true, chest: true, text: 'Langka' },
+  { id: 'koko', name: 'Koko Lentera', price: 0, bonus: 0.15, gift: true, event: 'ramadan', text: 'Event Ramadan' }, // event: hadiah menuntaskan misi event
+  { id: 'raya', name: 'Baju Raya', price: 0, bonus: 0.17, gift: true, event: 'lebaran', text: 'Event Lebaran' },
+  { id: 'pejuang', name: 'Pejuang Cilik', price: 0, bonus: 0.17, gift: true, event: 'agustus', text: 'Event 17 Agustus' },
   { id: 'merahputih', name: 'Merah Putih', price: 150000, bonus: 0.04 },
   { id: 'batik', name: 'Batik Lebaran', price: 350000, bonus: 0.08 },
   { id: 'juragan', name: 'Juragan Warung', price: 800000, bonus: 0.12 },

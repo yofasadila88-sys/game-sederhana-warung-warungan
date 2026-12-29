@@ -1,4 +1,4 @@
-import { laneX, LANE_W, OBSTACLES, MOVE_RANGE, PLAYER, POWERS } from './config.js';
+import { laneX, LANE_W, OBSTACLES, MOVE_RANGE, PLAYER, POWERS, TOKEN } from './config.js';
 
 export { mulberry32 } from './rng.js';
 
@@ -11,7 +11,9 @@ const BLOCKS = ['motor', 'mobil', 'gerobak', 'npc', 'barang', 'pagar'];
  * jalur dari baris sebelumnya, sehingga lintasan selalu bisa diselesaikan.
  */
 export class Spawner {
-  constructor(rng, diff, areaOf = () => 'desa', plan = null) {
+  constructor(rng, diff, areaOf = () => 'desa', plan = null, { noJump = false, token = false } = {}) {
+    this.noJump = noJump; // aturan mingguan: jalur aman tidak pernah menuntut lompatan
+    this.nextToken = token ? 30 : Infinity; // barang event; tidak memakai angka acak supaya lintasan tetap sama
     this.plan = plan; // jadwal kejutan, kendaraan, dan bos
     this.lastRide = -1;
     this.areaOf = areaOf;
@@ -63,10 +65,10 @@ export class Spawner {
       // jeda tanpa rintangan: uang berjatuhan di ketiga jalur
       for (let k = Math.max(prevS, this.plan.at(s).s0 - 4) + 2; k < s; k += 3.4) for (const l of [0, 1, 2]) this.item(items, r() < 0.12 ? this.noteKind() : 'koin', k, laneX(l), 0.75, true);
     } else if (zone === 'ayam') {
-      for (const l of [0, 1, 2]) if (this.reserved[l] < s) this.obstacle(obstacles, 'ayam', l, s + (l === lane ? 0 : r() * 1.2 - 0.6), { dir: this.pick([-1, 1]) });
-      if (this.reserved[lane] < s) act = 'jump';
+      for (const l of [0, 1, 2]) if (this.reserved[l] < s && !(this.noJump && l === lane)) this.obstacle(obstacles, 'ayam', l, s + (l === lane ? 0 : r() * 1.2 - 0.6), { dir: this.pick([-1, 1]) });
+      if (this.reserved[lane] < s && !this.noJump) act = 'jump';
     } else if (zone === 'bos') {
-      if (r() < 0.45 && this.reserved[lane] < s) { act = 'jump'; this.obstacle(obstacles, 'lemparan', lane, s); }
+      if (r() < 0.45 && this.reserved[lane] < s && !this.noJump) { act = 'jump'; this.obstacle(obstacles, 'lemparan', lane, s); }
       for (const l of [0, 1, 2]) if (l !== lane && this.reserved[l] < s - 2 && r() < 0.92) this.obstacle(obstacles, r() < 0.65 ? 'hantaman' : 'lemparan', l, s);
     } else if (crossing) {
       // NPC menyeberang: baris ini hanya berisi dia supaya tidak menembus benda lain
@@ -74,7 +76,7 @@ export class Spawner {
       this.obstacle(obstacles, 'npcJalan', target, s, { dir: target === 0 ? -1 : target === 2 ? 1 : this.pick([-1, 1]) });
     } else {
       if (r() < 0.38 + 0.25 * hard && this.reserved[lane] < s) {
-        const kind = r() < 0.36 ? 'portal' : horor && r() < 0.5 ? 'tangan' : this.pick(JUMPS);
+        const kind = this.noJump || r() < 0.36 ? 'portal' : horor && r() < 0.5 ? 'tangan' : this.pick(JUMPS);
         act = OBSTACLES[kind].act;
         this.obstacle(obstacles, kind, lane, s, { dir: this.pick([-1, 1]) });
       }
@@ -102,6 +104,9 @@ export class Spawner {
     } else if (s > this.nextPiggy) {
       this.item(items, 'celengan', mid, laneX(lane), 0.7);
       this.nextPiggy = s + 380 + r() * 260;
+    } else if (s > this.nextToken) {
+      this.item(items, 'acara', mid, laneX(lane), 1);
+      this.nextToken = s + TOKEN.every;
     }
 
     this.rows.push({ s, lane, act });
