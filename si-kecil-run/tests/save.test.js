@@ -159,8 +159,9 @@ test('peti: peluang pas 100, tidak bisa jadi mesin uang, kostum langka terjamin'
   for (const o of CHEST.odds) assert.ok(Math.abs(hit[o.id] / 200 - o.chance) < 1.6, `${o.id} ${hit[o.id] / 200}%`);
   assert.equal(buy({ ...fresh(), money: 1e9 }, 'outfit', 'macan').outfit, 'hiu', 'tidak bisa dibeli langsung');
 });
-test('suara area: tombol sendiri, simpanan lama yang mematikan efek tetap senyap', () => {
-  assert.equal(sanitize({ settings: { sfx: false } }).settings.alam, false);
-  assert.equal(sanitize({ settings: { sfx: true } }).settings.alam, true);
-  assert.equal(sanitize({ settings: { sfx: true, alam: false } }).settings.alam, false);
+test('volume: simpanan lama nyala/mati diterjemahkan, nilai aneh kembali ke sedang', () => {
+  assert.deepEqual([1, 3, 0, 9, 'x', true].map((v) => sanitize({ settings: { music: v } }).settings.music), [1, 3, 0, 2, 2, 2]);
+  assert.equal(sanitize({ settings: { sfx: false } }).settings.alam, 0);
+  assert.equal(sanitize({ settings: { sfx: true } }).settings.alam, 2);
+  assert.equal(sanitize({ settings: { sfx: true, alam: false } }).settings.alam, 0);
 });

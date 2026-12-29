@@ -17,7 +17,8 @@ export const fresh = () => ({
   login: { date: '', day: 0 },
   achieved: [],
   difficulty: 'normal', area: 'desa',
-  settings: { sfx: true, music: true, alam: true, quality: 'auto' },
+  settings: { sfx: 2, music: 2, alam: 2, // volume: 0 mati, 1 pelan, 2 sedang, 3 keras
+    quality: 'auto' },
   tutorial: false, name: '',
 });
 
@@ -54,9 +55,9 @@ export function sanitize(raw) {
   s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
   if (Object.hasOwn(DIFFICULTY, raw.difficulty)) s.difficulty = raw.difficulty;
   if (Object.hasOwn(AREAS, raw.area)) s.area = raw.area;
-  s.settings.sfx = raw.settings?.sfx !== false;
-  s.settings.music = raw.settings?.music !== false;
-  s.settings.alam = (raw.settings?.alam ?? raw.settings?.sfx) !== false; // dulu satu tombol dengan efek
+  const vol = (v) => (v === false ? 0 : [0, 1, 2, 3].includes(v) ? v : 2); // simpanan lama: nyala/mati
+  s.settings.sfx = vol(raw.settings?.sfx); s.settings.music = vol(raw.settings?.music);
+  s.settings.alam = vol(raw.settings?.alam ?? raw.settings?.sfx); // dulu satu tombol dengan efek
   if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
   if (/^\d{4}-\d\d-\d\d$/.test(raw.login?.date)) s.login = { date: raw.login.date, day: num(raw.login.day, 7) };
   s.name = cleanName(raw.name);

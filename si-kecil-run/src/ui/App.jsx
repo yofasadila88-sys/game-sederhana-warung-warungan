@@ -113,7 +113,7 @@ export default function App() {
   // pengaturan & kostum diterapkan setiap berubah
   useEffect(() => {
     if (!eng.current) return;
-    audio.current.sfx = save.settings.sfx; audio.current.music = save.settings.music; audio.current.alamOn = save.settings.alam;
+    audio.current.setVolume(save.settings);
   }, [save.settings.sfx, save.settings.music, save.settings.alam]);
   useEffect(() => { eng.current?.setQuality(save.settings.quality); }, [save.settings.quality]);
   useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);

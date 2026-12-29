@@ -2,13 +2,13 @@
 import { mainkan, kayu } from './lagu.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const MUSIC_VOL = 0.045; // tetap di bawah suara alam
-const ALAM_VOL = 0.45;
+// Volume tiap pilihan di Pengaturan: mati, pelan, sedang, keras. Musik tetap di bawah suara area.
+const VOL = { sfx: [0, 0.25, 0.5, 0.85], music: [0, 0.04, 0.075, 0.14], alam: [0, 0.2, 0.45, 0.8] };
 const TERUS = new Set(['hujan', 'daun', 'air', 'angin', 'ombak', 'jalan', 'ramai']); // latar menyambung; bunyi lain dijarangkan
 const JARANG = 2.2;
 
 export class Audio {
-  constructor() { this.sfx = true; this.alamOn = true; this.music = true; this.tempo = 1; this.step = 0; this.playing = true; this.mode = 'menu'; this.area = 'desa'; }
+  constructor() { this.sfx = this.alamOn = this.music = 2; this.tempo = 1; this.step = 0; this.playing = true; this.mode = 'menu'; this.area = 'desa'; }
 
   /** Harus dipanggil dari ketukan/klik pertama pemain. */
   unlock() {
@@ -17,14 +17,19 @@ export class Audio {
       if (!C) return;
       try { this.ctx = new C(); } catch { return; }
       this.out = this.ctx.createDynamicsCompressor(); this.out.connect(this.ctx.destination);
-      this.sBus = this.ctx.createGain(); this.sBus.gain.value = 0.5; this.sBus.connect(this.out);
-      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.halus(1800));
+      this.sBus = this.ctx.createGain(); this.sBus.gain.value = VOL.sfx[this.sfx]; this.sBus.connect(this.out);
+      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.halus(2600));
       this.aBus = this.ctx.createGain(); this.aBus.gain.value = 0; this.aBus.connect(this.halus(2600)); this.alam = {}; // suara alam
       const n = this.ctx.sampleRate; this.noiseBuf = this.ctx.createBuffer(1, n, n); const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       this.nextT = this.ctx.currentTime + 0.1;
       setInterval(() => this.schedule(), 60);
     }
-    if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume().catch(() => {});
+    // iPhone memakai keadaan 'interrupted' setelah telepon masuk atau layar terkunci
+    if (!['running', 'closed'].includes(this.ctx.state) && !document.hidden) this.ctx.resume().catch(() => {});
+  }
+  setVolume({ sfx, music, alam }) {
+    this.sfx = sfx; this.music = music; this.alamOn = alam;
+    this.sBus?.gain.setTargetAtTime(VOL.sfx[sfx], this.ctx.currentTime, 0.02);
   }
   /** Meredam nada tinggi supaya suara latar lembut di telinga. */
   halus(freq) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = 0.3; f.connect(this.out); return f; }
@@ -159,12 +164,12 @@ export class Audio {
 
   schedule() {
     const c = this.ctx;
-    const alam = this.alamOn && this.playing && c.state === 'running';
-    if (this.wasAlam !== alam) { this.wasAlam = alam; this.aBus.gain.setTargetAtTime(alam ? ALAM_VOL : 0, c.currentTime, 0.1); }
+    const alam = this.playing && c.state === 'running' ? this.alamOn : 0;
+    if (this.wasAlam !== alam) { this.wasAlam = alam; this.aBus.gain.setTargetAtTime(VOL.alam[alam], c.currentTime, 0.1); }
     if (alam) this.ambience(c.currentTime);
-    const on = this.music && this.playing && c.state === 'running';
+    const on = this.playing && c.state === 'running' ? this.music : 0;
     // meredam nada panjang dengan halus saat jeda atau musik dimatikan
-    if (this.wasOn !== on) { this.wasOn = on; this.mBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, c.currentTime, on ? 0.03 : 0.12); }
+    if (this.wasOn !== on) { this.wasOn = on; this.mBus.gain.setTargetAtTime(VOL.music[on], c.currentTime, on ? 0.03 : 0.12); }
     if (!on) { this.nextT = c.currentTime + 0.1; return; }
     if (this.nextT < c.currentTime) this.nextT = c.currentTime + 0.05; // tab sempat tertahan
     const run = this.mode === 'run';

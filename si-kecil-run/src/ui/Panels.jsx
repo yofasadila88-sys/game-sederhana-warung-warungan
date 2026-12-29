@@ -136,7 +136,8 @@ export const Achievements = ({ save, onClaim, onClose }) => (
 export const Settings = ({ save, onSet, onClose }) => (
   <Panel title="Pengaturan" onClose={onClose}>
     {[['music', 'Musik latar'], ['alam', 'Suara area'], ['sfx', 'Efek permainan']].map(([k, t]) => (
-      <article key={k} className="row"><div><h3>{t}</h3></div><button className="switch" role="switch" aria-checked={save.settings[k]} aria-label={t} onClick={() => onSet(k, !save.settings[k])}><s /></button></article>
+      <article key={k} className="row stack"><div><h3>{t}</h3></div>
+        <div className="seg" role="radiogroup" aria-label={t}>{['Mati', 'Pelan', 'Sedang', 'Keras'].map((n, v) => <button key={n} role="radio" aria-checked={save.settings[k] === v} onClick={() => onSet(k, v)}>{n}</button>)}</div></article>
     ))}
     <article className="row stack"><div><h3>Kualitas grafis</h3><p>Otomatis menurunkan resolusi bila HP terasa berat.</p></div>
       <div className="seg">{[['auto', 'Otomatis'], ['rendah', 'Ringan'], ['tinggi', 'Tinggi']].map(([id, t]) => <button key={id} role="radio" aria-checked={save.settings.quality === id} onClick={() => onSet('quality', id)}>{t}</button>)}</div></article>
