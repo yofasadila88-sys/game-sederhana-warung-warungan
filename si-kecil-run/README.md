@@ -16,6 +16,8 @@ npm run build    # hasil siap hosting di dist/ (path relatif, bisa di subfolder)
 | Sliding (di udara: turun cepat) | geser bawah | ↓ atau S |
 | Jeda | tombol jeda | P atau Esc |
 
+Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Tambahkan ke Layar Utama.
+
 ## Struktur
 
 - `src/sim/`: logika murni (fisika, tabrakan, uang, pembuat rintangan), tanpa Three.js. Angka penyeimbang ada di `config.js`.

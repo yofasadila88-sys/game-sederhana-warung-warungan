@@ -91,8 +91,8 @@ export class Engine {
   dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
 
   /** Foto karakter dengan baju khasnya untuk kartu toko. */
-  portrait(id) {
-    const { r } = this; const S = 256; const c = this.character(id); const live = c === this.ch;
+  portrait(id, S = 256) {
+    const { r } = this; const c = this.character(id); const live = c === this.ch;
     const s = new THREE.Scene(); s.background = new THREE.Color('#f6c945'); s.environment = this.scene.environment; s.environmentIntensity = 0.5;
     const sun = new THREE.DirectionalLight('#fff0dc', 2.6); sun.position.set(1.5, 2.5, 4); s.add(sun, new THREE.HemisphereLight('#ffffff', '#a88a5c', 1.2));
     const keep = { p: c.root.position.clone(), q: c.root.rotation.clone() }; const parent = c.root.parent;

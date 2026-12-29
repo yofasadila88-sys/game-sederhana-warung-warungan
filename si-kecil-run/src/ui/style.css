@@ -33,6 +33,7 @@ button:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .chip .ic { width: 28px; height: 28px; }
 
 /* menu */
+.round.full { margin: 0 10px 0 auto; }
 .menu { display: flex; flex-direction: column; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .logo { align-self: center; text-align: center; margin-top: 4px; }

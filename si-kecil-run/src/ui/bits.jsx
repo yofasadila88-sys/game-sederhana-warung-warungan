@@ -4,6 +4,8 @@ export const rp = (n) => `Rp${num(n)}`;
 const P = {
   coin: <><circle cx="12" cy="12" r="10" fill="#ffc021" stroke="#c97d06" strokeWidth="2" /><path d="M9.5 17V7h3.2a2.8 2.8 0 0 1 0 5.6H9.5m3.4 0L15.5 17" stroke="#8a5200" strokeWidth="2" /></>,
   gear: <><circle cx="12" cy="12" r="3.4" /><path d="M12 2.5v3m0 13v3M2.5 12h3m13 0h3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1" /></>,
+  full: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  small: <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   pause: <path d="M8.5 5v14M15.5 5v14" strokeWidth="4" />,
   shirt: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" fill="currentColor" />,

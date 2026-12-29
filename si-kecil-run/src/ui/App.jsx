@@ -7,6 +7,16 @@ import { bindInput } from './input.js';
 import { Icon, rp, num } from './bits.jsx';
 import { Shop, Missions, Achievements, Settings } from './Panels.jsx';
 
+// Layar penuh; tombolnya hanya muncul di browser yang mendukung (iPhone: pakai "Tambahkan ke Layar Utama").
+const doc = document;
+const canFull = !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
+const isFull = () => !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+const toggleFull = () => {
+  const el = doc.documentElement;
+  const p = isFull() ? (doc.exitFullscreen ?? doc.webkitExitFullscreen).call(doc) : (el.requestFullscreen ?? el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+  p?.catch?.(() => {});
+};
+
 const POWER_NAME = { magnet: 'Magnet', dobel: 'Dobel Cuan', perisai: 'Payung' };
 
 export default function App() {
@@ -26,6 +36,12 @@ export default function App() {
   const [hint, setHint] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(true);
+  const [full, setFull] = useState(isFull());
+  useEffect(() => {
+    const f = () => setFull(isFull());
+    doc.addEventListener('fullscreenchange', f); doc.addEventListener('webkitfullscreenchange', f);
+    return () => { doc.removeEventListener('fullscreenchange', f); doc.removeEventListener('webkitfullscreenchange', f); };
+  }, []);
   const phaseRef = useRef('menu');
   phaseRef.current = phase;
   const panelRef = useRef(null);
@@ -167,6 +183,7 @@ export default function App() {
         <div className={`ui menu ${panel ? 'has-panel' : ''}`}>
           <header className="top">
             <div className="chip money"><Icon n="coin" />{rp(save.money)}</div>
+            {canFull && <button className="round full" aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'} onClick={() => { audio.current.play('click'); toggleFull(); }}><Icon n={full ? 'small' : 'full'} /></button>}
             <button className="round" aria-label="Pengaturan" onClick={() => open(panel === 'atur' ? null : 'atur')}><Icon n="gear" /></button>
           </header>
           {!panel && (
