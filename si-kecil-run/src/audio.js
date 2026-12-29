@@ -58,6 +58,7 @@ export class Audio {
     };
     const T = (f, t, len, to, vol, type) => this.tone(f, t, len, { to, vol, type, bus });
     const kicau = (t, vol) => { const f = 2300 + R() * 1500; const n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) T(f, t + i * 0.13, 0.1, f * (i % 2 ? 0.8 : 1.25), vol); };
+    if (this.hujan) tiap('hujan', 0.9, 1, (t) => { this.embus(t, 2.2, 3200, 0.3, 0.4); this.embus(t, 2.2, 900, 0.22, 0.5); });
     if (this.area === 'desa') { // pagi di kampung
       tiap('daun', 2.5, 3, (t) => this.embus(t, 5, 900, 0.16, 0.8));
       tiap('burung', 1, 2.6, (t) => kicau(t, 0.2));
@@ -102,6 +103,16 @@ export class Audio {
         this.tone(95, t, 0.5, { to: 32, vol: 0.6 }); this.noise(t, 0.3, 420, 0.7, this.sBus, 'lowpass');
         for (const f of [622, 659, 932, 988]) this.tone(f, t + 0.03, 0.55, { to: f * 1.12, type: 'sawtooth', vol: 0.055 });
         break;
+      case 'petir': this.noise(t, 0.12, 2600, 0.7); this.noise(t + 0.08, 1.7, 190, 1, this.sBus, 'lowpass'); this.tone(70, t + 0.05, 1.2, { to: 30, vol: 0.4 }); break;
+      case 'padam': this.tone(420, t, 0.7, { to: 38, type: 'sawtooth', vol: 0.2 }); this.noise(t, 0.08, 3800, 0.4); break;
+      case 'petok': for (let i = 0; i < 9; i++) this.tone(i % 3 === 2 ? 660 : 480, t + i * 0.1, i % 3 === 2 ? 0.16 : 0.07, { to: 400, type: 'square', vol: 0.11 }); break;
+      case 'naik': for (const d of [0, 0.17]) { this.tone(523, t + d, 0.13, { type: 'square', vol: 0.1 }); this.tone(659, t + d, 0.13, { type: 'square', vol: 0.1 }); } this.tone(90, t + 0.3, 0.6, { to: 230, type: 'sawtooth', vol: 0.16 }); break;
+      case 'seruduk': this.noise(t, 0.2, 700, 0.8); this.tone(210, t, 0.22, { to: 70, type: 'square', vol: 0.2 }); this.tone(1250, t + 0.03, 0.12, { to: 1900, type: 'triangle', vol: 0.12 }); break;
+      case 'bos-desa': // klakson telolet
+        [67, 71, 74, 79, 74, 71, 74].forEach((m, i) => { for (const o of [0, 4]) this.tone(hz(m + o), t + i * 0.13, 0.15, { type: 'square', vol: 0.1 }); }); this.tone(60, t, 1.2, { to: 85, type: 'sawtooth', vol: 0.25 }); break;
+      case 'bos-bukit': this.noise(t, 1.8, 160, 1, this.sBus, 'lowpass'); for (let i = 0; i < 6; i++) this.tone(75, t + i * 0.24, 0.22, { to: 36, vol: 0.5 }); break;
+      case 'bos-horor': // geraman berat
+        for (const f of [58, 62, 87]) this.tone(f, t, 1.5, { to: f * 0.7, type: 'sawtooth', vol: 0.22 }); this.noise(t, 1.3, 330, 0.6); this.tone(180, t + 0.1, 0.9, { to: 95, type: 'square', vol: 0.12 }); break;
       case 'area': up([60, 64, 67, 72], 0.09, { type: 'triangle', vol: 0.22 }); break;
       case 'fall': this.tone(850, t, 0.85, { to: 110, vol: 0.28 }); this.noise(t + 0.85, 0.25, 260, 0.8, this.sBus, 'lowpass'); break;
       case 'record': up([69, 69, 72, 76, 77, 76, 77, 81], 0.11, { type: 'triangle', vol: 0.32 }); break;

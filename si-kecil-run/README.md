@@ -28,12 +28,18 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 
 ## Fitur berbagi dan harian
 
-- **Kartu skor dan tantangan** (`src/ui/share.js`): link `?tantang=...` berisi benih lintasan, area, kesulitan, jarak target, dan nama. Tanpa server, jadi target bisa dipalsukan orang yang paham. Naikkan `VERSI` bila `spawner.js` berubah.
+- **Kartu skor dan tantangan** (`src/ui/share.js`): link `?tantang=...` berisi benih lintasan, area, kesulitan, kemampuan yang dipinjamkan, jarak target, dan nama. Tanpa server, jadi target bisa dipalsukan orang yang paham. Naikkan `VERSI` bila `spawner.js` atau `plan.js` berubah.
 - **Hadiah harian**: `DAILY` di `catalog.js`. **Pengejar di horor**: `CHASE` di `config.js`.
+
+## Kejutan, kendaraan, bos, kemampuan
+
+- **Jadwal** (`src/sim/plan.js`): tiap area punya dua kejutan, satu kendaraan, dan satu bos di 300 m terakhir. Semuanya hanya bergantung pada benih dan jarak, jadi sama untuk semua pemain di link tantangan.
+- **Angka** (`config.js`): `SURPRISE`, `RIDES`, `BOSS`, dan `ABILITIES` (kuncinya id karakter). Kemampuan dibaca di `sim.js` dan tidak boleh mengubah lintasan; ada tes yang menjaganya.
+- **Tampilan** (`src/render/specials.js`): model bos, benda lemparan, kendaraan, dan hujan.
 
 ## Menambah konten
 
-- **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), dan baju khas di `DEF` (`costumes.js`).
+- **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), baju khas di `DEF` (`costumes.js`), dan kemampuan di `ABILITIES` (`config.js`, urutannya sama; tambahkan di akhir).
 - **Kostum**: satu baris di `OUTFITS` (`catalog.js`), satu gambar di `DEF` (`costumes.js`), satu warna di `SWATCH` (`Panels.jsx`). Skin khusus satu karakter: tambahkan `only: '<id karakter>'`, dan bila rambut atau badannya berubah, isi `skins` di `BODIES` (`character.js`).
 - **Rintangan**: ukuran di `OBSTACLES` (`config.js`), model di `obstacleGeometries` (`props.js`), lalu masukkan ke daftar di `spawner.js`. Tes akan memastikan lintasan tetap bisa dilewati.
 - **Area baru**: satu baris di `AREAS` (`config.js`), pembuat ruas di `LAND` dan suasana di `MOODS` (`world.js`), lagu di `LAGU` (`lagu.js`), suara alam di `ambience` (`audio.js`). Wujud rintangan khusus opsional di `obstacleVariants` (`spooky.js`).

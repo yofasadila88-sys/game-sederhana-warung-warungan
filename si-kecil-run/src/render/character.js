@@ -573,6 +573,10 @@ const ANIM = {
     aLx: -0.42, aRx: -0.42, aLz: 0.12, aRz: 0.12, eL: -0.2, eR: -0.2,
   }),
   hole: (t) => ({ ...ANIM.fall(t), aLz: 2.6, aRz: 2.6, headX: -0.35, lLx: -0.3, lRx: 0.2 }),
+  naik: (t) => ({ // duduk di kendaraan, tangan di setang
+    ...ANIM.sit(t), spineX: 0.12 + sin(t * 9) * 0.03, headX: -0.05, headZ: sin(t * 4) * 0.08, lLx: -1.3, lRx: -1.3, lLz: 0.4, lRz: 0.4, kL: 1.0, kR: 1.0,
+    aLx: -1.25 + sin(t * 9) * 0.05, aRx: -1.25 - sin(t * 9) * 0.05, aLz: 0.22, aRz: 0.22, eL: -0.35, eR: -0.35,
+  }),
   sad: (t) => ({ ...ANIM.sit(t), spineX: 0.26, headX: 0.42 + sin(t * 1.5) * 0.03, headY: sin(t * 0.8) * 0.12, aRx: -1.5 + sin(t * 5) * 0.08, eR: -2.0, aRz: -0.28 }),
   happy: (t) => {
     const j = abs(sin(t * 5));
@@ -582,7 +586,7 @@ const ANIM = {
     };
   },
 };
-const FACE = { idle: 'netral', sapa: 'senyum', run: 'senyum', jump: 'ketawa', fall: 'kaget', slide: 'ketawa', stumble: 'kaget', crash: 'kaget', hole: 'kaget', sit: 'sedih', sad: 'sedih', happy: 'ketawa' };
+const FACE = { idle: 'netral', sapa: 'senyum', run: 'senyum', jump: 'ketawa', fall: 'kaget', slide: 'ketawa', stumble: 'kaget', crash: 'kaget', hole: 'kaget', sit: 'sedih', sad: 'sedih', happy: 'ketawa', naik: 'ketawa' };
 const SNAP = { slide: 20, jump: 20, crash: 22, stumble: 22, run: 24 };
 
 export class Character {

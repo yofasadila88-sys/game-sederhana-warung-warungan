@@ -3,7 +3,7 @@ import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 
 const KEY = 'si-kecil-run';
-const STAT_KEYS = ['runs', 'dist', 'koin', 'notes', 'jumps', 'slides', 'powers', 'money', 'maxMult'];
+const STAT_KEYS = ['runs', 'dist', 'koin', 'notes', 'jumps', 'slides', 'powers', 'money', 'maxMult', 'bosses', 'rams'];
 
 export const fresh = () => ({
   v: 1, money: 0,
@@ -105,11 +105,11 @@ export function applyRun(s0, r, date = dateKey()) {
   s.stats.runs++;
   for (const k of STAT_KEYS) {
     if (k === 'runs') continue;
-    s.stats[k] = k === 'maxMult' ? Math.max(s.stats[k], r[k]) : s.stats[k] + r[k];
+    s.stats[k] = k === 'maxMult' ? Math.max(s.stats[k], r[k]) : s.stats[k] + (r[k] ?? 0);
   }
   for (const m of s.daily.list) {
     const def = MISSIONS.find((x) => x.id === m.id);
-    m.progress = Math.min(def.target, def.mode === 'sum' ? m.progress + r[def.key] : Math.max(m.progress, r[def.key]));
+    m.progress = Math.min(def.target, def.mode === 'sum' ? m.progress + (r[def.key] ?? 0) : Math.max(m.progress, r[def.key] ?? 0));
   }
   return { save: s, records };
 }
@@ -158,7 +158,7 @@ export const claimable = (s) => ({
 export function runSetup(s) {
   const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
   return {
-    difficulty: s.difficulty, area: s.area,
+    difficulty: s.difficulty, area: s.area, ability: s.char,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
     bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
   };

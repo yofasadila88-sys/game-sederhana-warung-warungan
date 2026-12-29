@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -101,7 +101,7 @@ test('area horor: makhluk muncul dari bawah, hanya di sana, dan selalu bisa dihi
     const sim = new RunSim({ seed, difficulty, area: 'horor' });
     while (!sim.over && sim.dist < 4000) {
       autopilot(sim); sim.step(1 / 60);
-      for (const e of sim.drain()) if (e.type === 'rise') { n++; assert.ok(e.ahead / sim.speed > 1, 'waktu bereaksi lebih dari 1 detik'); }
+      for (const e of sim.drain()) if (e.type === 'rise') { n++; if (sim.boost < 1.02) assert.ok(e.ahead / sim.speed > 1, 'waktu bereaksi lebih dari 1 detik'); }
       for (const o of sim.obstacles) if (o.def.rise) assert.equal(areaAt('horor', o.s0), 'horor');
     }
     assert.ok(!sim.over, `${difficulty} seed ${seed} berhenti di ${sim.dist.toFixed(0)} m`);
@@ -137,4 +137,66 @@ test('dikejar hantu: hanya di horor, uang membuatnya menjauh, tiga senggolan ter
 test('benih yang sama menghasilkan lintasan yang sama, apa pun bonus dan frame rate-nya', () => {
   const jejak = (o, dt) => { const s = new RunSim({ seed: 99, area: 'bukit', difficulty: 'ngebut', ...o }); const a = new Map(); while (s.dist < 2500 && !s.over) { autopilot(s); s.step(dt); for (const x of s.obstacles) a.set(x.id, `${x.kind}${x.lane}${x.s0.toFixed(3)}`); } return [...a.values()].slice(0, 150); };
   assert.deepEqual(jejak({}, 1 / 60), jejak({ bonus: 1, power: { magnet: 17, dobel: 20, perisai: 25 } }, 1 / 24));
+});
+const empty = (o) => { const s = new RunSim({ seed: 1, ...o }); s.obstacles = []; s.items = []; s.populate = () => {}; return s; };
+const crash = { def: { hole: false }, kind: 'mobil' };
+test('kejutan dan bos: tersebar, tidak bertumpuk, dan semua jenis muncul', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) for (const area of ['desa', 'bukit', 'horor']) for (let n = 0; n < 4; n++) {
+    const s = new RunSim({ seed, area }); const { zones, ride } = s.plan.area(n);
+    zones.forEach((z, i) => { seen.add(z.type + z.area); assert.ok(z.s0 >= n * 1000 + 100 && z.s1 <= (n + 1) * 1000 && (!i || z.s0 > zones[i - 1].s1)); assert.ok(!SURPRISE[z.type]?.only || SURPRISE[z.type].only.includes(z.area)); });
+    assert.notEqual(zones[0].type, zones[1].type);
+    assert.ok(ride.s + 150 < zones[2].s0);
+  }
+  assert.equal(seen.size, 3 * 3 + 2 + 3);
+});
+test('lintasan dari tiap area bisa dilewati bersama kejutan, kendaraan, dan bos, dengan kemampuan apa pun', () => {
+  let bos = 0; let seruduk = 0;
+  for (const difficulty of Object.keys(DIFFICULTY)) for (const area of ['bukit', 'horor']) for (const [i, ability] of Object.keys(ABILITIES).entries()) for (let seed = 1; seed <= 3; seed++) {
+    const s = new RunSim({ seed: seed * 31 + i, difficulty, area, ability });
+    run(s, 3300, autopilot);
+    assert.ok(!s.over, `${difficulty} ${area} ${ability} ${s.dist.toFixed(0)} m (${s.zone} ${JSON.stringify(s.events.at(-1))})`);
+    assert.equal(s.count.bosses, 3); bos += s.count.bosses; seruduk += s.count.rams;
+  }
+  assert.ok(bos > 0 && seruduk > 100);
+});
+test('lemparan bos sudah mendarat lebih dari 1 detik sebelum pemain tiba', () => {
+  const s = new RunSim({ seed: 5, difficulty: 'ngebut' }); let n = 0;
+  while (!s.over && s.dist < 1000) { autopilot(s); s.step(1 / 60); for (const o of s.obstacles) if (o.def.drop && (o.s0 - s.dist) / s.speed > DROP.to) { n++; } else if (o.def.drop && o.s0 > s.dist) assert.equal(o.drop, 1); }
+  assert.ok(n > 100);
+});
+test('kendaraan: menyeruduk, kebal, melewati lubang, lalu aman sebentar setelah turun', () => {
+  const s = empty();
+  const ob = (kind, at, id) => ({ id, kind, lane: 1, s0: at, s: at, x: 0, dir: 1, def: OBSTACLES[kind], dead: false });
+  s.items = [{ id: 1, type: 'odong', s: 5, x: 0, y: 0.8, taken: false }];
+  s.obstacles = ['mobil', 'lubang', 'portal', 'gerobak'].map((k, i) => ob(k, 20 + i * 12, i));
+  run(s, 60);
+  assert.ok(!s.over && s.ride); assert.equal(s.count.rams, 3); assert.ok(s.money > 0);
+  while (s.ride) s.step(1 / 60);
+  s.obstacles = [ob('mobil', s.dist + 4, 9)];
+  run(s, s.dist + 12); assert.ok(!s.over, 'aman sesaat setelah turun');
+  s.obstacles = [ob('mobil', s.dist + 40, 10)];
+  run(s, s.dist + 60); assert.ok(s.over, 'kembali rentan');
+});
+test('kemampuan karakter', () => {
+  const manto = empty({ ability: 'manto' }); manto.hit(crash, 'crash'); assert.ok(!manto.over); manto.p.safeT = 0; manto.hit(crash, 'crash'); assert.ok(manto.over);
+  const jatuh = empty({ ability: 'manto' }); jatuh.hit({ def: { hole: true }, kind: 'lubang' }, 'fall'); assert.ok(!jatuh.over);
+  const top = (ability) => { const s = empty({ ability }); let y = 0; s.jump(); for (let i = 0; i < 90; i++) { if (i === 20 || i === 40) s.jump(); s.step(1 / 60); y = Math.max(y, s.p.y); } return [y, s.count.jumps]; };
+  assert.ok(top('mutia')[0] > top(null)[0] + 0.8); assert.equal(top('mutia')[1], 2, 'hanya satu lompatan tambahan');
+  const pulih = (ability) => { const s = empty({ ability }); s.hit(crash, 'side'); let t = 0; while (s.p.stumbleT > 0) { s.step(1 / 60); t += 1 / 60; } return t; };
+  assert.ok(pulih('syereyansh') < pulih(null) * 0.55);
+  const nota = (ability) => { const s = empty({ ability }); s.items = [{ id: 1, type: 'uang1', s: 5, x: 0, y: 0.75 }]; return run(s, 8).money; };
+  assert.equal(nota('rara'), Math.round(nota(null) * 1.5 / 5) * 5);
+  const magnet = (ability) => { const s = empty({ ability }); s.items = [{ id: 1, type: 'magnet', s: 2, x: 0, y: 0.75 }]; return run(s, 4).active.magnet; };
+  assert.ok(magnet('oki') > magnet(null) * 1.7);
+  const p = empty({ ability: 'sriyanto' }); assert.ok(p.active.perisai > 0); run(p, 900); assert.equal(p.active.perisai, 0); run(p, 1005); assert.ok(p.active.perisai > 0);
+  const naik = (ability) => { const s = empty({ ability }); s.items = [{ id: 1, type: 'bebek', s: 2, x: 0, y: 0.8 }]; return run(s, 4).ride.max; };
+  assert.ok(naik('muntolip') > RIDE.time * 1.5 && naik(null) === RIDE.time);
+  const alya = empty({ ability: 'alya' }); alya.combo = 45; alya.hit(crash, 'side'); run(alya, 300); assert.equal(alya.comboMult, 4);
+  const biasa = empty(); biasa.combo = 45; biasa.hit(crash, 'side'); assert.equal(biasa.comboMult, 1);
+});
+test('kemampuan tidak mengubah lintasan', () => {
+  const jejak = (ability) => { const s = new RunSim({ seed: 77, area: 'horor', ability }); const a = new Map(); while (s.dist < 2200 && !s.over) { autopilot(s); s.step(1 / 60); for (const x of [...s.obstacles]) a.set(x.id, `${x.kind}${x.lane}${x.s0.toFixed(3)}`); } return [...a.values()].slice(0, 200); };
+  const base = jejak(null);
+  for (const a of Object.keys(ABILITIES)) assert.deepEqual(jejak(a), base, a);
 });

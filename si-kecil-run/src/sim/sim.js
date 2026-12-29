@@ -1,21 +1,31 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
-  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE,
+  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE, DROP,
+  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES,
 } from './config.js';
-import { Spawner, mulberry32 } from './spawner.js';
+import { Spawner } from './spawner.js';
+import { mulberry32 } from './rng.js';
+import { Plan } from './plan.js';
 
 const SUB = 1 / 120;
 export const VIEW_AHEAD = 175;
 
 /** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
 export class RunSim {
-  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa' } = {}) {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null } = {}) {
+    this.can = ABILITIES[ability] ?? {}; // kemampuan karakter; tidak pernah mengubah lintasan
     this.startArea = area;
     this.area = area;
     this.diff = DIFFICULTY[difficulty];
-    this.power = power;
+    this.power = { ...power, magnet: power.magnet * (this.can.magnet ?? 1) };
     this.bonus = bonus;
-    this.spawner = new Spawner(mulberry32(seed), this.diff, (s) => areaAt(area, s));
+    this.plan = new Plan(seed, area);
+    this.spawner = new Spawner(mulberry32(seed), this.diff, (s) => areaAt(area, s), this.plan);
+    this.zone = null; // kejutan yang sedang berlangsung
+    this.boss = null; // { area, s0, s1, lead }
+    this.ride = null; // { type, t, max }
+    this.boost = 1;
+    this.lives = this.can.lives ?? 0;
     this.obstacles = [];
     this.items = [];
     this.events = [];
@@ -28,14 +38,15 @@ export class RunSim {
     this.comboT = 0;
     this.nextMilestone = MILESTONE;
     this.active = { magnet: 0, dobel: 0, perisai: 0 };
-    this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1 };
+    this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1, bosses: 0, rams: 0 };
     this.chase = null; // null = tidak dikejar
     this.over = false;
     this.cause = null;
     this.p = {
       lane: 1, prevLane: 1, x: 0, y: 0, vy: 0, grounded: true,
-      slideT: 0, jumpBuf: 0, slideQueued: false, stumbleT: 0, safeT: 0,
+      slideT: 0, jumpBuf: 0, slideQueued: false, stumbleT: 0, safeT: 0, doubled: false,
     };
+    if (this.can.umbrella) this.umbrella();
     this.populate();
   }
 
@@ -60,7 +71,7 @@ export class RunSim {
   jump() { if (!this.over) this.p.jumpBuf = P.jumpBuffer; }
   slide() {
     const p = this.p;
-    if (this.over) return;
+    if (this.over || this.ride) return;
     if (p.grounded) this.beginSlide();
     else { p.vy = Math.min(p.vy, P.dropV); p.slideQueued = true; }
   }
@@ -81,17 +92,19 @@ export class RunSim {
   sub(dt) {
     const p = this.p;
     this.time += dt;
-    this.speed = this.speedAt(this.dist) * (p.stumbleT > P.stumbleTime - 0.6 ? 0.7 : 1);
+    this.boost += ((this.ride ? RIDES[this.ride.type].speed : 1) - this.boost) * Math.min(1, dt * 4);
+    this.speed = this.speedAt(this.dist) * this.boost * (p.stumbleT > P.stumbleTime - 0.6 ? 0.7 : 1);
     const ds = this.speed * dt;
     this.dist += ds;
     this.score += ds * this.mult * this.diff.reward;
 
-    p.stumbleT = Math.max(0, p.stumbleT - dt);
+    p.stumbleT = Math.max(0, p.stumbleT - dt * (p.stumbleT < P.stumbleTime - 0.6 ? this.can.recover ?? 1 : 1));
     p.safeT = Math.max(0, p.safeT - dt);
     for (const k in this.active) {
       if (this.active[k] > 0 && (this.active[k] -= dt) <= 0) { this.active[k] = 0; this.emit('powerEnd', { power: k }); }
     }
-    if (this.combo > 0 && (this.comboT -= dt) <= 0) {
+    if (this.ride && (this.ride.t -= dt) <= 0) { this.ride = null; p.safeT = RIDE.safe; this.emit('rideEnd'); }
+    if (this.combo > 0 && !this.can.calm && (this.comboT -= dt) <= 0) {
       this.combo = Math.max(0, (this.comboMult - 2) * COMBO_STEP);
       this.comboT = COMBO_HOLD;
     }
@@ -103,14 +116,15 @@ export class RunSim {
     }
 
     const area = areaAt(this.startArea, this.dist);
-    if (area !== this.area) { this.area = area; this.emit('area', { area }); }
+    if (area !== this.area) { this.area = area; this.emit('area', { area }); if (this.can.umbrella) this.umbrella(); }
+    this.special();
     this.haunt(dt);
 
     // gerak samping
     const prevX = p.x;
     const tx = laneX(p.lane);
     const dx = tx - p.x;
-    p.x += Math.sign(dx) * Math.min(Math.abs(dx), P.laneSpeed * dt);
+    p.x += Math.sign(dx) * Math.min(Math.abs(dx), (this.zone === 'licin' && !this.ride ? SLIPPERY : P.laneSpeed) * dt);
 
     // lompat / slide / gravitasi
     if (p.jumpBuf > 0) {
@@ -119,6 +133,10 @@ export class RunSim {
         p.vy = P.jumpV; p.grounded = false; p.slideT = 0; p.jumpBuf = 0; p.slideQueued = false;
         this.count.jumps++;
         this.emit('jump');
+      } else if (this.can.double && !p.doubled) {
+        p.vy = P.jumpV * 0.9; p.doubled = true; p.jumpBuf = 0; p.slideQueued = false;
+        this.count.jumps++;
+        this.emit('jump', { double: true });
       }
     }
     if (p.slideT > 0) p.slideT = Math.max(0, p.slideT - dt);
@@ -134,7 +152,7 @@ export class RunSim {
         this.emit('land');
         if (p.slideQueued) this.beginSlide();
       }
-      p.y = floor; p.vy = 0; p.grounded = true;
+      p.y = floor; p.vy = 0; p.grounded = true; p.doubled = false;
     } else if (p.grounded && p.y > floor + 0.01) {
       p.grounded = false; p.vy = 0; // berlari melewati tepi atap/tumpukan
     }
@@ -143,7 +161,8 @@ export class RunSim {
 
   moveObstacles() {
     for (const o of this.obstacles) {
-      const { approach, cross, rise } = o.def;
+      const { approach, cross, rise, drop } = o.def;
+      if (drop) o.drop = Math.min(1, Math.max(0, (DROP.from - (o.s0 - this.dist) / this.speedAt(o.s0)) / (DROP.from - DROP.to)));
       if (rise) {
         const t = (o.s0 - this.dist) / this.speedAt(o.s0);
         const k = Math.min(1, Math.max(0, (RISE.from - t) / (RISE.from - RISE.to)));
@@ -158,13 +177,41 @@ export class RunSim {
     }
   }
 
+  umbrella() {
+    this.active.perisai = this.power.perisai;
+    this.emit('power', { power: 'perisai', x: this.p.x, y: 1 });
+  }
+
+  /** Kejutan dan bos yang berlaku di jarak ini. */
+  special() {
+    const z = this.plan.at(this.dist);
+    const type = z && z.type !== 'bos' ? z.type : null;
+    if (type !== this.zone) {
+      this.zone = type;
+      this.emit('zone', { zone: type, area: this.area });
+    }
+    const lead = this.speedAt(this.dist) * DROP.from; // jarak bos di depan pemain
+    if (!this.boss) {
+      const b = this.plan.at(this.dist + lead);
+      if (b?.type === 'bos') { this.boss = { area: b.area, s0: b.s0, s1: b.s1, lead }; this.emit('boss', { area: b.area }); }
+    } else {
+      this.boss.lead = lead;
+      if (this.dist >= this.boss.s1) {
+        const { area } = this.boss;
+        this.boss = null;
+        this.count.bosses++;
+        this.emit('bossWin', { area, value: this.pay(BOSS_PRIZE, false) });
+      }
+    }
+  }
+
   haunt(dt) {
     const on = this.area === 'horor' && this.dist > CHASE.from;
     if (on && this.chase === null) { this.chase = CHASE.start; this.emit('chase'); } else if (!on && this.chase !== null) {
       this.chase = null;
       this.emit('escape', { value: this.pay(CHASE.prize, false) });
     }
-    if (this.chase !== null && this.chase < CHASE.creepMax) this.chase = Math.min(CHASE.creepMax, this.chase + CHASE.creep * dt);
+    if (this.chase !== null && !this.boss && this.chase < CHASE.creepMax) this.chase = Math.min(CHASE.creepMax, this.chase + CHASE.creep * dt);
   }
   repel(k) { if (this.chase !== null) this.chase = Math.max(0, this.chase - k); }
 
@@ -177,6 +224,10 @@ export class RunSim {
       if (o.dead) continue;
       const d = o.def;
       const dz = Math.abs(o.s - this.dist);
+      if (this.ride) {
+        if (!d.hole && dz <= d.d / 2 + 1.1 && Math.abs(o.x - p.x) < d.w / 2 + RIDES[this.ride.type].halfW) this.ram(o);
+        continue;
+      }
       if (dz > d.d / 2 + P.halfD) continue;
       const dx = Math.abs(o.x - p.x);
       if (d.hole) {
@@ -194,6 +245,24 @@ export class RunSim {
     return floor;
   }
 
+  ram(o) {
+    o.dead = true;
+    this.count.rams++;
+    this.repel(CHASE.money);
+    this.emit('ram', { id: o.id, x: o.x, kind: o.kind, value: this.pay(RIDE.ram) });
+  }
+
+  /** Kemampuan Tahan Banting: menggagalkan satu kekalahan. */
+  survive(o) {
+    if (this.lives <= 0) return false;
+    this.lives--;
+    this.p.safeT = 1.4;
+    if (o && !o.def.hole) o.dead = true;
+    if (this.chase !== null) this.chase = Math.min(this.chase, 0.5);
+    this.emit('survive', { x: this.p.x });
+    return true;
+  }
+
   hit(o, how) {
     const p = this.p;
     if (p.safeT > 0) return;
@@ -208,11 +277,12 @@ export class RunSim {
       // senggolan samping pertama: terpental kembali, belum kalah
       [p.lane, p.prevLane] = [p.prevLane, p.lane];
       p.stumbleT = P.stumbleTime;
-      this.combo = 0;
-      if (this.chase !== null && (this.chase += CHASE.stumble) >= 1) { this.lose('caught', 'kuntilanak'); return; }
+      if (!this.can.calm) this.combo = 0;
+      if (this.chase !== null && (this.chase += CHASE.stumble) >= 1 && !this.survive(null)) { this.lose('caught', 'kuntilanak'); return; }
       this.emit('stumble');
       return;
     }
+    if (this.survive(o)) return;
     this.lose(how === 'fall' ? 'fall' : how === 'side' && this.chase !== null ? 'caught' : 'crash', o.kind);
   }
   lose(cause, kind) {
@@ -231,6 +301,7 @@ export class RunSim {
     const p = this.p;
     const cy = p.y + (p.slideT > 0 ? 0.4 : 0.75);
     const magnet = this.active.magnet > 0;
+    const reach = this.ride ? 1.3 : 0.8;
     for (const it of this.items) {
       if (it.taken) continue;
       let ds = it.s - this.dist;
@@ -243,7 +314,7 @@ export class RunSim {
         it.y += (cy - it.y) * k;
         ds = it.s - this.dist;
       }
-      if (Math.abs(ds) > 0.6 || Math.abs(it.x - p.x) > 0.8 || Math.abs(it.y - cy) > 0.95) continue;
+      if (Math.abs(ds) > 0.6 || Math.abs(it.x - p.x) > reach || Math.abs(it.y - cy) > 0.95) continue;
       it.taken = true;
       if (isMoney) {
         this.combo++;
@@ -251,9 +322,14 @@ export class RunSim {
         this.comboT = COMBO_HOLD;
         this.count.maxMult = Math.max(this.count.maxMult, this.mult);
         if (it.type === 'koin') this.count.koin++; else this.count.notes++;
-        const value = this.pay(MONEY[it.type].value);
+        const value = this.pay(MONEY[it.type].value * (it.type === 'koin' ? 1 : this.can.notes ?? 1));
         this.score += 10 * this.mult;
         this.emit('money', { item: it.type, value, x: it.x, y: it.y });
+      } else if (it.type in RIDES) {
+        const max = RIDE.time * (this.can.ride ?? 1);
+        this.ride = { type: it.type, t: max, max };
+        p.slideT = 0; p.slideQueued = false; p.stumbleT = 0;
+        this.emit('ride', { ride: it.type });
       } else {
         this.active[it.type] = this.power[it.type];
         this.count.powers++;

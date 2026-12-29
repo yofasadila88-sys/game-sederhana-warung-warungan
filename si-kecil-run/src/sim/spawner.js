@@ -1,14 +1,6 @@
 import { laneX, LANE_W, OBSTACLES, MOVE_RANGE, PLAYER, POWERS } from './config.js';
 
-export function mulberry32(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { mulberry32 } from './rng.js';
 
 const JUMPS = ['barang', 'pagar', 'lubang', 'ayam'];
 const BLOCKS = ['motor', 'mobil', 'gerobak', 'npc', 'barang', 'pagar'];
@@ -19,7 +11,9 @@ const BLOCKS = ['motor', 'mobil', 'gerobak', 'npc', 'barang', 'pagar'];
  * jalur dari baris sebelumnya, sehingga lintasan selalu bisa diselesaikan.
  */
 export class Spawner {
-  constructor(rng, diff, areaOf = () => 'desa') {
+  constructor(rng, diff, areaOf = () => 'desa', plan = null) {
+    this.plan = plan; // jadwal kejutan, kendaraan, dan bos
+    this.lastRide = -1;
     this.areaOf = areaOf;
     this.rng = rng;
     this.diff = diff;
@@ -47,8 +41,8 @@ export class Spawner {
     return o;
   }
 
-  item(out, type, s, x, y) {
-    out.push({ id: this.id++, type, s, x, y, taken: false });
+  item(out, type, s, x, y, rain = false) {
+    out.push({ id: this.id++, type, s, x, y, taken: false, rain });
   }
 
   row(s, v, obstacles, items) {
@@ -57,14 +51,24 @@ export class Spawner {
     const horor = this.areaOf(s) === 'horor';
     const prevLane = this.lane;
     const prevS = this.lastS;
+    const zone = this.plan?.at(s)?.type ?? null;
 
     // jalur aman berikutnya
     const opts = [prevLane, prevLane - 1, prevLane + 1].filter((l) => l >= 0 && l <= 2);
     const lane = r() < 0.3 ? prevLane : this.pick(opts);
     let act = null;
 
-    const crossing = s > 200 && r() < 0.1;
-    if (crossing) {
+    const crossing = !zone && s > 200 && r() < 0.1;
+    if (zone === 'uang') {
+      // jeda tanpa rintangan: uang berjatuhan di ketiga jalur
+      for (let k = Math.max(prevS, this.plan.at(s).s0 - 4) + 2; k < s; k += 3.4) for (const l of [0, 1, 2]) this.item(items, r() < 0.12 ? this.noteKind() : 'koin', k, laneX(l), 0.75, true);
+    } else if (zone === 'ayam') {
+      for (const l of [0, 1, 2]) if (this.reserved[l] < s) this.obstacle(obstacles, 'ayam', l, s + (l === lane ? 0 : r() * 1.2 - 0.6), { dir: this.pick([-1, 1]) });
+      if (this.reserved[lane] < s) act = 'jump';
+    } else if (zone === 'bos') {
+      if (r() < 0.45 && this.reserved[lane] < s) { act = 'jump'; this.obstacle(obstacles, 'lemparan', lane, s); }
+      for (const l of [0, 1, 2]) if (l !== lane && this.reserved[l] < s - 2 && r() < 0.92) this.obstacle(obstacles, r() < 0.65 ? 'hantaman' : 'lemparan', l, s);
+    } else if (crossing) {
       // NPC menyeberang: baris ini hanya berisi dia supaya tidak menembus benda lain
       const target = this.pick([0, 1, 2].filter((l) => l !== lane));
       this.obstacle(obstacles, 'npcJalan', target, s, { dir: target === 0 ? -1 : target === 2 ? 1 : this.pick([-1, 1]) });
@@ -85,10 +89,14 @@ export class Spawner {
       }
     }
 
-    this.money(items, prevLane, lane, prevS, s, v, act);
+    if (zone !== 'uang') this.money(items, prevLane, lane, prevS, s, v, act);
 
     const mid = (prevS + s) / 2;
-    if (s > this.nextPower) {
+    const ride = this.plan?.ride(s);
+    if (ride && s > ride.s && ride.s > this.lastRide) {
+      this.item(items, ride.type, mid, laneX(lane), 0.8);
+      this.lastRide = ride.s;
+    } else if (s > this.nextPower) {
       this.item(items, this.pick(POWERS), mid, laneX(lane), 0.9);
       this.nextPower = s + 260 + r() * 160;
     } else if (s > this.nextPiggy) {

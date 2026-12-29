@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY } from '../state/catalog.js';
+import { ABILITIES } from '../sim/config.js';
 import { loginDay } from '../state/save.js';
 import { Icon, Bar, rp, num } from './bits.jsx';
 
@@ -59,18 +60,18 @@ export function Shop({ save, portrait, onBuy, onClose }) {
             {cost === undefined ? <span className="done">Maksimal</span> : <button className="btn price" disabled={save.money < cost} onClick={() => onBuy('upgrade', u.id)}>{rp(cost)}</button>}
           </article>
         );
-      }) : <div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.filter((g) => !g.only || g.only === save.char).map((g) => {
+      }) : <>{tab === 'char' && <p className="note">Kemampuanmu: <b>{ABILITIES[me.id].name}</b>. {ABILITIES[me.id].text}.</p>}<div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.filter((g) => !g.only || g.only === save.char).map((g) => {
         const has = own.includes(g.id); const on = cur === g.id;
         return (
           <article key={g.id} className={on ? 'on' : ''}>
             <div className={tab === 'char' ? 'sw face' : 'sw'} style={sample(g)} />
-            <h3>{tab !== 'char' && !g.price && !g.gift ? me[tab] : g.name}</h3>{g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
+            <h3>{tab !== 'char' && !g.price && !g.gift ? me[tab] : g.name}</h3>{tab === 'char' ? <p>{ABILITIES[g.id].name}</p> : g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
             {on ? <span className="done"><Icon n="check" />Dipakai</span>
               : g.gift && !has ? <span className="done lock">Hari ke-7</span>
               : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? 'Pakai' : rp(g.price)}</button>}
           </article>
         );
-      })}</div>}
+      })}</div>{tab === 'char' && <ul className="skills" aria-label="Kemampuan karakter">{CHARACTERS.map((c) => <li key={c.id} className={save.chars.includes(c.id) ? 'own' : ''}><h3>{c.name}</h3><p><b>{ABILITIES[c.id].name}</b>{ABILITIES[c.id].text}</p></li>)}</ul>}</>}
     </Panel>
   );
 }

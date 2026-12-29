@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin } from '../src/state/save.js';
 import { encodeDuel, decodeDuel } from '../src/ui/share.js';
+import { ABILITY_IDS } from '../src/sim/config.js';
 import { MISSIONS, CHARACTERS, OUTFITS, SHOES } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
@@ -121,9 +122,16 @@ test('hadiah harian: berurutan, sekali sehari, bolos kembali ke hari 1, hari 7 d
   assert.equal(buy(s, 'outfit', 'tulang').outfit, 'tulang');
 });
 test('link tantangan: bolak-balik utuh, yang rusak ditolak', () => {
-  const d = { seed: 123456789, area: 'horor', difficulty: 'ngebut', dist: 1250, name: 'Budi S. Jr' };
+  const d = { seed: 123456789, area: 'horor', difficulty: 'ngebut', ability: 'oki', dist: 1250, name: 'Budi S. Jr' };
   assert.deepEqual(decodeDuel(encodeDuel(d)), d);
   assert.equal(decodeDuel(encodeDuel({ ...d, name: '' })).name, 'Temanmu');
   assert.ok(!decodeDuel(encodeDuel({ ...d, name: '<b>x</b>' })).name.includes('<'));
-  for (const bad of [null, '', 'x', '2.a.0.0.a.', '1.a.9.0.a.', '1.a.0.9.a.', '1.zzzzzzzzz.0.0.a.', '1.a.0.0.0.', '1.a.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
+  for (const bad of [null, '', 'x', '1.a.0.0.a.', '3.a.0.0.0.a.', '2.a.9.0.0.a.', '2.a.0.9.0.a.', '2.a.0.0.9.a.', '2.zzzzzzzzz.0.0.0.a.', '2.a.0.0.0.0.', '2.a.0.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
+});
+test('setiap karakter punya kemampuan, dan kemampuannya ikut terpakai saat lari', () => {
+  assert.deepEqual(CHARACTERS.map((c) => c.id), ABILITY_IDS);
+  assert.equal(runSetup({ ...fresh(), chars: ['syereyansh', 'oki'], char: 'oki' }).ability, 'oki');
+  const s = applyRun(fresh(), { ...RUN, bosses: 2, rams: 7 }).save;
+  assert.equal(s.stats.bosses, 2); assert.equal(s.stats.rams, 7);
+  assert.equal(applyRun(s, RUN).save.stats.bosses, 2);
 });

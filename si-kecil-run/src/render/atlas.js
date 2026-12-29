@@ -30,6 +30,7 @@ const CELLS = {
     c.fillStyle = '#ffcf24'; c.fillRect(0, 0, w, h); c.fillStyle = '#1c1c1c';
     for (let i = -2; i < 5; i++) { c.beginPath(); c.moveTo(i * 44, h); c.lineTo(i * 44 + 22, h); c.lineTo(i * 44 + 86, 0); c.lineTo(i * 44 + 64, 0); c.fill(); }
   }],
+  truk: [768, 0, 256, 128, board('#2563b8', '#fff', [['UTAMAKAN', 40, '#ffe14d'], ['SELAMAT', 50]], { border: '#ffe14d' })],
   redwhite: [512, 0, 256, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fff' : '#d8322f'; c.fillRect(i * w / 8, 0, w / 8 + 1, h); } }],
   warung1: [0, 128, 512, 128, board('#c62828', '#fff', [['WARUNG BERKAH', 58, '#ffe14d'], ['Sembako • Kopi • Es Teh', 30]], { border: '#ffe14d' })],
   warung2: [512, 128, 512, 128, board('#1666b0', '#fff', [['TOKO MAJU JAYA', 58], ['Pulsa • Jajanan • Gas', 30, '#ffe14d']], { border: '#fff' })],

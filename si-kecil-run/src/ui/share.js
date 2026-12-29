@@ -1,19 +1,19 @@
-import { AREA_IDS, DIFFICULTY } from '../sim/config.js';
+import { AREA_IDS, DIFFICULTY, ABILITY_IDS } from '../sim/config.js';
 import { cleanName } from '../state/save.js';
 
-const VERSI = '1'; // naikkan bila pembuat rintangan berubah, supaya link lama tidak menghasilkan lintasan berbeda
+const VERSI = '2'; // naikkan bila pembuat rintangan berubah, supaya link lama tidak menghasilkan lintasan berbeda
 const LEVELS = Object.keys(DIFFICULTY);
 
-/** Tantangan = benih lintasan + area + kesulitan + jarak yang harus dilewati. Tanpa server: semuanya ada di link. */
-export const encodeDuel = ({ seed, area, difficulty, dist, name }) =>
-  [VERSI, seed.toString(36), AREA_IDS.indexOf(area), LEVELS.indexOf(difficulty), dist.toString(36), cleanName(name)].join('.');
+/** Tantangan = benih lintasan + area + kesulitan + kemampuan (dipinjamkan ke penantang supaya adil) + jarak yang harus dilewati. Tanpa server: semuanya ada di link. */
+export const encodeDuel = ({ seed, area, difficulty, ability, dist, name }) =>
+  [VERSI, seed.toString(36), AREA_IDS.indexOf(area), LEVELS.indexOf(difficulty), Math.max(0, ABILITY_IDS.indexOf(ability)), dist.toString(36), cleanName(name)].join('.');
 
 export function decodeDuel(text) {
   if (typeof text !== 'string') return null;
-  const [v, seed, area, level, dist, ...name] = text.split('.');
+  const [v, seed, area, level, skill, dist, ...name] = text.split('.');
   const s = parseInt(seed, 36); const d = parseInt(dist, 36);
-  if (v !== VERSI || !(s >= 0 && s < 2 ** 31) || !(d > 0 && d < 1e6) || !AREA_IDS[area] || !LEVELS[level]) return null;
-  return { seed: s, area: AREA_IDS[area], difficulty: LEVELS[level], dist: d, name: cleanName(name.join('.')) || 'Temanmu' };
+  if (v !== VERSI || !(s >= 0 && s < 2 ** 31) || !(d > 0 && d < 1e6) || !AREA_IDS[area] || !LEVELS[level] || !ABILITY_IDS[skill]) return null;
+  return { seed: s, area: AREA_IDS[area], difficulty: LEVELS[level], ability: ABILITY_IDS[skill], dist: d, name: cleanName(name.join('.')) || 'Temanmu' };
 }
 
 export const readDuel = () => decodeDuel(new URLSearchParams(location.search).get('tantang'));

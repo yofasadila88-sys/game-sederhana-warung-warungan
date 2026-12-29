@@ -48,6 +48,7 @@ export class World {
     };
     this.rng = mulberry32(Date.now() & 0xffff);
     this.sky(); this.ground(); this.people();
+    this.hujan = 0; this.gelap = 0; // 0..1, diatur kejutan
     this.start = 'desa'; this.geos = {}; this.m = {}; this.n = {};
     for (const id in LAND) if (id !== 'desa') setTimeout(() => this.land(id), 400); // disiapkan saat menu supaya lari tidak tersendat
     this.chunks = Array.from({ length: 8 }, () => {
@@ -188,6 +189,21 @@ export class World {
     m.geometry = geos[k]; m.userData.i = index;
   }
 
+  /** Hujan mendung; gelap = kabut tebal di bukit, mati lampu di area horor. */
+  weather(m) {
+    const h = this.hujan; const g = this.gelap; const { lerp } = THREE.MathUtils;
+    if (h > 0.01) {
+      const grey = (this.grey ??= new THREE.Color()).set(m.malam > 0.5 ? '#1c2338' : '#8b9aa8');
+      for (const k of ['top', 'low', 'fog', 'far']) m[k].lerp(grey, h * 0.8);
+      m.si *= 1 - h * 0.45; m.hi *= 1 - h * 0.12; m.jauh = lerp(m.jauh, 110, h); m.road.multiplyScalar(1 - h * 0.28);
+    }
+    if (g > 0.01) {
+      if (m.malam > 0.5) { m.fog.multiplyScalar(1 - g * 0.8); m.si *= 1 - g * 0.5; m.hi *= 1 - g * 0.35; }
+      for (const k of ['top', 'low', 'far']) m[k].lerp(m.fog, g * 0.92);
+      m.sun.lerp(m.fog, g * 0.4); m.dekat = lerp(m.dekat, 10, g); m.jauh = lerp(m.jauh, 58, g);
+    }
+  }
+
   update(dt, dist, recycle = true) {
     const t = (this.time.value += dt);
     for (const m of this.chunks) {
@@ -217,6 +233,7 @@ export class World {
     const at = dist % AREA_LEN; const [a, b] = MOODS[areaAt(this.start, dist)];
     const next = MOODS[areaAt(this.start, dist + AREA_LEN)][0]; const { smoothstep } = THREE.MathUtils;
     const m = blend(this.n, blend(this.m, a, b, smoothstep(at, 450, 800)), next, smoothstep(at, 900, AREA_LEN));
+    this.weather(m);
     for (const n in this.u) this.u[n].value.copy(m[n]);
     this.malam.value = m.malam;
     hill.x = m.bukit; hill.y = Math.sin(dist / 150) * m.belok; hill.z = (dist * HILL_K) % (PI * 2);

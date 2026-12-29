@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { obstacleGeometries, itemGeometries } from './props.js';
 import { crackGeometry, obstacleVariants } from './spooky.js';
+import { thrownVariants, rideGeometries } from './specials.js';
 import { noteTexture } from './atlas.js';
 import { areaAt } from '../sim/config.js';
 
@@ -12,17 +13,19 @@ export class RunView {
   constructor(scene, mat) {
     this.scene = scene; this.t = 0;
     this.obs = { desa: obstacleGeometries(), ...obstacleVariants() }; // wujud rintangan per area; ukuran tabrakannya sama
+    const thrown = thrownVariants(); for (const k in thrown) Object.assign(this.obs[k], thrown[k]);
+    this.fly = []; // rintangan yang terpental diseruduk
     // cat kendaraan mengilap; benda lain memakai material desa
     this.gloss = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.34, metalness: 0.15 });
     this.mat = mat; this.crack = crackGeometry();
     this.live = new Map(); this.pool = {};
-    const items = itemGeometries();
+    const items = itemGeometries(); const rides = rideGeometries();
     const shine = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.28, metalness: 0.35, emissive: '#7a4a00', emissiveIntensity: 0.35 });
     const note = new THREE.PlaneGeometry(0.78, 0.4, 6, 1); const p = note.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7) * 0.035); note.computeVertexNormals();
     const noteMat = (...a) => new THREE.MeshLambertMaterial({ map: noteTexture(...a), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 });
     const inst = (g, m, shadow = true) => { const x = new THREE.InstancedMesh(g, m, CAP); x.frustumCulled = false; x.castShadow = shadow; x.count = 0; scene.add(x); return x; };
     this.items = {
-      koin: inst(items.koin, shine, false), celengan: inst(items.celengan, shine), magnet: inst(items.magnet, shine), dobel: inst(items.dobel, shine), perisai: inst(items.perisai, shine),
+      koin: inst(items.koin, shine, false), celengan: inst(items.celengan, shine), magnet: inst(items.magnet, shine), dobel: inst(items.dobel, shine), perisai: inst(items.perisai, shine), odong: inst(rides.odong, mat), bebek: inst(rides.bebek, mat),
       uang1: inst(note, noteMat('1.000', '#9fe08f', '#23702c')), uang2: inst(note, noteMat('2.000', '#9cc9f5', '#1f4f94')), uang5: inst(note, noteMat('5.000', '#ffb870', '#a3440f')),
     };
     // partikel
@@ -40,7 +43,13 @@ export class RunView {
     this.pm.instanceColor.needsUpdate = true;
   }
 
-  clear() { for (const [, m] of this.live) this.free(m); this.live.clear(); for (const k in this.items) this.items[k].count = 0; }
+  /** Lepaskan rintangan dari jalan lalu lempar ke udara. */
+  fling(id, dir) {
+    const m = this.live.get(id); if (!m) return;
+    this.live.delete(id); this.fly.push({ m, t: 0, v: [dir * (5 + Math.random() * 5), 8 + Math.random() * 3, -9], w: 5 + Math.random() * 6 });
+  }
+
+  clear() { for (const f of this.fly) this.free(f.m); this.fly = []; for (const [, m] of this.live) this.free(m); this.live.clear(); for (const k in this.items) this.items[k].count = 0; }
   free(m) { m.visible = false; this.pool[m.userData.key].push(m); }
   mesh(o, start) {
     const at = areaAt(start, o.s0); const area = this.obs[at][o.kind] ? at : 'desa';
@@ -60,19 +69,26 @@ export class RunView {
         let m = this.live.get(o.id); if (!m) { m = this.mesh(o, sim.startArea); this.live.set(o.id, m); }
         const moving = Math.abs(o.s0 - sim.dist) < 60 && !sim.over;
         m.position.set(o.x, 0, sim.dist - o.s);
-        if (o.def.rise) { // menyembul dari retakan aspal, sedikit kelewatan lalu turun
+        if (o.def.drop) { // melayang dari bos ke tempat mendaratnya
+          const k = o.drop ?? 0; m.visible = k > 0; o.from ??= this.bossX ?? 0; if (k === 0) o.from = this.bossX ?? 0;
+          m.position.x = o.from + (o.x - o.from) * k; m.position.y = (1 - k) * 2 + Math.sin(k * Math.PI) * 1.6; m.rotation.set((1 - k) * -7, (o.id % 5) * 0.06, (1 - k) * 2);
+        } else if (o.def.rise) { // menyembul dari retakan aspal, sedikit kelewatan lalu turun
           const k = o.rise ?? 0; const up = k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
           m.position.y = -(o.def.y1 + 0.3) * (1 - up); m.children[0].position.y = -m.position.y;
           if (moving && k > 0) { m.rotation.z = Math.sin(t * 13 + o.id) * 0.05; m.children[0].rotation.z = -m.rotation.z; }
         } else if (o.def.cross) { m.rotation.y = o.dir > 0 ? -Math.PI / 2 : Math.PI / 2; if (moving) { m.position.y = Math.abs(Math.sin(t * 9)) * 0.05; m.rotation.z = Math.sin(t * 9) * 0.05; } } else if (o.def.approach) { if (moving) m.position.y = Math.sin(t * 24) * 0.008; } else if (o.kind === 'npc') m.rotation.y = Math.sin(t + o.id) * 0.3; else if (o.kind === 'motor' || o.kind === 'mobil') m.rotation.y = Math.PI; // parkir searah jalan
       }
       for (const [id, m] of this.live) if (!seen.has(id)) { this.free(m); this.live.delete(id); }
+      this.fly = this.fly.filter((f) => {
+        f.t += dt; f.v[1] -= 22 * dt; f.m.position.x += f.v[0] * dt; f.m.position.y += f.v[1] * dt; f.m.position.z += (f.v[2] + sim.speed * 0.4) * dt; f.m.rotation.x += f.w * dt; f.m.rotation.z += f.w * 0.7 * dt;
+        if (f.t < 1.1) return true; this.free(f.m); return false;
+      });
       const n = {}; for (const k in this.items) n[k] = 0;
       for (const it of sim.items) {
         if (it.taken || n[it.type] >= CAP) continue;
         const spin = t * 3.2 + it.s * 0.18; const big = it.type.length > 5 || !/koin|uang/.test(it.type);
-        const note = it.type.startsWith('uang');
-        m4.compose(v.set(it.x, it.y + (big ? Math.sin(t * 3) * 0.1 : 0), sim.dist - it.s), q.setFromEuler(e.set(note ? -0.25 : 0, note ? Math.sin(spin) * 0.7 : spin, note ? Math.sin(spin * 1.3) * 0.12 : 0)), s1.setScalar(big && !note ? 1.25 : 1));
+        const note = it.type.startsWith('uang'); const ride = it.type === 'odong' || it.type === 'bebek'; const fall = it.rain ? Math.max(0, it.s - sim.dist - 20) * 0.5 : 0;
+        m4.compose(v.set(it.x, it.y + fall - (ride ? 0.4 : 0) + (big ? Math.sin(t * 3) * 0.1 : 0), sim.dist - it.s), q.setFromEuler(e.set(note ? -0.25 : 0, note ? Math.sin(spin) * 0.7 : spin, note ? Math.sin(spin * 1.3) * 0.12 : 0)), s1.setScalar(ride ? 0.62 : big && !note ? 1.25 : 1));
         this.items[it.type].setMatrixAt(n[it.type]++, m4);
       }
       for (const k in n) { this.items[k].count = n[k]; this.items[k].instanceMatrix.needsUpdate = true; }

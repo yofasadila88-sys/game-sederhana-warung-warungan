@@ -106,7 +106,7 @@ button:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .pops { position: absolute; top: 24%; left: 0; right: 0; display: grid; justify-items: center; pointer-events: none; font-size: 25px; }
 .pops p { animation: pop 1.2s ease-out both; }
 .pops .big { font-size: clamp(27px, 7vw, 40px); color: #ffe14d; }
-.pops .bad { color: #ff8a80; }
+.pops .bad { color: #ff8a80; } .pops .big, .pops .bad { animation-duration: 1.7s; }
 @keyframes pop { 0% { transform: scale(.5); opacity: 0; } 15% { transform: scale(1.12); opacity: 1; } 25% { transform: none; } 75% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
 .hint { position: absolute; bottom: calc(var(--sb) + 8px); left: 50%; transform: translateX(-50%); width: min(500px, calc(100% - 28px)); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; text-align: center; font-size: 14px; line-height: 1.2; color: #fff; background: rgb(38 47 76 / .88); border-radius: 18px; }
 .hint span { display: grid; justify-items: center; gap: 3px; align-content: start; }
@@ -200,3 +200,16 @@ a.btn { color: var(--ink); text-decoration: none; }
 .share .link { font-size: 13px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 @media (max-height: 480px) and (min-aspect-ratio: 105/100) { .share .card { width: min(620px, 100%); grid-template-columns: auto 1fr; align-items: center; } .share label { padding-right: 52px; } .share img { height: calc(100vh - 80px); max-height: 300px; grid-row: span 9; } }
 @media (max-width: 370px) { .menu .top .chip { font-size: 15px; padding-right: 10px; gap: 5px; } }
+
+/* kemampuan, kendaraan, bos */
+.skills { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.skills li { display: grid; grid-template-columns: 6.6em 1fr; gap: 10px; padding: 8px 12px; background: var(--putih); border-radius: 12px; }
+.skills .own { background: #dcebd3; }
+.skills h3 { font-size: 15px; } .skills p { font-size: 13.5px; line-height: 1.3; color: #55503f; } .skills p b { display: block; font-size: 14.5px; color: var(--ink); }
+.power.ride { background: #c2407a; } .power.life { background: #b3352c; }
+.boss { position: absolute; top: calc(var(--st) + 52px); left: 50%; transform: translateX(-50%); width: min(240px, 44vw); text-align: center; pointer-events: none; }
+.hud:has(.target) .boss { top: calc(var(--st) + 78px); }
+.boss small { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 900; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 3px var(--ink); white-space: nowrap; }
+.boss .ic { width: 17px; height: 17px; color: #ffcf24; }
+.boss em { display: block; height: 13px; padding: 2px; background: var(--ink); border-radius: 8px; } .boss u { display: block; height: 100%; background: var(--merah); border-radius: 6px; }
+@media (max-width: 430px) { .boss { left: auto; right: 14px; transform: none; top: calc(var(--st) + 92px); text-align: right; } .hud:has(.target) .boss { top: calc(var(--st) + 116px); } }

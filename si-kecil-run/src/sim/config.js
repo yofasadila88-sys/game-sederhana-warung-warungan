@@ -36,7 +36,11 @@ export const OBSTACLES = {
   // khusus area horor: bangkit dari bawah jalan saat pemain mendekat
   tangan:   { w: 1.5, d: 0.6, y0: 0, y1: 0.85, act: 'jump', rise: true },
   bangkit:  { w: 0.6, d: 0.5, y0: 0, y1: 1.65, act: null, rise: true },
+  // khusus zona bos: dilempar dari depan, mendarat jauh sebelum pemain tiba
+  lemparan: { w: 1.5, d: 0.9, y0: 0, y1: 0.85, act: 'jump', drop: true },
+  hantaman: { w: 1.6, d: 1.3, y0: 0, y1: 1.6, act: null, drop: true },
 };
+export const DROP = { from: 1.9, to: 1.35 }; // detik sebelum pemain tiba: mulai dilempar, sudah mendarat
 export const RISE = { from: 1.3, to: 0.95 }; // detik sebelum pemain tiba: mulai muncul, selesai muncul
 // Kuntilanak pengejar di area horor: kedekatan 0..1, tertangkap di 1.
 // Ia merayap mendekat sampai `creepMax`, mundur tiap uang diambil, dan melompat maju saat pemain tersenggol.
@@ -50,6 +54,38 @@ export const MONEY = {
   uang5:    { value: 5000 },
   celengan: { value: 5000 },
 };
+// Kendaraan sementara: kebal, menyeruduk semua rintangan, melewati lubang.
+export const RIDES = {
+  odong: { name: 'Odong-odong', speed: 1.15, halfW: 1.0 },
+  bebek: { name: 'Motor Bebek', speed: 1.35, halfW: 0.7 },
+};
+export const RIDE = { time: 8, ram: 500, safe: 1.6 };
+// Kejutan di tengah lari; `only` membatasi area tempat ia bisa muncul.
+export const SURPRISE = {
+  uang: { pop: 'Hujan uang!', len: 110 },
+  licin: { pop: 'Hujan deras, jalan licin!', len: 140, bad: true },
+  ayam: { pop: 'Ayam sekampung lepas!', popHoror: 'Kucing hitam di mana-mana!', len: 110, bad: true },
+  gelap: { pop: 'Mati lampu!', popBukit: 'Kabut tebal turun!', len: 130, bad: true, only: ['bukit', 'horor'] },
+};
+export const SLIPPERY = 8.5; // kecepatan pindah jalur saat jalan licin (biasanya laneSpeed)
+export const BOSS = {
+  desa: { name: 'Truk Ugal-ugalan' }, bukit: { name: 'Batu Raksasa' }, horor: { name: 'Genderuwo' },
+};
+export const BOSS_PRIZE = 30000;
+
+// Kemampuan khas, kuncinya id karakter. Angkanya dibaca RunSim.
+export const ABILITIES = {
+  syereyansh: { name: 'Lincah', text: 'Pulih dari senggolan 2× lebih cepat', recover: 2.2 },
+  manto: { name: 'Tahan Banting', text: 'Selamat dari satu tabrakan tiap lari', lives: 1 },
+  mutia: { name: 'Lompat Ganda', text: 'Bisa lompat sekali lagi di udara', double: true },
+  rara: { name: 'Jeli Uang', text: 'Uang kertas dan celengan bernilai 1,5×', notes: 1.5 },
+  oki: { name: 'Magnet Kuat', text: 'Magnet bertahan 1,75× lebih lama', magnet: 1.75 },
+  sriyanto: { name: 'Siaga', text: 'Dapat payung saat mulai dan tiap masuk area baru', umbrella: true },
+  muntolip: { name: 'Raja Jalanan', text: 'Naik kendaraan 1,6× lebih lama', ride: 1.6 },
+  alya: { name: 'Tenang', text: 'Multiplier tidak pernah turun', calm: true },
+};
+export const ABILITY_IDS = Object.keys(ABILITIES);
+
 export const POWERS = ['magnet', 'dobel', 'perisai'];
 
 export const COMBO_STEP = 15;     // uang per kenaikan multiplier

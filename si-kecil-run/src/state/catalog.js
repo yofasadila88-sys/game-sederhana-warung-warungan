@@ -48,6 +48,8 @@ export const MISSIONS = [
   { id: 'slide25', text: 'Sliding 25 kali', key: 'slides', mode: 'sum', target: 25, reward: 25000 },
   { id: 'power5', text: 'Ambil 5 kekuatan', key: 'powers', mode: 'sum', target: 5, reward: 35000 },
   { id: 'mult4', text: 'Capai multiplier x4', key: 'maxMult', mode: 'max', target: 4, reward: 30000 },
+  { id: 'bos1', text: 'Kalahkan 1 bos area', key: 'bosses', mode: 'sum', target: 1, reward: 60000 },
+  { id: 'seruduk15', text: 'Seruduk 15 rintangan naik kendaraan', key: 'rams', mode: 'sum', target: 15, reward: 45000 },
   { id: 'cuan150', text: 'Dapat Rp150.000 dalam satu lari', key: 'money', mode: 'max', target: 150000, reward: 50000 },
 ];
 
@@ -62,4 +64,7 @@ export const ACHIEVEMENTS = [
   { id: 'a8', name: 'Raja Slide', text: 'Sliding 300 kali', get: (s) => s.stats.slides, target: 300, reward: 80000 },
   { id: 'a9', name: 'Cuan Beruntun', text: 'Capai multiplier x10', get: (s) => s.stats.maxMult, target: 10, reward: 100000 },
   { id: 'a10', name: 'Modis', text: 'Miliki 4 kostum', get: (s) => s.outfits.length, target: 4, reward: 150000 },
+  { id: 'a11', name: 'Penakluk Bos', text: 'Kalahkan 10 bos area', get: (s) => s.stats.bosses, target: 10, reward: 250000 },
+  { id: 'a12', name: 'Tukang Seruduk', text: 'Seruduk 100 rintangan', get: (s) => s.stats.rams, target: 100, reward: 120000 },
+  { id: 'a13', name: 'Kolektor', text: 'Miliki 5 karakter', get: (s) => s.chars.length, target: 5, reward: 300000 },
 ];

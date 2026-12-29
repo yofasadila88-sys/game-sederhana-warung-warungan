@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
 import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily, loginDay, claimLogin } from '../state/save.js';
-import { DIFFICULTY, AREAS } from '../sim/config.js';
+import { DIFFICULTY, AREAS, ABILITIES } from '../sim/config.js';
 import { bindInput } from './input.js';
 import { Icon, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
@@ -72,8 +72,11 @@ export default function App() {
       }
       else if (type === 'pop') {
         const id = ++popId;
-        setPops((p) => [...p.slice(-2), { id, ...data }]);
-        const t = setTimeout(() => { timers.delete(t); setPops((p) => p.filter((x) => x.id !== id)); }, 1200);
+        setPops((p) => { // paling banyak tiga; tulisan uang biasa mengalah pada peringatan
+          const q = [...p]; while (q.length > 2) { const i = q.findIndex((x) => !x.big && !x.bad); q.splice(Math.max(0, i), 1); }
+          return [...q, { id, ...data }];
+        });
+        const t = setTimeout(() => { timers.delete(t); setPops((p) => p.filter((x) => x.id !== id)); }, data.big || data.bad ? 1700 : 1200);
         timers.add(t);
       } else if (type === 'buzz') { try { navigator.vibrate?.(data); } catch { /* tidak didukung */ } } else if (type === 'over') {
         const { save: next, records } = applyRun(saveRef.current, data);
@@ -124,7 +127,7 @@ export default function App() {
     duelOn.current = vs && { ...vs, beat: false };
     setSharing(false); setPanel(null); setPops([]); setResult(null);
     setHint(!saveRef.current.tutorial);
-    eng.current.start({ ...runSetup(saveRef.current), ...(vs && { seed: vs.seed, area: vs.area, difficulty: vs.difficulty }) });
+    eng.current.start({ ...runSetup(saveRef.current), ...(vs && { seed: vs.seed, area: vs.area, difficulty: vs.difficulty, ability: vs.ability, borrowed: vs.ability !== saveRef.current.char }) });
     setPhase('run');
   }, [update]);
 
@@ -205,7 +208,7 @@ export default function App() {
               <div className="dock">
                 {duel ? (
                   <section className="duel" aria-label="Tantangan">
-                    <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {DIFFICULTY[duel.difficulty].name}</p>
+                    <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {DIFFICULTY[duel.difficulty].name} · kemampuan {ABILITIES[duel.ability].name}</p>
                     <button className="btn price" onClick={() => start(duel)}>Terima</button>
                     <button className="round" aria-label="Tolak tantangan" onClick={() => { audio.current.play('click'); setDuel(null); clearDuelUrl(); }}><Icon n="close" /></button>
                   </section>
@@ -244,6 +247,8 @@ export default function App() {
             <div className="chip money"><Icon n="coin" />{rp(hud.money)}</div>
             <div className={`mult m${Math.min(5, hud.mult)}`}><b>×{hud.mult}</b><span><u style={{ width: `${hud.comboK * 100}%` }} /></span></div>
             {hud.chase !== null && <div className={`power chase ${hud.chase > 0.7 ? 'near' : ''}`}><Icon n="ghost" /><span><small>{hud.chase > 0.7 ? 'Dekat sekali!' : 'Kuntilanak'}</small><em><u style={{ width: `${hud.chase * 100}%` }} /></em></span></div>}
+            {hud.ride && <div className="power ride"><Icon n="wheel" /><span><small>{hud.ride.name}</small><em><u style={{ width: `${hud.ride.k * 100}%` }} /></em></span></div>}
+            {hud.lives > 0 && <div className="power life"><Icon n="heart" /><span><small>Tahan Banting</small></span></div>}
             {Object.entries(hud.active).map(([k, v]) => v > 0 && <div key={k} className={`power ${k}`}><Icon n={k} /><span><small>{POWER_NAME[k]}</small><em><u style={{ width: `${(v / hud.max[k]) * 100}%` }} /></em></span></div>)}
           </div>
           <div className="mid"><b>{num(hud.dist)}<small> m</small></b>{duelOn.current && <span className="target">{hud.dist > duelOn.current.dist ? 'Kamu unggul!' : `Target ${num(duelOn.current.dist)} m`}</span>}</div>
@@ -251,6 +256,7 @@ export default function App() {
             <div className="score"><small>Skor</small><b>{num(hud.score)}</b></div>
             <button className="round" aria-label="Jeda" onClick={pause}><Icon n="pause" /></button>
           </div>
+          {hud.boss && <div className="boss"><small><Icon n="horn" />{hud.boss.name}</small><em><u style={{ width: `${(1 - hud.boss.k) * 100}%` }} /></em></div>}
           <div className="pops">{pops.map((p) => <p key={p.id} className={`${p.big ? 'big' : ''} ${p.bad ? 'bad' : ''}`}>{p.text}</p>)}</div>
           {hint && phase === 'run' && (
             <div className="hint">
