@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from '../state/catalog.js';
+import { useEffect, useState } from 'react';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from '../state/catalog.js';
 import { Icon, Bar, rp, num } from './bits.jsx';
 
 const Panel = ({ title, onClose, children, tabs }) => (
@@ -11,21 +11,34 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
-  hiu: 'repeating-linear-gradient(#f2cf5b 0 7px,#2c2a2a 7px 11px)', merahputih: 'linear-gradient(#d3262b 50%,#fff 50%)',
+  'Kaos Manto 23': 'linear-gradient(#521225 12%,#7a1f38 12%)',
+  'Kaos Hiu': 'repeating-linear-gradient(#f2cf5b 0 7px,#2c2a2a 7px 11px)', merahputih: 'linear-gradient(#d3262b 50%,#fff 50%)',
   batik: 'radial-gradient(circle at 50% 50%,#f8e4b4 0 2px,#d99a3e 2px 5px,#5b2a17 5px) 0 0/14px 14px', juragan: 'linear-gradient(90deg,#f4f1e8 25%,#c23b2e 25% 75%,#f4f1e8 75%)',
   kapten: 'radial-gradient(circle,#ffd23c 0 10px,#d42a30 10px 13px,#2459b8 13px)', sultan: 'linear-gradient(90deg,#e0a526 40%,#3a1f4d 40% 60%,#e0a526 60%)',
 };
 
-export function Shop({ save, onBuy, onClose }) {
-  const [tab, setTab] = useState('outfit');
+const KIND = { char: [CHARACTERS, 'chars'], outfit: [OUTFITS, 'outfits'], shoe: [SHOES, 'shoes'] };
+
+export function Shop({ save, portrait, onBuy, onClose }) {
+  const [tab, setTab] = useState('char');
+  const [faces, setFaces] = useState({});
+  useEffect(() => { // satu potret per jeda supaya panel langsung terbuka
+    const left = CHARACTERS.find((c) => !faces[c.id]);
+    if (!left) return undefined;
+    const t = setTimeout(() => { const img = portrait(left.id); setFaces((f) => ({ ...f, [left.id]: img })); }, 60);
+    return () => clearTimeout(t);
+  });
+  const me = CHARACTERS.find((c) => c.id === save.char);
   const tabs = (
     <div className="seg tabs" role="tablist">
-      {[['outfit', 'Kostum'], ['shoe', 'Sepatu'], ['upgrade', 'Kemampuan']].map(([id, t]) => <button key={id} role="tab" aria-selected={tab === id} aria-checked={tab === id} onClick={() => setTab(id)}>{t}</button>)}
+      {[['char', 'Karakter'], ['outfit', 'Kostum'], ['shoe', 'Sepatu'], ['upgrade', 'Skill']].map(([id, t]) => <button key={id} role="tab" aria-selected={tab === id} aria-checked={tab === id} onClick={() => setTab(id)}>{t}</button>)}
     </div>
   );
-  const goods = tab === 'outfit' ? OUTFITS : SHOES;
-  const own = tab === 'outfit' ? save.outfits : save.shoes;
-  const cur = tab === 'outfit' ? save.outfit : save.shoe;
+  const [goods, ownKey] = KIND[tab] ?? [];
+  const own = save[ownKey];
+  const cur = save[tab];
+  const sample = (g) => (tab === 'char' ? { backgroundImage: `url(${faces[g.id] ?? ''})` }
+    : tab === 'shoe' ? { background: `linear-gradient(115deg,${g.color} 62%,${g.accent} 62%)` } : { background: SWATCH[g.id === 'hiu' ? me.outfit : g.id] });
   return (
     <Panel title="Toko" onClose={onClose} tabs={tabs}>
       {tab === 'upgrade' ? UPGRADES.map((u) => {
@@ -41,8 +54,8 @@ export function Shop({ save, onBuy, onClose }) {
         const has = own.includes(g.id); const on = cur === g.id;
         return (
           <article key={g.id} className={on ? 'on' : ''}>
-            <div className="sw" style={{ background: tab === 'outfit' ? SWATCH[g.id] : `linear-gradient(115deg,${g.color} 62%,${g.accent} 62%)` }} />
-            <h3>{g.name}</h3><p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : 'Kostum awal'}</p>
+            <div className={tab === 'char' ? 'sw face' : 'sw'} style={sample(g)} />
+            <h3>{tab !== 'char' && !g.price ? me[tab] : g.name}</h3>{g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
             {on ? <span className="done"><Icon n="check" />Dipakai</span>
               : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? 'Pakai' : rp(g.price)}</button>}
           </article>

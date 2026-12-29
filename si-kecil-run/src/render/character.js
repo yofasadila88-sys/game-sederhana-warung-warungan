@@ -2,13 +2,25 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { costume } from './costumes.js';
-import { faceTexture, EXPRESSIONS, FACE_W, SKIN } from './face.js';
+import { faceTexture, EXPRESSIONS, FACE_W, LOOKS } from './face.js';
 import { SHOES } from '../state/catalog.js';
 import { mulberry32 } from '../sim/spawner.js';
 
 const PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HAIR = '#17120f';
+
+// Bentuk badan tiap karakter. Kerangka dan animasinya sama; kotak tabrakan di sim juga sama supaya adil.
+const BODIES = {
+  syereyansh: {
+    outfit: 'hiu', tall: 1, scale: 1, head: 1.06, headY: 0.2, legLen: 1, armY: 0.365, hairRough: 0.42, neck: 1, armX: 0.142, legX: 0.074, arm: 1, leg: 1, sleeve: [1, 1], pant: 1, foot: 1.12, armOut: 0, hip: 1, capeZ: -0.14,
+    torso: [[0.166, -0.045], [0.169, 0.04], [0.168, 0.14], [0.163, 0.24], [0.158, 0.32], [0.135, 0.385], [0.085, 0.425], [0.06, 0.435]], depth: 0.9, belly: 0,
+  },
+  manto: {
+    outfit: 'manto', sandal: true, bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
+    torso: [[0.222, -0.075], [0.23, 0.0], [0.234, 0.09], [0.228, 0.18], [0.214, 0.27], [0.196, 0.335], [0.16, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.05,
+  },
+};
 
 // ---------- kepala ----------
 const bump = (d, x, y, z, r) => {
@@ -17,7 +29,8 @@ const bump = (d, x, y, z, r) => {
   return Math.exp(-(1 - c) / (r * r * 0.5));
 };
 /** Permukaan kepala balita: dahi lebar, pipi tembam rendah, dagu kecil. */
-function headPoint(d, out = V()) {
+function headPoint(d, out = V(), man = false) {
+  if (man) return manHead(d, out);
   let r = 1;
   r += 0.085 * (bump(d, 0.62, -0.42, 0.68, 0.42) + bump(d, -0.62, -0.42, 0.68, 0.42)); // pipi
   r += 0.045 * bump(d, 0, -0.86, 0.6, 0.3); // dagu
@@ -29,14 +42,27 @@ function headPoint(d, out = V()) {
   r += 0.05 * bump(d, 0, -0.55, 0.86, 0.16); // bibir
   return out.set(d.x * r * 0.222, d.y * r * 0.243, d.z * r * 0.215);
 }
+/** Kepala dewasa: wajah lebih panjang, rahang lebar, hidung besar, dagu berisi. */
+function manHead(d, out) {
+  let r = 1;
+  r += 0.075 * (bump(d, 0.66, -0.52, 0.5, 0.45) + bump(d, -0.66, -0.52, 0.5, 0.45)); // rahang dan pipi
+  r += 0.06 * bump(d, 0, -0.85, 0.6, 0.35) + 0.03 * bump(d, 0, 0.3, 0.95, 0.3); // dagu, tulang alis
+  r += 0.05 * bump(d, 0, 0.35, -1, 0.7);
+  r -= 0.03 * (bump(d, 0.36, -0.02, 0.93, 0.2) + bump(d, -0.36, -0.02, 0.93, 0.2));
+  r += 0.13 * bump(d, 0, -0.27, 0.96, 0.15) + 0.06 * bump(d, 0, -0.08, 1, 0.12);
+  r += 0.055 * (bump(d, 0.13, -0.3, 0.95, 0.1) + bump(d, -0.13, -0.3, 0.95, 0.1));
+  r += 0.045 * bump(d, 0, -0.55, 0.86, 0.18);
+  return out.set(d.x * r * 0.207, d.y * r * 0.268, d.z * r * 0.215);
+}
 // Batas rambut: tinggi di dahi, turun di pelipis dan belakang telinga.
-const hairline = (d) => {
+const hairline = (d, man = false) => {
   const a = Math.abs(Math.atan2(d.x, d.z)); // 0 depan .. PI belakang
   const s = THREE.MathUtils.smoothstep;
+  if (man) return 0.6 + 0.05 * Math.cos(a * 5) - 0.62 * s(a, 0.85, 1.2) - 0.1 * s(a, 1.5, 1.8) - 0.4 * s(a, 1.8, 2.4);
   return 0.6 - 0.5 * s(a, 0.75, 1.25) - 0.12 * s(a, 1.5, 1.9) - 0.42 * s(a, 1.9, 2.6);
 };
 
-function headGeometry() {
+function headGeometry(man, SKIN) {
   let g = new THREE.SphereGeometry(1, 96, 72);
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g = mergeVertices(g);
@@ -44,17 +70,17 @@ function headGeometry() {
   const uv = new Float32Array(p.count * 2);
   const col = new Float32Array(p.count * 3);
   const d = V(); const o = V();
-  const stub = new THREE.Color(HAIR).lerp(new THREE.Color(SKIN), 0.18);
+  const stub = new THREE.Color(HAIR).lerp(new THREE.Color(SKIN), man ? 0.05 : 0.18);
   const skin = new THREE.Color(SKIN);
   for (let i = 0; i < p.count; i++) {
     d.fromBufferAttribute(p, i).normalize();
-    headPoint(d, o);
+    headPoint(d, o, man);
     p.setXYZ(i, o.x, o.y, o.z);
     const front = d.z > 0.12;
     uv[i * 2] = front ? o.x / FACE_W + 0.5 : 0.02;
     uv[i * 2 + 1] = front ? o.y / FACE_W + 0.5 : 0.02;
     // sisi kepala cukur tipis (fade): diwarnai lewat warna verteks
-    const k = THREE.MathUtils.smoothstep(d.y - hairline(d), -0.03, 0.07);
+    const k = THREE.MathUtils.smoothstep(d.y - hairline(d, man), -0.03, 0.07);
     col[i * 3] = 1 + (stub.r / skin.r - 1) * k;
     col[i * 3 + 1] = 1 + (stub.g / skin.g - 1) * k;
     col[i * 3 + 2] = 1 + (stub.b / skin.b - 1) * k;
@@ -108,6 +134,40 @@ function hairGeometry() {
   return mergeGeometries(parts);
 }
 
+/** Rambut ikal tebal: lapisan dasar + gulungan kecil, dengan sehelai jatuh di dahi. */
+function curlyHair() {
+  const rng = mulberry32(23);
+  const d = V(); const o = V();
+  const cap = new THREE.SphereGeometry(1, 64, 40);
+  const cp = cap.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    d.fromBufferAttribute(cp, i).normalize();
+    headPoint(d, o, true).multiplyScalar(0.975 + 0.105 * THREE.MathUtils.smoothstep(d.y - hairline(d, true), 0, 0.4));
+    cp.setXYZ(i, o.x, o.y, o.z);
+  }
+  cap.computeVertexNormals();
+  const parts = [cap];
+  const n = 1900; const z = V(0, 0, 1);
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / n) * 1.5; const a = i * 2.39996; const r = Math.sqrt(Math.max(0, 1 - y * y));
+    d.set(r * Math.sin(a), y, r * Math.cos(a));
+    const over = d.y - hairline(d, true);
+    if (over < 0.02) continue;
+    const top = THREE.MathUtils.smoothstep(over, 0.02, 0.4);
+    const g = new THREE.TorusGeometry(0.015 + 0.014 * top + rng() * 0.008, 0.0036 + 0.0012 * top, 3, 6, 2.6 + rng() * 1.8);
+    g.rotateZ(rng() * 6.3); g.rotateX((rng() - 0.5) * 1.9); g.rotateY((rng() - 0.5) * 1.9);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(z, d));
+    headPoint(d, o, true).multiplyScalar(1.01 + 0.12 * top + rng() * 0.02);
+    g.translate(o.x, o.y, o.z);
+    parts.push(g);
+  }
+  for (const [x0, w, len, r] of [[0.16, 0.05, 0.5, 0.0042], [0.24, -0.04, 0.36, 0.0034]]) {
+    const pts = Array.from({ length: 7 }, (_, i) => { const t = i / 6; d.set(x0 + Math.sin(t * 5) * w + t * 0.05, 0.78 - t * len, 0.75).normalize(); return headPoint(d, V(), true).multiplyScalar(1.07 - 0.05 * t); });
+    parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, r, 5));
+  }
+  return mergeGeometries(parts);
+}
+
 function earGeometry(s) {
   const a = new THREE.SphereGeometry(0.05, 16, 12); a.scale(0.36, 1, 0.68);
   const b = new THREE.TorusGeometry(0.032, 0.0095, 8, 20); b.scale(0.85, 1.2, 1); b.rotateY(PI / 2); b.translate(0.015, 0.003, 0);
@@ -154,6 +214,21 @@ function shoeParts() {
   for (const [z, y, r] of [[0.045, 0.088, 0.5], [0.075, 0.076, 0.62]]) { const b = new RoundedBoxGeometry(0.075, 0.012, 0.022, 2, 0.005); b.rotateX(r); b.translate(0, y, z); strap.push(b); }
   return { upper, sole, accent: mergeGeometries(acc), strap: mergeGeometries(strap) };
 }
+
+/** Kaki telanjang bersandal jepit. */
+function sandalParts() {
+  const foot = new THREE.SphereGeometry(1, 20, 14);
+  const p = foot.attributes.position;
+  for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setXYZ(i, p.getX(i) * (0.044 + 0.009 * z), p.getY(i) * (0.03 - 0.012 * z), z * 0.092); }
+  foot.computeVertexNormals(); foot.translate(0, 0.042, 0.022);
+  const toes = [-2, -1, 0, 1, 2].map((i) => new THREE.SphereGeometry(i === -2 ? 0.0145 : 0.0105, 10, 8).translate(i * 0.0185 + (i === -2 ? -0.001 : 0.003), 0.036, 0.118 - Math.abs(i + 1) * 0.005));
+  const ankle = new THREE.CylinderGeometry(0.035, 0.04, 0.06, 14).translate(0, 0.07, -0.015);
+  const sole = new RoundedBoxGeometry(0.108, 0.022, 0.232, 3, 0.01).translate(0, 0.011, 0.026);
+  const strap = [-1, 1].map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.02, 0.026, 0.108), V(-0.014 + s * 0.014, 0.066, 0.082), V(s * 0.042, 0.052, 0.042), V(s * 0.052, 0.018, 0.0)]), 14, 0.0075, 6));
+  return { foot: mergeGeometries([foot, ankle, ...toes]), sole, strap: mergeGeometries(strap) };
+}
+/** Menebalkan bagian tubuh tanpa mengubah panjangnya. */
+const thick = (g, k, y = 1) => (k === 1 && y === 1 ? g : g.clone().scale(k, y, k));
 
 const joint = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
@@ -224,7 +299,9 @@ const FACE = { idle: 'netral', sapa: 'senyum', run: 'senyum', jump: 'ketawa', fa
 const SNAP = { slide: 20, jump: 20, crash: 22, stumble: 22, run: 24 };
 
 export class Character {
-  constructor() {
+  constructor(id = 'syereyansh') {
+    this.id = id;
+    this.b = BODIES[id];
     this.root = new THREE.Group();
     this.pose = { ...REST };
     this.anim = 'idle';
@@ -239,35 +316,44 @@ export class Character {
   }
 
   build() {
-    this.faces = Object.fromEntries(EXPRESSIONS.map((e) => [e, faceTexture(e)]));
+    const B = this.b; const man = this.id === 'manto'; const SKIN = LOOKS[this.id].skin;
+    this.faces = Object.fromEntries(EXPRESSIONS.map((e) => [e, faceTexture(e, this.id)]));
     const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.62, ...o });
     this.mat = {
       face: M({ map: this.faces.netral, vertexColors: true, roughness: 0.52 }),
       skin: M({ color: SKIN, roughness: 0.55 }),
-      hair: M({ color: HAIR, roughness: 0.42 }),
+      hair: M({ color: HAIR, roughness: B.hairRough }),
       shirt: M({ roughness: 0.85, side: THREE.DoubleSide }),
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
+      sandal: M({ color: '#26272b', roughness: 0.8 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
       cape: M({ side: THREE.DoubleSide, roughness: 0.8 }),
     };
     const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, this.mat[mat]); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
     const j = (this.j = {});
     j.body = joint(this.root);
+    j.body.scale.setScalar(B.scale);
     j.hips = joint(j.body, 0, 0.5, 0);
     j.spine = joint(j.hips);
     // celana
-    mesh(lathe([[0.03, -0.11], [0.12, -0.075], [0.152, 0.0], [0.147, 0.06], [0.14, 0.1]], 28, 0.8), 'shorts', j.hips);
+    mesh(thick(lathe([[0.03, -0.11], [0.12, -0.075], [0.152, 0.0], [0.147, 0.06], [0.14, 0.1]], 28, 0.8), B.hip), 'shorts', j.hips);
     // kaos: agak menggembung di perut, bahu landai
-    this.shirt = mesh(lathe([[0.166, -0.045], [0.169, 0.04], [0.168, 0.14], [0.163, 0.24], [0.158, 0.32], [0.135, 0.385], [0.085, 0.425], [0.06, 0.435]], 40, 0.9), 'shirt', j.spine);
-    mesh(new THREE.TorusGeometry(0.062, 0.011, 8, 24).rotateX(PI / 2).translate(0, 0.434, 0), 'sleeve', j.spine);
-    mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.1, 18).translate(0, 0.45, 0), 'skin', j.spine);
+    const torso = lathe(B.torso, 40, B.depth);
+    if (B.belly) { // perut buncit ke depan
+      const p = torso.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setZ(i, p.getZ(i) * (1 + (B.belly / 0.2) * Math.exp(-(((p.getY(i) - 0.07) / 0.13) ** 2))));
+      torso.computeVertexNormals();
+    }
+    this.shirt = mesh(torso, 'shirt', j.spine);
+    mesh(new THREE.TorusGeometry(B.torso.at(-1)[0] + 0.002, 0.011, 8, 24).rotateX(PI / 2).translate(0, 0.434, 0), 'sleeve', j.spine);
+    mesh(new THREE.CylinderGeometry(0.052 * B.neck, 0.06 * B.neck * 0.92, 0.1, 18).translate(0, 0.45, 0), 'skin', j.spine);
 
     j.head = joint(j.spine, 0, 0.475, 0.008);
-    const head = joint(j.head, 0, 0.2, 0.012);
-    head.scale.setScalar(1.06);
-    mesh(headGeometry(), 'face', head);
-    mesh(hairGeometry(), 'hair', head).receiveShadow = false;
+    const head = joint(j.head, 0, B.headY, 0.012);
+    head.scale.setScalar(B.head);
+    mesh(headGeometry(man, SKIN), 'face', head);
+    mesh(man ? curlyHair() : hairGeometry(), 'hair', head).receiveShadow = false;
     mesh(earGeometry(1), 'skin', head);
     mesh(earGeometry(-1), 'skin', head);
 
@@ -280,31 +366,37 @@ export class Character {
     const thigh = lathe([[0.03, -0.235], [0.053, -0.215], [0.062, -0.12], [0.07, 0]], 18);
     const shin = lathe([[0.036, -0.2], [0.041, -0.17], [0.056, -0.09], [0.054, -0.01], [0.03, 0.035]], 18);
     const pant = lathe([[0.094, -0.195], [0.092, -0.1], [0.086, 0], [0.06, 0.06], [0.01, 0.08]], 22);
-    const shoe = shoeParts();
+    const shoe = shoeParts(); const sandal = B.sandal && sandalParts();
+    this.shoeG = []; this.sandalG = [];
     for (const [k, s] of [['L', 1], ['R', -1]]) {
-      const arm = (j['a' + k] = joint(j.spine, s * 0.142, 0.365, 0));
-      mesh(sleeve, 'sleeve', arm);
-      mesh(upperArm, 'skin', arm);
+      const arm = (j['a' + k] = joint(j.spine, s * B.armX, B.armY, 0));
+      mesh(thick(sleeve, ...B.sleeve), 'sleeve', arm);
+      mesh(thick(upperArm, B.arm), 'skin', arm);
       const el = (j['e' + k] = joint(arm, 0, -0.175, 0));
-      const f = mesh(foreArm, 'skin', el);
-      if (s < 0) { f.geometry = foreArm.clone().rotateY(PI); f.geometry.scale(1, 1, 1); }
-      const leg = (j['l' + k] = joint(j.hips, s * 0.074, -0.01, 0));
-      mesh(pant, 'shorts', leg);
-      mesh(thigh, 'skin', leg);
-      const kn = (j['k' + k] = joint(leg, 0, -0.22, 0));
-      mesh(shin, 'skin', kn);
-      const ft = (j['f' + k] = joint(kn, 0, -0.19, 0));
+      mesh(thick(s < 0 ? foreArm.clone().rotateY(PI) : foreArm, B.arm), 'skin', el);
+      if (B.bracelet && s > 0) mesh(new THREE.TorusGeometry(0.043, 0.0045, 6, 24).rotateX(PI / 2).translate(0, -0.128, 0), 'silver', el);
+      const leg = (j['l' + k] = joint(j.hips, s * B.legX, -0.01, 0));
+      mesh(thick(pant, B.pant, B.legLen), 'shorts', leg);
+      mesh(thick(thigh, B.leg, B.legLen), 'skin', leg);
+      const kn = (j['k' + k] = joint(leg, 0, -0.22 * B.legLen, 0));
+      mesh(thick(shin, B.leg, B.legLen), 'skin', kn);
+      const ft = (j['f' + k] = joint(kn, 0, -0.19 * B.legLen, 0));
       const sh = joint(ft, 0, -0.078, 0);
-      sh.scale.setScalar(1.12);
+      sh.scale.setScalar(B.foot);
+      this.shoeG.push(sh);
+      if (sandal) {
+        const sg = joint(ft, 0, -0.078, 0); sg.scale.set(s * B.foot * 1.1, B.foot, B.foot * 1.05); this.sandalG.push(sg);
+        for (const [k2, m2] of [['foot', 'skin'], ['sole', 'sandal'], ['strap', 'sandal']]) mesh(sandal[k2], m2, sg);
+      }
       mesh(shoe.upper, 'shoe', sh); mesh(shoe.sole, 'sole', sh); mesh(shoe.accent, 'accent', sh); mesh(shoe.strap, 'shoe', sh);
     }
     const cg = new THREE.PlaneGeometry(0.34, 0.52, 8, 8).translate(0, -0.26, 0);
-    this.cape = mesh(cg, 'cape', joint(j.spine, 0, 0.4, -0.14));
+    this.cape = mesh(cg, 'cape', joint(j.spine, 0, 0.4, B.capeZ));
     this.capeBase = cg.attributes.position.array.slice();
   }
 
   setOutfit(id) {
-    const c = costume(id);
+    const c = costume(id === 'hiu' ? this.b.outfit : id); // 'hiu' = baju khas karakter
     this.mat.shirt.map = c.shirt; this.mat.sleeve.map = c.sleeve;
     this.mat.shirt.metalness = this.mat.sleeve.metalness = c.metal ? 0.45 : 0;
     this.mat.shirt.roughness = this.mat.sleeve.roughness = c.metal ? 0.4 : 0.85;
@@ -316,6 +408,8 @@ export class Character {
 
   setShoes(id) {
     const s = SHOES.find((x) => x.id === id);
+    const bare = !!this.b.sandal && id === 'putih'; // alas kaki khas Mang Manto: sandal jepit
+    this.shoeG.forEach((g) => { g.visible = !bare; }); this.sandalG.forEach((g) => { g.visible = bare; });
     const { shoe, accent } = this.mat;
     shoe.color.set(s.color); accent.color.set(s.accent);
     shoe.metalness = accent.metalness = s.metal ? 0.7 : 0;
@@ -343,11 +437,12 @@ export class Character {
 
     const j = this.j;
     j.body.position.y = p.y;
-    j.hips.position.y = p.hipY;
+    // kaki lebih panjang -> pinggul naik saat berdiri, tetap rendah saat duduk/sliding
+    j.hips.position.y = p.hipY + (this.b.legLen - 1) * 0.41 * THREE.MathUtils.clamp((p.hipY - 0.13) / 0.34, 0, 1);
     j.hips.rotation.set(p.pitch, p.yaw, p.roll);
     j.spine.rotation.set(p.spineX, p.spineY, p.spineZ);
     j.head.rotation.set(p.headX, p.headY, p.headZ);
-    j.aL.rotation.set(p.aLx, 0, p.aLz); j.aR.rotation.set(p.aRx, 0, -p.aRz);
+    const out = this.b.armOut; j.aL.rotation.set(p.aLx, 0, p.aLz + out); j.aR.rotation.set(p.aRx, 0, -p.aRz - out);
     j.eL.rotation.x = p.eL; j.eR.rotation.x = p.eR;
     j.lL.rotation.set(p.lLx, 0, p.lLz); j.lR.rotation.set(p.lRx, 0, -p.lRz);
     j.kL.rotation.x = p.kL; j.kR.rotation.x = p.kR;

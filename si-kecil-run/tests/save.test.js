@@ -43,6 +43,23 @@ test('beli hanya bila uang cukup; memakai ulang gratis', () => {
   s = buy(s, 'upgrade', 'magnet');
   assert.equal(runSetup(s).power.magnet, 8);
 });
+test('karakter harus dibeli dulu; simpanan lama tetap terbaca', () => {
+  let s = fresh();
+  s.money = 499999;
+  assert.equal(buy(s, 'char', 'manto'), s);
+  assert.equal(sanitize({ ...s, char: 'manto' }).char, 'syereyansh', 'tidak bisa dipakai tanpa dibeli');
+  s.money = 500000;
+  s = buy(s, 'char', 'manto');
+  assert.deepEqual([s.money, s.char], [0, 'manto']);
+  assert.ok(Math.abs(runSetup(s).bonus - 0.1) < 1e-9);
+  assert.equal(sanitize(JSON.parse(JSON.stringify(s))).char, 'manto');
+  s = buy(s, 'char', 'syereyansh');
+  assert.equal(buy(s, 'char', 'manto').money, 0);
+  const old = { ...fresh(), money: 777, outfits: ['hiu', 'batik'], outfit: 'batik' };
+  delete old.chars; delete old.char;
+  const up = sanitize(old);
+  assert.deepEqual([up.money, up.outfit, up.char], [777, 'batik', 'syereyansh']);
+});
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;
   const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);

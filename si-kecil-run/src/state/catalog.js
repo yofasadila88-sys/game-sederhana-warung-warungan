@@ -1,4 +1,9 @@
 // Data toko, upgrade, misi, dan prestasi. Menambah konten = menambah baris di sini.
+export const CHARACTERS = [
+  { id: 'syereyansh', name: 'Syereyansh', price: 0, bonus: 0, text: 'Si kecil lincah', outfit: 'Kaos Hiu', shoe: 'Putih Klasik' },
+  { id: 'manto', name: 'Mang Manto', price: 500000, bonus: 0.1, text: 'Jagoan kampung', outfit: 'Kaos Manto 23', shoe: 'Sandal Jepit' },
+];
+// 'hiu' dan 'putih' adalah baju/alas kaki khas: tampilannya mengikuti karakter yang dipakai
 export const OUTFITS = [
   { id: 'hiu', name: 'Kaos Hiu', price: 0, bonus: 0 },
   { id: 'merahputih', name: 'Merah Putih', price: 120000, bonus: 0.03 },

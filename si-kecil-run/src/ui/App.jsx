@@ -70,7 +70,7 @@ export default function App() {
     }
     if (new URLSearchParams(location.search).has('debug')) window.__game = eng.current;
     const s = saveRef.current;
-    eng.current.dress(s.outfit, s.shoe);
+    eng.current.dress(s.char, s.outfit, s.shoe);
     eng.current.menu();
     const unlock = () => a.unlock();
     addEventListener('pointerdown', unlock); addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
@@ -86,7 +86,7 @@ export default function App() {
     audio.current.sfx = save.settings.sfx; audio.current.music = save.settings.music;
   }, [save.settings.sfx, save.settings.music]);
   useEffect(() => { eng.current?.setQuality(save.settings.quality); }, [save.settings.quality]);
-  useEffect(() => { eng.current?.dress(save.outfit, save.shoe); }, [save.outfit, save.shoe]);
+  useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
 
   const start = useCallback(() => {
@@ -148,6 +148,8 @@ export default function App() {
     return () => clearTimeout(t);
   }, [hint, phase, update]);
 
+  const portraits = useRef({});
+  const portrait = (id) => (portraits.current[id] ??= eng.current.portrait(id));
   const act = (next, sound = 'buy') => { audio.current.play(update(next) ? sound : 'click'); };
   const open = (p) => { audio.current.play('click'); setPanel(p); };
   const badge = claimable(save);
@@ -186,7 +188,7 @@ export default function App() {
               </div>
             </>
           )}
-          {panel === 'toko' && <Shop save={save} onBuy={(t, id) => act(buy(save, t, id))} onClose={() => open(null)} />}
+          {panel === 'toko' && <Shop save={save} portrait={portrait} onBuy={(t, id) => act(buy(save, t, id))} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onClose={() => open(null)} />}

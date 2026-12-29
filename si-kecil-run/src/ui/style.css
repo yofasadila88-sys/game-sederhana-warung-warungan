@@ -73,6 +73,7 @@ button:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .goods article { display: flex; flex-direction: column; gap: 5px; padding: 10px; background: var(--putih); border-radius: 16px; border: 3px solid transparent; }
 .goods article.on { border-color: var(--merah); }
 .goods .sw { height: 52px; border-radius: 10px; border: 1px solid #0002; }
+.goods .sw.face { height: auto; aspect-ratio: 1; max-height: 190px; background: #f6c945 center / cover; }
 .goods .btn { margin-top: auto; padding: 6px; font-size: 16px; min-height: 44px; }
 .goods .done { margin-top: auto; }
 .switch { width: 64px; height: 44px; padding: 5px 0; flex: none; }

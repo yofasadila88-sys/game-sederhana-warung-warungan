@@ -1,4 +1,4 @@
-import { OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from './catalog.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from './catalog.js';
 import { DIFFICULTY } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 
@@ -9,6 +9,7 @@ export const fresh = () => ({
   v: 1, money: 0,
   best: { money: 0, dist: 0, score: 0 },
   stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
+  chars: ['syereyansh'], char: 'syereyansh',
   outfits: ['hiu'], shoes: ['putih'], outfit: 'hiu', shoe: 'putih',
   upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
   daily: { date: '', list: [] },
@@ -31,6 +32,8 @@ export function sanitize(raw) {
   for (const k in s.best) s.best[k] = num(raw.best?.[k]);
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k]);
   const own = (list, cat, base) => [...new Set([base, ...(Array.isArray(list) ? list : [])])].filter((id) => cat.some((c) => c.id === id));
+  s.chars = own(raw.chars, CHARACTERS, 'syereyansh');
+  if (s.chars.includes(raw.char)) s.char = raw.char;
   s.outfits = own(raw.outfits, OUTFITS, 'hiu');
   s.shoes = own(raw.shoes, SHOES, 'putih');
   if (s.outfits.includes(raw.outfit)) s.outfit = raw.outfit;
@@ -94,7 +97,7 @@ export function buy(s0, type, id) {
     s.money -= cost; s.upgrades[id]++;
     return s;
   }
-  const [cat, own, slot] = type === 'outfit' ? [OUTFITS, 'outfits', 'outfit'] : [SHOES, 'shoes', 'shoe'];
+  const [cat, own, slot] = type === 'char' ? [CHARACTERS, 'chars', 'char'] : type === 'outfit' ? [OUTFITS, 'outfits', 'outfit'] : [SHOES, 'shoes', 'shoe'];
   const it = cat.find((x) => x.id === id);
   if (!s[own].includes(id)) {
     if (s.money < it.price) return s0;
@@ -128,7 +131,7 @@ export function runSetup(s) {
   return {
     difficulty: s.difficulty,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
-    bonus: val('dompet') / 100 + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
+    bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
   };
 }
 

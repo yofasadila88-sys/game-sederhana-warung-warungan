@@ -25,6 +25,7 @@ npm run build    # hasil siap hosting di dist/ (path relatif, bisa di subfolder)
 
 ## Menambah konten
 
+- **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), dan baju khas di `DEF` (`costumes.js`).
 - **Kostum**: satu baris di `OUTFITS` (`catalog.js`), satu gambar di `DEF` (`costumes.js`), satu warna di `SWATCH` (`Panels.jsx`).
 - **Rintangan**: ukuran di `OBSTACLES` (`config.js`), model di `obstacleGeometries` (`props.js`), lalu masukkan ke daftar di `spawner.js`. Tes akan memastikan lintasan tetap bisa dilewati.
 - **Map baru**: buat `buildChunks` lain seperti di `village.js`.

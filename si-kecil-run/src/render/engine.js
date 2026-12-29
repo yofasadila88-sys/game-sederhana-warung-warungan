@@ -28,7 +28,7 @@ export class Engine {
     this.fill.position.set(3, 4, -7); this.scene.add(this.fill);
     this.view = new RunView(this.scene, this.mat);
     this.envLight();
-    this.ch = new Character(); this.scene.add(this.ch.root);
+    this.cast = {}; this.setCharacter('syereyansh');
     const bt = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.32, depthWrite: false }));
     bt.position.y = 0.02; this.blob = bt; this.scene.add(bt);
     this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 20), new THREE.MeshStandardMaterial({ color: '#8fdcff', transparent: true, opacity: 0.24, roughness: 0.1, emissive: '#2aa5e8', emissiveIntensity: 0.5, depthWrite: false }));
@@ -78,7 +78,38 @@ export class Engine {
     }
   }
 
-  dress(outfit, shoe) { this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
+  /** Model dibuat saat pertama dibutuhkan lalu disimpan. */
+  character(id) { return (this.cast[id] ??= new Character(id)); }
+  setCharacter(id) {
+    const old = this.ch;
+    if (old?.id === id) return;
+    const c = (this.ch = this.character(id));
+    if (old) { this.scene.remove(old.root); c.root.position.copy(old.root.position); c.root.rotation.copy(old.root.rotation); c.play(old.anim); }
+    this.scene.add(c.root);
+  }
+  dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
+
+  /** Foto karakter dengan baju khasnya untuk kartu toko. */
+  portrait(id) {
+    const { r } = this; const S = 256; const c = this.character(id); const live = c === this.ch;
+    const s = new THREE.Scene(); s.background = new THREE.Color('#f6c945'); s.environment = this.scene.environment; s.environmentIntensity = 0.5;
+    const sun = new THREE.DirectionalLight('#fff0dc', 2.6); sun.position.set(1.5, 2.5, 4); s.add(sun, new THREE.HemisphereLight('#ffffff', '#a88a5c', 1.2));
+    const keep = { p: c.root.position.clone(), q: c.root.rotation.clone() }; const parent = c.root.parent;
+    c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0.25, 0); s.add(c.root);
+    c.setOutfit('hiu');
+    if (!live) { c.play('idle'); for (let i = 0; i < 30; i++) c.update(1 / 30); }
+    c.root.updateMatrixWorld(true);
+    const y = c.j.head.getWorldPosition(new V()).y + 0.13;
+    const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20); cam.position.set(0, y + 0.05, 2.1 * c.b.tall); cam.lookAt(0, y, 0);
+    const size = r.getSize(new THREE.Vector2()); const dpr = r.getPixelRatio();
+    r.setPixelRatio(1); r.setSize(S, S, false); r.render(s, cam);
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').drawImage(r.domElement, 0, 0);
+    r.setPixelRatio(dpr); r.setSize(size.x, size.y, false);
+    c.root.position.copy(keep.p); c.root.rotation.copy(keep.q); s.remove(c.root); if (parent) parent.add(c.root);
+    if (live) c.setOutfit(this.wear);
+    r.render(this.scene, this.cam); // cegah satu frame kosong
+    return cv.toDataURL('image/jpeg', 0.9);
+  }
 
   start(setup) {
     this.sim = new RunSim({ seed: (Math.random() * 2 ** 31) | 0, ...setup });
@@ -196,13 +227,14 @@ export class Engine {
       // karakter menghadap -z; kamera di depannya
       const over = this.phase === 'over'; const shop = this.focus === 'toko';
       const wide = a > 1.05;
-      const d = over ? 4.6 : shop ? 4.1 : 3.9; const cy = over ? (this.record ? 0.95 : 0.55) : 0.86;
+      const h = this.ch.b.tall; // karakter lebih tinggi -> kamera mundur
+      const d = (over ? 4.6 : shop ? 4.1 : 3.9) * h; const cy = (over ? (this.record ? 0.95 : 0.55) : 0.86) * h;
       const s = Math.sin(this.t * 0.35) * 0.12;
       pos.set(c.x + (over ? 0.9 : 0.5) + s, over ? 1.35 : 1.12, c.z - d);
       look.set(c.x, cy, c.z);
       // geser bingkai: layar lebar -> karakter di kiri panel, layar tegak -> karakter di atas panel
       const off = over || this.focus !== 'menu';
-      if (wide) look.x += off ? -0.95 : 0; else look.y -= off ? 0.78 : 0.2;
+      if (wide) look.x += off ? -0.95 : 0; else look.y -= (off ? 0.78 : 0.2) * h;
       if (wide && off) pos.x -= 0.95;
       fov = tall ? 46 : off ? 38 : 31;
     }

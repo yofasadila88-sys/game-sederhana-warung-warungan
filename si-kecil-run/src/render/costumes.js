@@ -58,6 +58,16 @@ const DEF = {
     shorts: '#262f4c', shirt: (c, w, h) => { stripes('#f2cf5b', INK)(c, w, h); collar(c, w, '#f2cf5b'); shark(c, w * 0.5, h * 0.6, 1.35); },
     sleeve: stripes('#f2cf5b', INK, 4),
   },
+  manto: {
+    shorts: '#2b2c31', shirt: (c, w, h) => {
+      c.fillStyle = '#7a1f38'; c.fillRect(0, 0, w, h); collar(c, w, '#521225');
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = '#f1ece4'; c.fillStyle = '#26262a'; c.lineWidth = 9;
+      c.font = '76px "Lilita One", sans-serif';
+      [...'MANTO'].forEach((ch, i) => { const a = (i - 2) * 0.17; c.save(); c.translate(w / 2 + Math.sin(a) * 270, h * 0.4 + (1 - Math.cos(a)) * 270); c.rotate(a); c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); c.restore(); });
+      c.font = '112px "Lilita One", sans-serif'; c.strokeText('23', w / 2, h * 0.62); c.fillText('23', w / 2, h * 0.62);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#7a1f38'; c.fillRect(0, 0, w, h); c.fillStyle = '#651a2f'; c.fillRect(0, h * 0.86, w, 5); },
+  },
   merahputih: {
     shorts: '#f4f2ee', shirt: (c, w, h) => {
       c.fillStyle = '#d3262b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * 0.5, w, h * 0.2); collar(c, w, '#fff');

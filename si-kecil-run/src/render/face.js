@@ -1,7 +1,11 @@
 import { canvasTexture } from './atlas.js';
 
 export const FACE_W = 0.56; // lebar proyeksi tekstur wajah (satuan kepala)
-export const SKIN = '#d3976b';
+// Ciri wajah tiap karakter
+export const LOOKS = {
+  syereyansh: { skin: '#d3976b', eye: 1.16, lid: 1, browY: 0.055, brow: [1.1, 1.25], blush: 0.38, mouthY: -0.137, mouth: 1.2, lipTop: '#c9605a', lip: '#cf6660', lipLow: '#e58d84', lipLine: '#8c3835' },
+  manto: { skin: '#b67c53', eye: 1.06, lid: 0.76, browY: 0.04, brow: [1.2, 2.5], blush: 0.1, mouthY: -0.148, mouth: 1.22, lipTop: '#94544a', lip: '#a3625a', lipLow: '#b9786c', lipLine: '#5c2b26', adult: true },
+};
 const N = 1024;
 const U = N / FACE_W;
 
@@ -15,8 +19,10 @@ const EXPR = {
   sedih: { open: 0.75, brow: [0.004, 0.42], mouth: 'sad' },
 };
 
-function draw(c, ex) {
-  const { open, brow, mouth } = EXPR[ex];
+function draw(c, ex, L) {
+  const { brow, mouth } = EXPR[ex];
+  const open = EXPR[ex].open * (EXPR[ex].open > 0 ? L.lid : 1);
+  const SKIN = L.skin;
   c.fillStyle = SKIN; c.fillRect(0, 0, N, N);
   c.translate(N / 2, N / 2); c.scale(U, -U); // koordinat kepala, y ke atas
   c.lineCap = c.lineJoin = 'round';
@@ -28,7 +34,7 @@ function draw(c, ex) {
   // rona dan bayangan halus kulit
   blob(0, 0.1, 0.17, '255,226,190', 0.4, 0.6);
   for (const s of [-1, 1]) {
-    blob(s * 0.125, -0.095, 0.085, '225,95,75', 0.38);
+    blob(s * 0.125, -0.095, 0.085, '225,95,75', L.blush);
     blob(s * 0.085, 0.012, 0.075, '165,95,65', 0.22, 0.7);
   }
   blob(0, -0.092, 0.035, '170,85,60', 0.3, 0.5);
@@ -36,7 +42,7 @@ function draw(c, ex) {
   blob(0, -0.183, 0.05, '175,95,68', 0.26, 0.35);
 
   for (const s of [-1, 1]) {
-    c.save(); c.translate(s * 0.083, -0.018); c.scale(s * 1.16, 1.16);
+    c.save(); c.translate(s * 0.083, -0.018); c.scale(s * L.eye, L.eye);
     // s=1: sudut luar mata ada di +x
     const w = 0.041; const h = 0.029 * Math.abs(open);
     if (open <= 0) {
@@ -69,8 +75,9 @@ function draw(c, ex) {
     }
     c.restore();
     // alis tipis dan lembut
-    c.save(); c.translate(s * 0.086, 0.055 + brow[0]); c.scale(s * 1.1, 1.25); c.rotate(-brow[1]);
+    c.save(); c.translate(s * 0.086, L.browY + brow[0]); c.scale(s * L.brow[0], L.brow[1]); c.rotate(-brow[1]);
     const g = c.createLinearGradient(-0.045, 0, 0.05, 0); g.addColorStop(0, 'rgba(58,36,27,.35)'); g.addColorStop(0.4, 'rgba(48,30,24,.8)'); g.addColorStop(1, 'rgba(58,36,27,.25)');
+    if (L.adult) { c.fillStyle = 'rgba(30,20,17,.5)'; c.beginPath(); c.moveTo(-0.04, -0.005); c.quadraticCurveTo(0.005, 0.014, 0.047, -0.005); c.quadraticCurveTo(0.005, 0.005, -0.04, -0.009); c.fill(); }
     c.fillStyle = g; c.beginPath(); c.moveTo(-0.043, -0.004); c.quadraticCurveTo(0.005, 0.017, 0.05, -0.005); c.quadraticCurveTo(0.005, 0.006, -0.043, -0.01); c.fill();
     c.restore();
     // lubang hidung
@@ -78,32 +85,40 @@ function draw(c, ex) {
     c.strokeStyle = 'rgba(160,85,60,.45)'; c.lineWidth = 0.003; c.beginPath(); c.arc(s * 0.024, -0.075, 0.011, s > 0 ? -1.3 : 1.8, s > 0 ? 1.3 : 4.4); c.stroke();
   }
 
-  c.translate(0, -0.137); c.scale(1.2, 1.2);
+  if (L.adult) { // kumis dan jenggot tipis, kerut dahi, kantung mata
+    blob(0, -0.118, 0.055, '40,26,22', 0.16, 0.25); blob(0, -0.212, 0.075, '40,26,22', 0.16, 0.5);
+    c.lineWidth = 0.003; c.strokeStyle = 'rgba(95,52,34,.24)';
+    for (const y of [0.098, 0.118]) { c.beginPath(); c.moveTo(-0.07, y); c.quadraticCurveTo(0, y + 0.012, 0.07, y); c.stroke(); }
+    for (const s of [-1, 1]) {
+      c.beginPath(); c.moveTo(s * 0.05, -0.052); c.quadraticCurveTo(s * 0.085, -0.066, s * 0.118, -0.048); c.stroke();
+    }
+  }
+  c.translate(0, L.mouthY); c.scale(L.mouth, L.mouth);
   const p = (d) => new Path2D(d);
   if (mouth === 'pout' || mouth === 'sad') {
     const k = mouth === 'sad' ? 1 : 0;
-    c.fillStyle = '#c9605a'; // bibir atas
+    c.fillStyle = L.lipTop; // bibir atas
     c.fill(p(`M-0.036 ${-0.003 - k * 0.008} C-0.024 0.008 -0.012 0.018 -0.006 0.0165 Q0 0.013 0.006 0.0165 C0.012 0.018 0.024 0.008 0.036 ${-0.003 - k * 0.008} Q0 ${0.004 + k * 0.006} -0.036 ${-0.003 - k * 0.008}Z`));
-    const g = c.createLinearGradient(0, 0, 0, -0.024); g.addColorStop(0, '#cf6660'); g.addColorStop(1, '#e58d84');
+    const g = c.createLinearGradient(0, 0, 0, -0.024); g.addColorStop(0, L.lip); g.addColorStop(1, L.lipLow);
     c.fillStyle = g; // bibir bawah penuh
     c.fill(p(`M-0.034 ${-0.003 - k * 0.008} Q0 ${0.003 + k * 0.006} 0.034 ${-0.003 - k * 0.008} C0.022 -0.026 -0.022 -0.026 -0.034 ${-0.003 - k * 0.008}Z`));
-    c.strokeStyle = '#8c3835'; c.lineWidth = 0.003; c.stroke(p(`M-0.036 ${-0.003 - k * 0.008} Q-0.012 ${0.003 + k * 0.005} 0 ${k * 0.005} Q0.012 ${0.003 + k * 0.005} 0.036 ${-0.003 - k * 0.008}`));
+    c.strokeStyle = L.lipLine; c.lineWidth = 0.003; c.stroke(p(`M-0.036 ${-0.003 - k * 0.008} Q-0.012 ${0.003 + k * 0.005} 0 ${k * 0.005} Q0.012 ${0.003 + k * 0.005} 0.036 ${-0.003 - k * 0.008}`));
     c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-0.004, -0.0115, 0.011, 0.0028, 0, 0, 7); c.fill();
   } else if (mouth === 'smile' || mouth === 'laugh') {
     const b = mouth === 'laugh' ? 1.7 : 1;
     const m = p(`M-0.046 0.008 Q0 -0.004 0.046 0.008 C0.036 ${-0.03 * b} -0.036 ${-0.03 * b} -0.046 0.008Z`);
-    c.lineWidth = 0.009; c.strokeStyle = '#cf6660'; c.stroke(m);
+    c.lineWidth = 0.009; c.strokeStyle = L.lip; c.stroke(m);
     c.fillStyle = '#6d1c22'; c.fill(m);
     c.save(); c.clip(m);
     c.fillStyle = '#e8737a'; c.beginPath(); c.ellipse(0, -0.028 * b, 0.024, 0.014 * b, 0, 0, 7); c.fill();
     c.fillStyle = '#fffaf2'; c.beginPath(); c.roundRect(-0.03, -0.006, 0.06, 0.02, 0.004); c.fill();
     c.restore();
   } else {
-    c.lineWidth = 0.009; c.strokeStyle = '#cf6660'; c.fillStyle = '#5d161c';
+    c.lineWidth = 0.009; c.strokeStyle = L.lip; c.fillStyle = '#5d161c';
     c.beginPath(); c.ellipse(0, -0.006, 0.019, 0.025, 0, 0, 7); c.stroke(); c.fill();
     c.fillStyle = '#e8737a'; c.beginPath(); c.ellipse(0, -0.02, 0.012, 0.008, 0, 0, 7); c.fill();
   }
 }
 
 export const EXPRESSIONS = Object.keys(EXPR);
-export const faceTexture = (ex) => canvasTexture(N, N, (c) => draw(c, ex));
+export const faceTexture = (ex, look) => canvasTexture(N, N, (c) => draw(c, ex, LOOKS[look]));
