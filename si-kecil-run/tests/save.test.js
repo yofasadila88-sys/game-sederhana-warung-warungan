@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup } from '../src/state/save.js';
-import { MISSIONS } from '../src/state/catalog.js';
+import { MISSIONS, CHARACTERS, OUTFITS, SHOES } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
 
@@ -34,7 +34,7 @@ test('rekor dan saldo diperbarui', () => {
 test('beli hanya bila uang cukup; memakai ulang gratis', () => {
   let s = fresh();
   assert.equal(buy(s, 'outfit', 'batik'), s);
-  s.money = 300000;
+  s.money = 350000;
   s = buy(s, 'outfit', 'batik');
   assert.equal(s.money, 0); assert.equal(s.outfit, 'batik');
   s = buy(s, 'outfit', 'hiu'); s = buy(s, 'outfit', 'batik');
@@ -60,43 +60,29 @@ test('karakter harus dibeli dulu; simpanan lama tetap terbaca', () => {
   const up = sanitize(old);
   assert.deepEqual([up.money, up.outfit, up.char], [777, 'batik', 'syereyansh']);
 });
-test('Mutia juga harus dibeli dan tidak ikut terbuka bersama Mang Manto', () => {
-  const s = buy({ ...fresh(), money: 699999 }, 'char', 'manto');
-  assert.equal(buy(s, 'char', 'mutia'), s);
-  const t = buy({ ...s, money: 400000 }, 'char', 'mutia');
-  assert.deepEqual([t.money, t.char, t.chars], [0, 'mutia', ['syereyansh', 'manto', 'mutia']]);
-  assert.equal(sanitize(JSON.parse(JSON.stringify(t))).char, 'mutia');
+test('setiap karakter berbayar harus dibeli dulu, satu per satu', () => {
+  for (const { id, price, bonus } of CHARACTERS.slice(1)) {
+    const s = { ...fresh(), money: price - 1 };
+    assert.equal(buy(s, 'char', id), s, id);
+    const t = buy({ ...s, money: price }, 'char', id);
+    assert.deepEqual([t.money, t.char, t.chars], [0, id, ['syereyansh', id]]);
+    assert.ok(Math.abs(runSetup(t).bonus - bonus) < 1e-9);
+    assert.equal(sanitize({ ...s, char: id }).char, 'syereyansh');
+  }
 });
-test('Mba Rara harus dibeli dulu', () => {
-  const s = { ...fresh(), money: 499999 };
-  assert.equal(buy(s, 'char', 'rara'), s);
-  const t = buy({ ...s, money: 500000 }, 'char', 'rara');
-  assert.deepEqual([t.money, t.char], [0, 'rara']);
-  assert.equal(sanitize({ ...s, char: 'rara' }).char, 'syereyansh');
+test('harga dan bonus selalu naik bersama', () => {
+  for (const list of [CHARACTERS, OUTFITS.filter((o) => !o.only), SHOES]) for (let i = 1; i < list.length; i++) {
+    assert.ok(list[i].price > list[i - 1].price && list[i].bonus > list[i - 1].bonus, list[i].id);
+  }
 });
-test('Mas Oki harus dibeli dulu', () => {
-  const s = { ...fresh(), money: 599999 };
-  assert.equal(buy(s, 'char', 'oki'), s);
-  const t = buy({ ...s, money: 600000 }, 'char', 'oki');
-  assert.deepEqual([t.money, t.char], [0, 'oki']);
-  assert.equal(sanitize({ ...s, char: 'oki' }).char, 'syereyansh');
-});
-test('Pak Sriyanto harus dibeli dulu', () => {
-  const s = { ...fresh(), money: 699999 };
-  assert.equal(buy(s, 'char', 'sriyanto'), s);
-  const t = buy({ ...s, money: 700000 }, 'char', 'sriyanto');
-  assert.deepEqual([t.money, t.char], [0, 'sriyanto']);
-  assert.equal(sanitize({ ...s, char: 'sriyanto' }).char, 'syereyansh');
-});
-test('Muntolip harus dibeli dulu', () => {
-  const s = { ...fresh(), money: 799999 };
-  assert.equal(buy(s, 'char', 'muntolip'), s);
-  const t = buy({ ...s, money: 800000 }, 'char', 'muntolip');
-  assert.deepEqual([t.money, t.char], [0, 'muntolip']);
-  assert.equal(sanitize({ ...s, char: 'muntolip' }).char, 'syereyansh');
+test('area awal tersimpan; simpanan lama mulai dari desa', () => {
+  const old = fresh(); delete old.area;
+  assert.equal(sanitize(old).area, 'desa');
+  assert.equal(sanitize({ ...old, area: 'toString' }).area, 'desa');
+  assert.equal(runSetup(sanitize({ ...old, area: 'horor' })).area, 'horor');
 });
 test('skin khusus Mutia hanya bisa dibeli dan dipakai oleh Mutia', () => {
-  let s = { ...fresh(), money: 900000 };
+  let s = { ...fresh(), money: 1050000 };
   assert.equal(buy(s, 'outfit', 'mutia2'), s, 'karakter lain ditolak');
   s = buy(buy(s, 'char', 'mutia'), 'outfit', 'mutia2');
   assert.deepEqual([s.money, s.outfit], [300000, 'mutia2']);
@@ -105,13 +91,6 @@ test('skin khusus Mutia hanya bisa dibeli dan dipakai oleh Mutia', () => {
   assert.deepEqual([kid.outfit, kid.outfits.includes('mutia2')], ['hiu', true], 'dilepas, tapi tetap dimiliki');
   assert.equal(sanitize({ ...s, char: 'syereyansh' }).outfit, 'hiu');
   assert.equal(buy(buy(kid, 'char', 'mutia'), 'outfit', 'mutia2').money, 300000);
-});
-test('Alya Rona harus dibeli dulu', () => {
-  const s = { ...fresh(), money: 899999 };
-  assert.equal(buy(s, 'char', 'alya'), s);
-  const t = buy({ ...s, money: 900000 }, 'char', 'alya');
-  assert.deepEqual([t.money, t.char], [0, 'alya']);
-  assert.equal(sanitize({ ...s, char: 'alya' }).char, 'syereyansh');
 });
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;

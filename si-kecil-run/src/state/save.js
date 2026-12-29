@@ -1,5 +1,5 @@
 import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from './catalog.js';
-import { DIFFICULTY } from '../sim/config.js';
+import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 
 const KEY = 'si-kecil-run';
@@ -14,7 +14,7 @@ export const fresh = () => ({
   upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
   daily: { date: '', list: [] },
   achieved: [],
-  difficulty: 'normal',
+  difficulty: 'normal', area: 'desa',
   settings: { sfx: true, music: true, quality: 'auto' },
   tutorial: false,
 });
@@ -45,6 +45,7 @@ export function sanitize(raw) {
   for (const u of UPGRADES) s.upgrades[u.id] = num(raw.upgrades?.[u.id], u.costs.length);
   s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
   if (Object.hasOwn(DIFFICULTY, raw.difficulty)) s.difficulty = raw.difficulty;
+  if (Object.hasOwn(AREAS, raw.area)) s.area = raw.area;
   s.settings.sfx = raw.settings?.sfx !== false;
   s.settings.music = raw.settings?.music !== false;
   if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
@@ -135,7 +136,7 @@ export const claimable = (s) => ({
 export function runSetup(s) {
   const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
   return {
-    difficulty: s.difficulty,
+    difficulty: s.difficulty, area: s.area,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
     bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
   };

@@ -6,7 +6,7 @@ import { car, motor, chicken, person } from './props.js';
 const PI = Math.PI;
 export const CHUNK = 40;
 
-function roof(b, w, d, h, y, color, over = 0.5) { // atap pelana genteng
+export function roof(b, w, d, h, y, color, over = 0.5) { // atap pelana genteng
   const W = w / 2 + over; const L = d + over * 2; const s = Math.hypot(W, h); const a = Math.atan2(h, W);
   for (const k of [-1, 1]) {
     b.box(s, 0.12, L, color, [k * W / 2, y + h / 2, 0], [0, 0, -k * a]);
@@ -21,7 +21,7 @@ function roof(b, w, d, h, y, color, over = 0.5) { // atap pelana genteng
 }
 
 // Rumah menghadap +z lokal
-function house(b, rng, x, z, ry) {
+export function house(b, rng, x, z, ry) {
   b.at(x, 0, z, ry);
   const wall = ['#f3dfae', '#bfe0d2', '#f0bfa4', '#cfe0ef', '#f5efe2', '#e6d0e6'][Math.floor(rng() * 6)];
   const w = 6 + rng() * 1.5; const d = 6; const h = 2.9;
@@ -46,7 +46,7 @@ function house(b, rng, x, z, ry) {
   b.at();
 }
 
-function shop(b, rng, x, z, ry) {
+export function shop(b, rng, x, z, ry) {
   b.at(x, 0, z, ry);
   const red = rng() < 0.5; const main = red ? '#c62828' : '#1666b0';
   b.box(5.4, 0.25, 4.6, '#a9a296', [0, 0.12, 0]);
@@ -68,7 +68,7 @@ function shop(b, rng, x, z, ry) {
   b.at();
 }
 
-function palm(b, rng, x, z) {
+export function palm(b, rng, x, z) {
   const h = 6.5 + rng() * 3; const lx = (rng() - 0.5) * 2.4; const lz = (rng() - 0.5) * 1.6;
   b.at(x, 0, z, rng() * 6);
   b.tube([[0, 0, 0], [lx * 0.2, h * 0.35, lz * 0.2], [lx * 0.6, h * 0.7, lz * 0.6], [lx, h, lz]], 0.17, '#8d7355', { seg: 7, n: 9 });
@@ -86,7 +86,7 @@ function palm(b, rng, x, z) {
   for (let i = 0; i < 5; i++) b.ball(0.17, i % 2 ? '#7fae3f' : '#8a6a3a', [lx + Math.cos(i * 1.3) * 0.25, h - 0.18, lz + Math.sin(i * 1.3) * 0.25], [1, 1.15, 1], { seg: 7, seg2: 6 });
   b.at();
 }
-function tree(b, rng, x, z) {
+export function tree(b, rng, x, z) {
   const h = 2.2 + rng(); b.at(x, 0, z, rng() * 6);
   b.cyl(0.14, 0.24, h, '#6d4c33', [0, h / 2, 0]);
   const c = ['#3f8a37', '#4e9b3e', '#357a35'];
@@ -94,7 +94,7 @@ function tree(b, rng, x, z) {
   for (let i = 0; i < 6; i++) b.ball(0.12, '#f2a72e', [Math.cos(i) * 1.35, h + 0.4 + (i % 2) * 0.6, Math.sin(i) * 1.35], [0.8, 1.2, 0.8], { seg: 6, seg2: 5, sway: 0.35 });
   b.at();
 }
-function banana(b, rng, x, z) {
+export function banana(b, rng, x, z) {
   b.at(x, 0, z, rng() * 6);
   b.cyl(0.13, 0.19, 1.9, '#9db35b', [0, 0.95, 0]);
   for (let i = 0; i < 7; i++) {
@@ -104,7 +104,7 @@ function banana(b, rng, x, z) {
   }
   b.at();
 }
-function bush(b, rng, x, z, s = 1) {
+export function bush(b, rng, x, z, s = 1) {
   for (let i = 0; i < 3; i++) b.add(new THREE.IcosahedronGeometry((0.35 + rng() * 0.25) * s, 1), ['#4a9440', '#5aa548', '#3d8238'][i], [x + (rng() - 0.5) * 0.8 * s, 0.22 * s, z + (rng() - 0.5) * 0.8 * s], [i, 0, 0], { sway: 0.15, shade: 0.35 });
   if (rng() < 0.5) for (let i = 0; i < 4; i++) b.ball(0.07, ['#ff5c8a', '#ffd23c', '#ffffff'][Math.floor(rng() * 3)], [x + (rng() - 0.5) * 0.9, 0.5 * s, z + (rng() - 0.5) * 0.9], [1, 1, 1], { seg: 5, seg2: 4, sway: 0.15 });
 }
@@ -144,19 +144,20 @@ function flag(b, x, z) {
   b.rod([x, 0, z], [x, 3.6, z], 0.035, '#e8e4d8');
   b.box(0.95, 0.32, 0.02, '#d8322f', [x + 0.5, 3.35, z], [0, 0, 0], { sway: 0.3, shade: 0 }); b.box(0.95, 0.32, 0.02, '#ffffff', [x + 0.5, 3.03, z], [0, 0, 0], { sway: 0.3, shade: 0 });
 }
-function gate(b) { // gapura selamat datang membentang di atas jalan
+export function gate(b, cell = 'desa', wall = '#e9e3cf', trim = '#c62828') { // gapura selamat datang membentang di atas jalan
   for (const s of [-1, 1]) {
-    b.box(1.1, 4.4, 1.1, '#e9e3cf', [s * 5.3, 2.2, 0]); b.box(1.3, 0.35, 1.3, '#c62828', [s * 5.3, 0.6, 0]); b.box(1.35, 0.3, 1.35, '#c62828', [s * 5.3, 4.45, 0]);
+    b.box(1.1, 4.4, 1.1, wall, [s * 5.3, 2.2, 0]); b.box(1.3, 0.35, 1.3, trim, [s * 5.3, 0.6, 0]); b.box(1.35, 0.3, 1.35, trim, [s * 5.3, 4.45, 0]);
     b.add(new THREE.ConeGeometry(0.95, 1.1, 4), '#b65a37', [s * 5.3, 5.15, 0], [0, PI / 4, 0]);
   }
-  b.box(10.4, 0.25, 0.4, '#c62828', [0, 4.1, 0]); b.box(6, 1.75, 0.2, '#ffffff', [0, 5.1, 0], [0, 0, 0], { cell: 'desa', shade: 0 });
+  b.box(10.4, 0.25, 0.4, trim, [0, 4.1, 0]); b.box(6, 1.75, 0.2, '#ffffff', [0, 5.1, 0], [0, 0, 0], { cell, shade: 0 });
 }
-function roadSign(b, cell, x, z) { b.rod([x, 0, z], [x, 2.5, z], 0.045, '#8d9296'); b.box(1.7, 0.62, 0.05, '#ffffff', [x, 2.45, z + 0.05], [0, 0, 0], { cell, shade: 0 }); }
+export function roadSign(b, cell, x, z) { b.rod([x, 0, z], [x, 2.5, z], 0.045, '#8d9296'); b.box(1.7, 0.62, 0.05, '#ffffff', [x, 2.45, z + 0.05], [0, 0, 0], { cell, shade: 0 }); }
 
-function base(b) {
+const long = (w, h) => new THREE.BoxGeometry(w, h, CHUNK, 1, 1, 14); // beruas supaya ikut lengkungan jalan
+export function base(b, { glow = 1, kerb = '#c9c4b8', lamp = '#fff2c0' } = {}) {
   for (const s of [-1, 1]) {
-    b.box(0.32, 0.2, CHUNK, '#c9c4b8', [s * 4.15, 0.06, 0]); // kanstin
-    b.box(0.55, 0.05, CHUNK, '#5d6f70', [s * 4.6, -0.0, 0]); b.box(0.2, 0.18, CHUNK, '#aaa598', [s * 4.95, 0.04, 0]); // selokan
+    b.add(long(0.32, 0.2), kerb, [s * 4.15, 0.06, 0]); // kanstin
+    b.add(long(0.55, 0.05), '#5d6f70', [s * 4.6, 0, 0]); b.add(long(0.2, 0.18), '#aaa598', [s * 4.95, 0.04, 0]); // selokan
     for (let i = 0; i < 4; i++) b.box(0.33, 0.21, 1.6, i % 2 ? '#f4f1ea' : '#2b2b2e', [s * 4.15, 0.062, -15 + i * 10]);
   }
   // tiang listrik; kabel tepat sepanjang satu ruas sehingga tersambung terus
@@ -165,7 +166,7 @@ function base(b) {
     b.cyl(0.05, 0.05, 0.16, '#e8f0ee', [x, 7.23, 0]);
     for (const k of [-1, 1]) b.tube([[x, 7.3, 0], [x, 6.75, k * 10], [x, 6.55, k * 20]], 0.018, '#26262a', { seg: 3, n: 5 });
   }
-  b.cyl(0.24, 0.24, 0.7, '#7d8588', [-5.3, 5.7, 0]); b.rod([-5.6, 6, 0], [-4.4, 6.3, 0], 0.035, '#7d8588'); b.ball(0.16, '#fff2c0', [-4.4, 6.25, 0], [1.4, 0.5, 1]);
+  b.cyl(0.24, 0.24, 0.7, '#7d8588', [-5.3, 5.7, 0]); b.rod([-5.6, 6, 0], [-4.4, 6.3, 0], 0.035, '#7d8588'); b.ball(0.16, lamp, [-4.4, 6.25, 0], [1.4, 0.5, 1], { glow });
 }
 
 const PLANS = [ // [kiri, kanan]

@@ -1,16 +1,38 @@
 import * as THREE from 'three';
 import { canvasTexture } from './atlas.js';
 import { buildChunks, CHUNK } from './village.js';
+import { buildHills } from './hills.js';
+import { buildHaunted, ghostParts } from './spooky.js';
+import { hill, hillY, HILL_K } from './bend.js';
+import { areaAt, AREA_LEN } from '../sim/config.js';
 import { villagerParts } from './props.js';
 import { mulberry32 } from '../sim/spawner.js';
 
 const PI = Math.PI;
-// Suasana berganti sepanjang perjalanan
-const MOODS = [
-  { top: '#3f9be0', low: '#cfeaf5', fog: '#c5e3ec', sun: '#fff1d2', si: 3.0, hemi: '#dff1ff', gnd: '#a59a6c', hi: 1.45, far: '#8fb9c4' },
-  { top: '#5a8fd0', low: '#ffe0ad', fog: '#f0d9b4', sun: '#ffd592', si: 3.0, hemi: '#ffe9c9', gnd: '#a88a5c', hi: 1.3, far: '#b9a88f' },
-  { top: '#4a4f9c', low: '#ff9d6b', fog: '#e8a98a', sun: '#ffab6b', si: 2.6, hemi: '#e6c6e0', gnd: '#93705f', hi: 1.25, far: '#8a6a86' },
-].map((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'string' ? new THREE.Color(v) : v])));
+// awal: ruas di sekitar garis mulai (terlihat di menu); gerbang: ruas pembuka area
+const LAND = {
+  desa: { build: buildChunks, awal: [3, 1, 0, 3], gerbang: 5 },
+  bukit: { build: buildHills, awal: [0, 1, 0, 3], gerbang: 5 },
+  horor: { build: buildHaunted, awal: [0, 2, 0, 1], gerbang: 5 },
+};
+// Suasana berganti di dalam tiap area, lalu melebur ke area berikutnya.
+// malam: bintang, bulan, dan makhluk halus; bukit/belok: bentuk jalan; dekat/jauh: kabut
+const mood = (m) => ({ grass: '#ffffff', road: '#ffffff', malam: 0, bukit: 0, belok: 0, dekat: 45, jauh: 185, kabut: 0, ...m });
+const MOODS = Object.fromEntries(Object.entries({
+  desa: [
+    { top: '#3f9be0', low: '#cfeaf5', fog: '#c5e3ec', sun: '#fff1d2', si: 3.0, hemi: '#dff1ff', gnd: '#a59a6c', hi: 1.45, far: '#8fb9c4' },
+    { top: '#5a8fd0', low: '#ffe0ad', fog: '#f0d9b4', sun: '#ffd592', si: 3.0, hemi: '#ffe9c9', gnd: '#a88a5c', hi: 1.3, far: '#b9a88f' },
+  ],
+  bukit: [
+    { top: '#4aa6dc', low: '#e4f4ee', fog: '#d3e9e4', sun: '#fff3d6', si: 2.9, hemi: '#e2f5ff', gnd: '#8fa56c', hi: 1.5, far: '#6fa695', grass: '#dcffc4', bukit: 1.8, belok: 7, dekat: 32, jauh: 175, kabut: 0.3 },
+    { top: '#4a4f9c', low: '#ff9d6b', fog: '#e8a98a', sun: '#ffab6b', si: 2.6, hemi: '#e6c6e0', gnd: '#93705f', hi: 1.25, far: '#8a6a86', grass: '#dcffc4', bukit: 1.8, belok: 7, dekat: 32, jauh: 175, kabut: 0.15 },
+  ],
+  horor: [
+    { top: '#080b22', low: '#3a4272', fog: '#2b3158', sun: '#aebcff', si: 2.3, hemi: '#a3aee6', gnd: '#3c3a52', hi: 1.9, far: '#151936', grass: '#8d9a86', road: '#d9dbf0', malam: 1, bukit: 0.7, belok: 3, dekat: 26, jauh: 140, kabut: 0.32 },
+    { top: '#0a0f1a', low: '#3f5f4a', fog: '#2c4438', sun: '#bfe8c4', si: 2.2, hemi: '#a2cbb0', gnd: '#3a4438', hi: 1.9, far: '#121f1a', grass: '#8d9a86', road: '#dbe8de', malam: 1, bukit: 0.7, belok: 3, dekat: 26, jauh: 140, kabut: 0.4 },
+  ],
+}).map(([id, list]) => [id, list.map((m) => Object.fromEntries(Object.entries(mood(m)).map(([k, v]) => [k, typeof v === 'string' ? new THREE.Color(v) : v])))]));
+const blend = (out, a, b, k) => { for (const n in a) { if (typeof a[n] === 'number') out[n] = a[n] + (b[n] - a[n]) * k; else (out[n] ??= new THREE.Color()).lerpColors(a[n], b[n], k); } return out; };
 
 export class World {
   constructor(scene, mat) {
@@ -26,21 +48,26 @@ export class World {
     };
     this.rng = mulberry32(Date.now() & 0xffff);
     this.sky(); this.ground(); this.people();
-    this.geos = buildChunks();
+    this.start = 'desa'; this.geos = {}; this.m = {}; this.n = {};
+    for (const id in LAND) if (id !== 'desa') setTimeout(() => this.land(id), 400); // disiapkan saat menu supaya lari tidak tersendat
     this.chunks = Array.from({ length: 8 }, () => {
-      const m = new THREE.Mesh(this.geos[0], mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+      const m = new THREE.Mesh(this.land('desa')[0], mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
     });
     this.reset();
   }
 
+  land(id) { return (this.geos[id] ??= LAND[id].build()); }
+
   sky() {
-    this.u = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, far: { value: new THREE.Color() }, fog: { value: new THREE.Color() } };
+    this.u = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, far: { value: new THREE.Color() }, fog: { value: new THREE.Color() } }; this.malam = { value: 0 };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, uniforms: this.u,
+      side: THREE.BackSide, depthWrite: false, uniforms: { ...this.u, malam: this.malam },
       vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,low,sun;
+      fragmentShader: `varying vec3 d; uniform vec3 top,low,sun; uniform float malam;
+        float acak(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); }
         void main(){ vec3 n=normalize(d); float h=smoothstep(-.08,.42,n.y); vec3 c=mix(low,top,h); float s=max(0.,dot(n,normalize(vec3(-.42,.34,-.85))));
-        c+=sun*(pow(s,700.)*1.6+pow(s,24.)*.22+pow(s,5.)*.1); gl_FragColor=vec4(c,1.);
+        c+=sun*(pow(s,700.)*1.6+pow(s,24.)*.22+pow(s,5.)*.1)*(1.-malam*.75);
+        c+=malam*(vec3(.95,.93,.8)*smoothstep(.9984,.9988,dot(n,normalize(vec3(-.3,.2,-.93))))*(.88+.12*sin(n.x*110.)*sin(n.y*90.))+step(.9985,acak(floor(n*330.)))*smoothstep(.05,.35,n.y)*.8); gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
         }`,
     }));
@@ -75,6 +102,15 @@ export class World {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
       s.scale.set(110 + (i % 3) * 40, 42 + (i % 3) * 12, 1); s.position.set(-320 + i * 80, 105 + (i % 4) * 26, -330); s.renderOrder = -5; this.scene.add(s); return s;
     });
+    // kabut rendah di pinggir jalan
+    this.mist = Array.from({ length: 12 }, (_, i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      s.scale.set(17, 4.2, 1); s.userData = { x: (i % 2 ? 1 : -1) * (9 + (i % 4) * 1.8), s: i * 6 }; this.scene.add(s); return s;
+    });
+    // kunang-kunang gaib di area horor
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(150), 3));
+    this.fly = new THREE.Points(fg, new THREE.PointsMaterial({ color: '#c6ff9a', size: 0.13, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+    this.fly.frustumCulled = false; this.scene.add(this.fly);
     // burung
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.25, 0, 0, 0.3, 1, 0.1, 0, 0, 0, 0.3, 0, 0, -0.25, -1, 0.1, 0], 3));
     this.birds = Array.from({ length: 7 }, (_, i) => { const m = new THREE.Mesh(bg.clone(), new THREE.MeshBasicMaterial({ color: '#33414c', side: THREE.DoubleSide })); m.userData.o = [Math.abs(i - 3) * 2.2, (i - 3) * 2.4]; this.scene.add(m); return m; });
@@ -111,39 +147,45 @@ export class World {
     this.roadLen = 16; this.grassLen = 11;
     const strip = (w, tex, len, y, rx) => {
       const L = 380; const g = new THREE.PlaneGeometry(w, L, 1, 120); g.rotateX(-PI / 2); g.translate(0, y, -L / 2 + 165);
-      tex.repeat.set(rx, L / len); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); return tex;
+      tex.repeat.set(rx, L / len); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); return m.material;
     };
-    this.roadTex = strip(8.4, road, this.roadLen, 0, 1);
-    this.grassTex = strip(150, grass, this.grassLen, -0.06, 150 / this.grassLen);
+    this.roadMat = strip(8.4, road, this.roadLen, 0, 1);
+    this.grassMat = strip(150, grass, this.grassLen, -0.06, 150 / this.grassLen);
     road.anisotropy = 8;
   }
 
   people() { // warga di pinggir jalan
-    const parts = villagerParts();
+    this.looks = { warga: villagerParts(), hantu: ghostParts() };
     this.folk = Array.from({ length: 9 }, (_, i) => {
-      const { body, arm } = parts[i % parts.length];
+      const { body, arm } = this.looks.warga[i % 5];
       const g = new THREE.Group(); const b = new THREE.Mesh(body, this.mat); b.castShadow = true;
       const arms = [1, -1].map((s) => { const m = new THREE.Mesh(arm, this.mat); m.position.set(s * 0.23, 1.25, 0); m.scale.x = s; m.castShadow = true; g.add(m); return m; });
       g.add(b); this.scene.add(g);
-      return { g, arms, s: 0, walk: 0 };
+      return { g, b, arms, i, s: 0, walk: 0 };
     });
   }
   placeFolk(f, s) {
     const side = this.rng() < 0.5 ? -1 : 1;
     f.s = s; f.walk = this.rng() < 0.45 ? (this.rng() < 0.5 ? 1 : -1) * 1.1 : 0; f.t = this.rng() * 9;
+    f.hantu = areaAt(this.start, s) === 'horor';
+    const list = f.hantu ? this.looks.hantu : this.looks.warga; const { body, arm } = list[f.i % list.length];
+    f.b.geometry = body; for (const a of f.arms) { a.visible = !!arm; if (arm) a.geometry = arm; }
     f.g.position.x = side * 5.25;
     f.g.rotation.y = f.walk ? (f.walk > 0 ? PI : 0) : -side * (0.75 + this.rng() * 0.4);
   }
 
   reset() {
-    this.chunks.forEach((m, i) => this.placeChunk(m, i - 3, [3, 1, 0, 3][i]));
+    this.chunks.forEach((m, i) => this.placeChunk(m, i - 3, LAND[this.start].awal[i]));
     this.folk.forEach((f, i) => this.placeFolk(f, i < 3 ? -9 - i * 9 : 12 + (i - 3) * 24));
   }
   placeChunk(m, index, kind) {
-    let k = kind ?? Math.floor(this.rng() * this.geos.length);
-    if (k === this.lastKind) k = (k + 1) % this.geos.length;
+    const area = areaAt(this.start, index * CHUNK); const geos = this.land(area);
+    let k = kind ?? Math.floor(this.rng() * geos.length);
+    if (kind === undefined && k === this.lastKind) k = (k + 1) % geos.length;
+    if (kind === undefined && area !== 'desa' && k === LAND[area].gerbang) k = 0;
+    if (index > 3 && index * CHUNK % AREA_LEN === 0) k = LAND[area].gerbang;
     this.lastKind = k;
-    m.geometry = this.geos[k]; m.userData.i = index;
+    m.geometry = geos[k]; m.userData.i = index;
   }
 
   update(dt, dist, recycle = true) {
@@ -153,14 +195,17 @@ export class World {
       m.position.z = -(m.userData.i * CHUNK - dist);
       m.castShadow = Math.abs(m.position.z + 10) < 45; // di luar ini bayangan tak terlihat
     }
-    this.roadTex.offset.y = (dist / this.roadLen) % 1;
-    this.grassTex.offset.y = (dist / this.grassLen) % 1;
+    this.roadMat.map.offset.y = (dist / this.roadLen) % 1;
+    this.grassMat.map.offset.y = (dist / this.grassLen) % 1;
     for (const f of this.folk) {
       f.s += f.walk * dt; f.t += dt;
       if (recycle && f.s < dist - 8) this.placeFolk(f, dist + 160 + this.rng() * 12);
       f.g.position.z = -(f.s - dist);
       const [a, b] = f.arms;
-      if (f.walk) { const w = Math.sin(f.t * 6); a.rotation.set(w * 0.6, 0, 0); b.rotation.set(-w * 0.6, 0, 0); f.g.position.y = Math.abs(w) * 0.035; f.g.rotation.z = w * 0.03; } else { a.rotation.set(0, 0, 2.5 + Math.sin(f.t * 8) * 0.3); b.rotation.set(0, 0, 0); f.g.position.y = 0; f.g.rotation.z = Math.sin(f.t * 2) * 0.02; }
+      if (f.hantu) { // melayang dan melompat pelan
+        a.rotation.set(-1.35 + Math.sin(f.t * 2) * 0.1, 0, 0); b.rotation.set(-1.35 + Math.cos(f.t * 2) * 0.1, 0, 0);
+        f.g.position.y = f.walk ? Math.abs(Math.sin(f.t * 5)) * 0.22 : 0.12 + Math.sin(f.t * 1.6) * 0.1; f.g.rotation.z = Math.sin(f.t * 1.6) * 0.06;
+      } else if (f.walk) { const w = Math.sin(f.t * 6); a.rotation.set(w * 0.6, 0, 0); b.rotation.set(-w * 0.6, 0, 0); f.g.position.y = Math.abs(w) * 0.035; f.g.rotation.z = w * 0.03; } else { a.rotation.set(0, 0, 2.5 + Math.sin(f.t * 8) * 0.3); b.rotation.set(0, 0, 0); f.g.position.y = 0; f.g.rotation.z = Math.sin(f.t * 2) * 0.02; }
     }
     this.clouds.forEach((c, i) => { c.position.x += dt * (1.2 + (i % 3) * 0.5); if (c.position.x > 380) c.position.x = -380; });
     const bx = ((t * 9) % 260) - 130;
@@ -168,12 +213,28 @@ export class World {
       const [ox, oz] = b.userData.o; b.position.set(bx - ox * 1.2, 34 + Math.sin(t + i) * 0.8, -95 + oz); b.rotation.y = -PI / 2 + PI;
       const f = Math.sin(t * 9 + i) * 0.55; const p = b.geometry.attributes.position; p.setY(2, f); p.setY(5, f); p.needsUpdate = true;
     });
-    // peralihan pagi -> siang keemasan -> senja -> kembali
-    const c = (dist / 900) % MOODS.length; const i = Math.floor(c); const k = THREE.MathUtils.smoothstep(c - i, 0.55, 1);
-    const a = MOODS[i]; const b = MOODS[(i + 1) % MOODS.length];
-    for (const n in this.u) this.u[n].value.lerpColors(a[n], b[n], k);
-    this.scene.fog.color.copy(this.u.fog.value);
-    this.sun.color.copy(this.u.sun.value); this.sun.intensity = a.si + (b.si - a.si) * k;
-    this.hemi.color.lerpColors(a.hemi, b.hemi, k); this.hemi.groundColor.lerpColors(a.gnd, b.gnd, k); this.hemi.intensity = a.hi + (b.hi - a.hi) * k;
+    // suasana: berubah di dalam area, lalu melebur ke area berikutnya di 100 m terakhir
+    const at = dist % AREA_LEN; const [a, b] = MOODS[areaAt(this.start, dist)];
+    const next = MOODS[areaAt(this.start, dist + AREA_LEN)][0]; const { smoothstep } = THREE.MathUtils;
+    const m = blend(this.n, blend(this.m, a, b, smoothstep(at, 450, 800)), next, smoothstep(at, 900, AREA_LEN));
+    for (const n in this.u) this.u[n].value.copy(m[n]);
+    this.malam.value = m.malam;
+    hill.x = m.bukit; hill.y = Math.sin(dist / 150) * m.belok; hill.z = (dist * HILL_K) % (PI * 2);
+    const { fog } = this.scene; fog.color.copy(m.fog); fog.near = m.dekat; fog.far = m.jauh;
+    this.roadMat.color.copy(m.road); this.grassMat.color.copy(m.grass);
+    this.sun.color.copy(m.sun); this.sun.intensity = m.si;
+    this.hemi.color.copy(m.hemi); this.hemi.groundColor.copy(m.gnd); this.hemi.intensity = m.hi;
+    for (const c of this.clouds) { c.material.color.set('#ffffff').lerp(m.fog, m.malam); c.material.opacity = 0.85 - 0.45 * m.malam; }
+    for (const s of this.mist) {
+      const { x, s: o } = s.userData; const z = 5 - ((((o - dist) % 72) + 72) % 72);
+      s.position.set(x + Math.sin(t * 0.2 + o) * 1.5, 1 + hillY(z), z); s.visible = m.kabut > 0.01;
+      s.material.color.copy(m.fog).lerp(m.sun, 0.25); s.material.opacity = m.kabut * smoothstep(5 - z, 0, 8) * (1 - smoothstep(5 - z, 55, 72));
+    }
+    this.fly.visible = m.malam > 0.05; this.fly.material.opacity = m.malam * (0.65 + 0.3 * Math.sin(t * 3));
+    if (this.fly.visible) {
+      const p = this.fly.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, (i % 2 ? 1 : -1) * (5 + (i * 7.3) % 9 + Math.sin(t * 0.7 + i) * 0.8), 0.7 + (i * 1.7) % 2.6 + Math.sin(t + i * 2) * 0.35, 3 - ((((i * 3.1 - dist) % 55) + 55) % 55));
+      p.needsUpdate = true;
+    }
   }
 }

@@ -1,6 +1,6 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
-  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE,
+  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt,
 } from './config.js';
 import { Spawner, mulberry32 } from './spawner.js';
 
@@ -9,7 +9,9 @@ export const VIEW_AHEAD = 175;
 
 /** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
 export class RunSim {
-  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0 } = {}) {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa' } = {}) {
+    this.startArea = area;
+    this.area = area;
     this.diff = DIFFICULTY[difficulty];
     this.power = power;
     this.bonus = bonus;
@@ -98,6 +100,9 @@ export class RunSim {
       this.nextMilestone += MILESTONE;
       this.emit('milestone', { dist: m, value });
     }
+
+    const area = areaAt(this.startArea, this.dist);
+    if (area !== this.area) { this.area = area; this.emit('area', { area }); }
 
     // gerak samping
     const prevX = p.x;
@@ -195,7 +200,7 @@ export class RunSim {
   }
 
   pay(base, multiplied = true) {
-    const v = Math.round((base * (multiplied ? this.mult : 1) * this.diff.reward * (1 + this.bonus)) / 5) * 5;
+    const v = Math.round((base * (multiplied ? this.mult : 1) * this.diff.reward * AREAS[this.area].reward * (1 + this.bonus)) / 5) * 5;
     this.money += v;
     return v;
   }

@@ -90,7 +90,7 @@ export function person(b, o = {}) {
   if (hat === 'caping') b.add(new THREE.ConeGeometry(0.36, 0.2, 20), '#d9b36a', [0, hy + 0.17, hz]);
   if (hat === 'peci') b.cyl(0.128, 0.135, 0.12, '#17171a', [0, hy + 0.13, hz - 0.01], [0, 0, 0], { seg: 16 });
 }
-function arm(b, shirt, skin, s, p, tilt) {
+export function arm(b, shirt, skin, s, p, tilt) {
   const [x, y, z] = p;
   b.rod([x, y, z], [x + Math.sin(tilt) * 0.26, y - 0.26, z], 0.055, shirt);
   b.rod([x + Math.sin(tilt) * 0.26, y - 0.26, z], [x + Math.sin(tilt) * 0.48, y - 0.5, z + 0.05], 0.04, skin);
@@ -123,7 +123,7 @@ export function chicken(b, x = 0, y = 0, z = 0, ry = 0, color = '#b5532a') {
 }
 
 // ---------- rintangan ----------
-const make = (fn) => { const b = new Builder(); fn(b); return b.build(); };
+export const make = (fn) => { const b = new Builder(); fn(b); return b.build(); };
 function crate(b, x, y, z, s, ry) {
   b.rbox(s, s, s, 0.02, '#a8713c', [x, y + s / 2, z], [0, ry, 0]);
   for (const k of [-1, 1]) { b.box(s + 0.03, 0.07, s + 0.03, '#c98f52', [x, y + s / 2 + k * (s / 2 - 0.045), z], [0, ry, 0]); }

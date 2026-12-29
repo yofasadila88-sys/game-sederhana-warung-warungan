@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { obstacleGeometries, itemGeometries } from './props.js';
+import { obstacleVariants } from './spooky.js';
 import { noteTexture } from './atlas.js';
+import { areaAt } from '../sim/config.js';
 
 const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const e = new THREE.Euler(); const v = new THREE.Vector3(); const s1 = new THREE.Vector3(1, 1, 1); const col = new THREE.Color();
 const CAP = 220;
@@ -9,7 +11,7 @@ const CAP = 220;
 export class RunView {
   constructor(scene, mat) {
     this.scene = scene; this.t = 0;
-    this.obs = obstacleGeometries();
+    this.obs = { desa: obstacleGeometries(), ...obstacleVariants() }; // wujud rintangan per area; ukuran tabrakannya sama
     // cat kendaraan mengilap; benda lain memakai material desa
     this.gloss = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.34, metalness: 0.15 });
     this.mat = mat;
@@ -40,8 +42,9 @@ export class RunView {
 
   clear() { for (const [, m] of this.live) this.free(m); this.live.clear(); for (const k in this.items) this.items[k].count = 0; }
   free(m) { m.visible = false; this.pool[m.userData.key].push(m); }
-  mesh(o) {
-    const list = this.obs[o.kind]; const i = o.id % list.length; const key = o.kind + i; this.pool[key] ??= [];
+  mesh(o, start) {
+    const at = areaAt(start, o.s0); const area = this.obs[at][o.kind] ? at : 'desa';
+    const list = this.obs[area][o.kind]; const i = o.id % list.length; const key = area + o.kind + i; this.pool[key] ??= [];
     let m = this.pool[key].pop();
     if (!m) { m = new THREE.Mesh(list[i], /^(motor|mobil)/.test(o.kind) ? this.gloss : this.mat); m.castShadow = m.receiveShadow = true; m.userData.key = key; this.scene.add(m); }
     m.visible = true; m.rotation.set(0, 0, 0); return m;
@@ -54,7 +57,7 @@ export class RunView {
       for (const o of sim.obstacles) {
         if (o.dead) continue;
         seen.add(o.id);
-        let m = this.live.get(o.id); if (!m) { m = this.mesh(o); this.live.set(o.id, m); }
+        let m = this.live.get(o.id); if (!m) { m = this.mesh(o, sim.startArea); this.live.set(o.id, m); }
         const moving = Math.abs(o.s0 - sim.dist) < 60 && !sim.over;
         m.position.set(o.x, 0, sim.dist - o.s);
         if (o.def.cross) { m.rotation.y = o.dir > 0 ? -Math.PI / 2 : Math.PI / 2; if (moving) { m.position.y = Math.abs(Math.sin(t * 9)) * 0.05; m.rotation.z = Math.sin(t * 9) * 0.05; } } else if (o.def.approach) { if (moving) m.position.y = Math.sin(t * 24) * 0.008; } else if (o.kind === 'npc') m.rotation.y = Math.sin(t + o.id) * 0.3; else if (o.kind === 'motor' || o.kind === 'mobil') m.rotation.y = Math.PI; // parkir searah jalan

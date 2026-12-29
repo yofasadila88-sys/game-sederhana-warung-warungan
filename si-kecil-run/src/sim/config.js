@@ -49,3 +49,14 @@ export const COMBO_STEP = 15;     // uang per kenaikan multiplier
 export const COMBO_MAX = 5;
 export const COMBO_HOLD = 6;      // detik tanpa uang sebelum multiplier turun
 export const MILESTONE = 250;     // meter
+
+// Area lari berurutan dan berputar; pemain memilih area awal di menu.
+export const AREAS = {
+  desa: { name: 'Desa', pop: 'Area Desa', reward: 1 },
+  bukit: { name: 'Bukit', pop: 'Area Perbukitan', reward: 1.15 },
+  horor: { name: 'Horor', pop: 'Area Horor... hiii!', reward: 1.3 },
+};
+export const AREA_IDS = Object.keys(AREAS);
+export const AREA_LEN = 1000; // meter per area
+/** Area pada jarak s bila lari dimulai dari area `start`. */
+export const areaAt = (start, s) => AREA_IDS[(AREA_IDS.indexOf(start) + Math.floor(Math.max(0, s) / AREA_LEN)) % AREA_IDS.length];

@@ -63,6 +63,12 @@ const CELLS = {
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) for (const r of [8, 18]) { c.beginPath(); c.arc(x * 60 + (y % 2) * 30, y * 60, r, 0, 7); c.stroke(); }
   }],
   sayur: [768, 448, 256, 128, board('#2e7d32', '#fff', [['SAYUR SEGAR', 40], ['Murah Meriah', 28, '#ffe14d']])],
+  bukit: [0, 768, 512, 160, board('#2f6b3a', '#fff', [['WISATA ALAM', 42, '#ffe14d'], ['BUKIT TEH ASRI', 62]], { border: '#ffe14d' })],
+  angker: [512, 768, 512, 160, board('#2b2622', '#d9d2c0', [['HATI-HATI', 42, '#ff5a3c'], ['KAMPUNG ANGKER', 58]], { border: '#6d5b48' })],
+  pandang: [0, 928, 256, 96, board('#7a4f2a', '#fff3cf', [['GARDU PANDANG', 34], ['200 m', 26, '#ffe14d']], { border: '#4d2f17' })],
+  teh: [256, 928, 256, 96, board('#2e7d32', '#fff', [['KEBUN TEH', 42]], { border: '#fff' })],
+  balik: [512, 928, 256, 96, board('#3a2f28', '#ff6a4a', [['PUTAR BALIK!', 40]], { border: '#ff6a4a' })],
+  makam: [768, 928, 256, 96, board('#3b4038', '#d9d2c0', [['MAKAM TUA', 42]], { border: '#d9d2c0' })],
   angkot: [768, 576, 256, 96, board('#ffe14d', '#1c1c1c', [['PASAR - DESA', 36]])],
 };
 

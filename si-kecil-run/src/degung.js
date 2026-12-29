@@ -26,7 +26,9 @@ const KENDANG_TENANG = 'D.....t.D...t...D.....t.D.t.p.D.';
 const KENDANG_LARI = ['D.pkt.pkD.pktkp.D.pkt.pkDDpkt.pk', 'D.pkt.pkD.pktkp.DkpkttpkD.DDptpD'];
 
 /** Memainkan satu langkah lagu pada waktu t. `lari` = versi ramai saat bermain. */
-export function mainkan(ctx, bus, noise, step, t, dur, lari) {
+export function mainkan(ctx, bus, noise, step, t, dur, lari, area = 'desa') {
+  if (area === 'bukit') return kacapiSuling(ctx, bus, noise, step, t, dur, lari);
+  if (area === 'horor') return mencekam(ctx, bus, noise, step, t, dur, lari);
   const g = Math.floor(step / GONGAN) % 4;
   const i = step % GONGAN;
   const pat = PATOKAN[g][i >> 3];
@@ -49,6 +51,34 @@ export function mainkan(ctx, bus, noise, step, t, dur, lari) {
 
   const k = (lari ? KENDANG_LARI[g % 2] : KENDANG_TENANG)[i];
   if (k !== '.') kendang(ctx, bus, noise, t, k, lari ? 1 : 0.6);
+}
+
+/** Perbukitan: petikan kacapi mengalir, suling di depan, kendang ringan. */
+function kacapiSuling(ctx, bus, noise, step, t, dur, lari) {
+  const g = Math.floor(step / GONGAN) % 4; const i = step % GONGAN; const pat = PATOKAN[g][i >> 3];
+  if (i === 0) goong(ctx, bus, t, nada(0, -2), 0.6, 5);
+  if (i % 8 === 0) petik(ctx, bus, t, nada(pat, -1), 0.42, 1.6);
+  if (lari || i % 2 === 0) petik(ctx, bus, t, nada(pat + [0, 2, 5, 3, 7, 5, 3, 2][(lari ? i : i / 2) % 8]), 0.24, 0.9);
+  if (i % 16 === 14) petik(ctx, bus, t + dur / 2, nada(pat + 8), 0.16, 0.7);
+  for (const [at, n, len] of SULING[g || 1]) if (at === i) suling(ctx, bus, noise, t, nada(n), len * dur, at > 0);
+  const k = KENDANG_TENANG[i];
+  if (lari && k !== '.') kendang(ctx, bus, noise, t, k, 0.65);
+}
+/** Horor: goong berat, dengung sumbang, bonang jarang yang fals, dan detak jantung. */
+function mencekam(ctx, bus, noise, step, t, dur, lari) {
+  const g = Math.floor(step / GONGAN) % 4; const i = step % GONGAN;
+  if (i === 0) { goong(ctx, bus, t, nada(0, -2) * 0.84, 0.8, 6); suara(ctx, bus, t, 233, 0.05, dur * 30, 'sine', dur * 12); suara(ctx, bus, t, 247.5, 0.05, dur * 30, 'sine', dur * 14); }
+  if (i === 16) goong(ctx, bus, t, nada(0, -2) * 1.19, 0.4, 3.5); // sumbang terhadap goong pertama
+  const n = [_, _, _, 9, _, _, 8, _, _, _, _, 6, _, _, _, _, _, _, 8, _, _, 6, _, _, 5, _, _, _, _, _, _, _][i];
+  if (n !== null) logam(ctx, bus, t, nada(n + (g % 2)) * (1 + 0.012 * Math.sin(step)), 0.17, 1.8, 0.5);
+  if (g % 2 && i === 8) suling(ctx, bus, noise, t, nada(6), dur * 7, true);
+  if (g % 2 && i === 20) suling(ctx, bus, noise, t, nada(5) * 0.985, dur * 8, true);
+  if (lari ? i % 4 < 2 : i % 8 < 2) { const o = suara(ctx, bus, t, 66, i % 2 ? 0.34 : 0.55, 0.2); o.frequency.exponentialRampToValueAtTime(44, t + 0.16); }
+}
+function petik(ctx, bus, t, f, vol, len) { // senar kacapi
+  suara(ctx, bus, t, f, vol, len, 'triangle', 0.003);
+  suara(ctx, bus, t, f * 2.003, vol * 0.45, len * 0.5, 'triangle', 0.003);
+  suara(ctx, bus, t, f * 3.01, vol * 0.2, len * 0.22, 'sine', 0.002);
 }
 
 function suara(ctx, bus, t, f, vol, len, type = 'sine', attack = 0.004) {

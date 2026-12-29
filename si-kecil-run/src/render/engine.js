@@ -5,6 +5,7 @@ import { World } from './world.js';
 import { RunView } from './runview.js';
 import { makeAtlas } from './atlas.js';
 import { RunSim, autopilot } from '../sim/sim.js';
+import { AREAS } from '../sim/config.js';
 
 const V = THREE.Vector3;
 const damp = THREE.MathUtils.damp;
@@ -113,18 +114,19 @@ export class Engine {
 
   start(setup) {
     this.sim = new RunSim({ seed: (Math.random() * 2 ** 31) | 0, ...setup });
-    this.view.clear(); this.world.reset();
+    this.view.clear(); this.world.start = this.audio.area = setup.area ?? 'desa'; this.world.reset();
     this.phase = 'run'; this.t = 0; this.celebrate = 0; this.shake = 0;
     this.ch.pose.y = 0; this.ch.play('run'); this.sendHud();
   }
   pause() { if (this.phase === 'run') { this.phase = 'paused'; return true; } return false; }
   resume() { if (this.phase === 'paused') this.phase = 'run'; }
-  menu() { this.sim = null; this.view.clear(); this.world.reset(); this.phase = 'menu'; this.ch.play('sapa'); this.t = 0; }
+  menu() { this.sim = null; this.view.clear(); this.world.reset(); this.audio.area = this.world.start; this.phase = 'menu'; this.ch.play('sapa'); this.t = 0; }
   input(a) {
     if (this.phase !== 'run') return;
     if (a === 'left') this.sim.move(-1); else if (a === 'right') this.sim.move(1); else if (a === 'up') this.sim.jump(); else this.sim.slide();
   }
   showcase(focus) { this.focus = focus; if (focus === 'toko') { this.ch.play('happy'); this.t = 0; } }
+  setArea(id) { if (this.phase !== 'menu') return; this.audio.area = id; this.world.start = id; this.world.reset(); }
   outcome(record) { this.record = record; }
 
   /** Kosongkan ruang antara kamera hasil dan karakter supaya tidak terhalang mobil atau koin. */
@@ -147,9 +149,9 @@ export class Engine {
         audio.play(ev.item === 'koin' ? 'coin' : ev.item === 'celengan' ? 'bonus' : 'note', sim.combo);
         view.burst(ev.x, ev.y, pz, ev.item === 'koin' ? ['#ffd23c', '#fff3b0'] : ['#b8ffb0', '#ffe07a', '#ffffff'], ev.item === 'koin' ? 5 : 14, 3);
         if (ev.item !== 'koin') { ch.collect(); this.on('pop', { text: `+Rp${ev.value.toLocaleString('id-ID')}`, big: ev.item === 'celengan' }); }
-      } else if (ev.type === 'power') { audio.play('power'); ch.collect(); view.burst(ev.x, ev.y, pz, ['#8fdcff', '#ffffff', '#ffd23c'], 20, 4, 1.2); this.on('pop', { text: { magnet: 'Magnet Uang!', dobel: 'Dobel Cuan!', perisai: 'Payung Pelindung!' }[ev.power], big: true }); } else if (ev.type === 'milestone') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `${ev.dist.toLocaleString('id-ID')} m! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'jump') { audio.play('jump'); view.burst(sim.p.x, 0.1, 0, ['#d8cbb0'], 5, 1.6, 1.2, 3); } else if (ev.type === 'slide') { audio.play('slide'); view.burst(sim.p.x, 0.1, -0.4, ['#d8cbb0', '#bfb297'], 10, 2, 1.3, 3); } else if (ev.type === 'land') view.burst(sim.p.x, sim.p.y + 0.08, 0, ['#d8cbb0'], 6, 1.6, 1.1, 3); else if (ev.type === 'lane') audio.play('lane'); else if (ev.type === 'stumble') { audio.play('bump'); this.shake = 0.35; this.on('pop', { text: 'Awas!', bad: true }); this.on('buzz', 60); } else if (ev.type === 'shield') { audio.play('shield'); this.shake = 0.3; view.burst(ev.x, 0.9, -0.6, ['#8fdcff', '#ffffff', '#2aa5e8'], 34, 6, 1.6); this.on('pop', { text: 'Payung menahan tabrakan!', big: true }); } else if (ev.type === 'over') {
+      } else if (ev.type === 'area') { audio.area = ev.area; audio.play('area'); this.on('pop', { text: `${AREAS[ev.area].pop} · uang ×${AREAS[ev.area].reward.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'power') { audio.play('power'); ch.collect(); view.burst(ev.x, ev.y, pz, ['#8fdcff', '#ffffff', '#ffd23c'], 20, 4, 1.2); this.on('pop', { text: { magnet: 'Magnet Uang!', dobel: 'Dobel Cuan!', perisai: 'Payung Pelindung!' }[ev.power], big: true }); } else if (ev.type === 'milestone') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `${ev.dist.toLocaleString('id-ID')} m! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'jump') { audio.play('jump'); view.burst(sim.p.x, 0.1, 0, ['#d8cbb0'], 5, 1.6, 1.2, 3); } else if (ev.type === 'slide') { audio.play('slide'); view.burst(sim.p.x, 0.1, -0.4, ['#d8cbb0', '#bfb297'], 10, 2, 1.3, 3); } else if (ev.type === 'land') view.burst(sim.p.x, sim.p.y + 0.08, 0, ['#d8cbb0'], 6, 1.6, 1.1, 3); else if (ev.type === 'lane') audio.play('lane'); else if (ev.type === 'stumble') { audio.play('bump'); this.shake = 0.35; this.on('pop', { text: 'Awas!', bad: true }); this.on('buzz', 60); } else if (ev.type === 'shield') { audio.play('shield'); this.shake = 0.3; view.burst(ev.x, 0.9, -0.6, ['#8fdcff', '#ffffff', '#2aa5e8'], 34, 6, 1.6); this.on('pop', { text: 'Payung menahan tabrakan!', big: true }); } else if (ev.type === 'over') {
         this.phase = 'ending'; this.t = 0; this.shake = ev.cause === 'fall' ? 0.15 : 0.6;
-        audio.play(ev.cause === 'fall' ? 'fall' : 'crash'); ch.play(ev.cause === 'fall' ? 'hole' : 'crash'); this.on('buzz', 180);
+        audio.play(ev.cause === 'fall' ? 'fall' : 'crash'); ch.play(ev.cause === 'fall' ? 'hole' : 'crash'); if (sim.area === 'horor' && /^npc/.test(ev.kind)) audio.play('hantu'); this.on('buzz', 180);
         if (ev.cause !== 'fall') view.burst(sim.p.x, 1, -0.3, ['#ffffff', '#ffd23c'], 22, 4.5, 1.3);
       }
     }

@@ -39,7 +39,8 @@ export class Builder {
     const cell = cellUV(opt.cell);
     for (let i = 0; i < n; i++) {
       const t = (g.attributes.position.getY(i) - min.y) / (max.y - min.y || 1);
-      const k = 1 - shade * (1 - t);
+      const k = (1 - shade * (1 - t)) * (opt.glow ?? 1); // glow > 1: tampak menyala di malam hari
+      if (opt.paint) col.set(opt.paint(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)));
       colors.set([col.r * k, col.g * k, col.b * k], i * 3);
       if (opt.sway) sway[i] = opt.sway;
       if (opt.cell) uv.setXY(i, cell.u0 + uv.getX(i) * (cell.u1 - cell.u0), cell.v0 + uv.getY(i) * (cell.v1 - cell.v0));

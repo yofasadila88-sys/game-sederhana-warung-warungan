@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
 import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily } from '../state/save.js';
-import { DIFFICULTY } from '../sim/config.js';
+import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { bindInput } from './input.js';
 import { Icon, rp, num } from './bits.jsx';
 import { Shop, Missions, Achievements, Settings } from './Panels.jsx';
@@ -87,6 +87,7 @@ export default function App() {
   }, [save.settings.sfx, save.settings.music]);
   useEffect(() => { eng.current?.setQuality(save.settings.quality); }, [save.settings.quality]);
   useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);
+  useEffect(() => { eng.current?.setArea(save.area); }, [save.area]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
 
   const start = useCallback(() => {
@@ -173,6 +174,11 @@ export default function App() {
               <div className="logo"><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
               <div className="dock">
                 <p className="best">Rekor uang <b>{rp(save.best.money)}</b> · Terjauh <b>{num(save.best.dist)} m</b></p>
+                <div className="seg area" role="radiogroup" aria-label="Area awal">
+                  {Object.entries(AREAS).map(([id, a]) => (
+                    <button key={id} role="radio" aria-checked={save.area === id} onClick={() => act({ ...save, area: id }, 'click')}>{a.name}<small>uang ×{a.reward.toLocaleString('id-ID')}</small></button>
+                  ))}
+                </div>
                 <div className="seg" role="radiogroup" aria-label="Tingkat kesulitan">
                   {Object.entries(DIFFICULTY).map(([id, d]) => (
                     <button key={id} role="radio" aria-checked={save.difficulty === id} onClick={() => act({ ...save, difficulty: id }, 'click')}>{d.name}<small>uang ×{d.reward.toLocaleString('id-ID')}</small></button>

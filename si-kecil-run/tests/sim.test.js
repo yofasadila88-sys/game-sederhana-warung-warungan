@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -86,4 +86,12 @@ test('setelah game over kontrol tidak berpengaruh', () => {
   const d = sim.dist;
   sim.jump(); sim.move(1); sim.step(0.1);
   assert.equal(sim.dist, d);
+});
+test('area berganti tiap 1.000 m, berputar, dan mengubah nilai uang', () => {
+  assert.deepEqual([0, 999, 1000, 2000, 3000].map((s) => areaAt('desa', s)), ['desa', 'desa', 'bukit', 'horor', 'desa']);
+  assert.equal(areaAt('horor', AREA_LEN), 'desa');
+  const sim = place(null);
+  run(sim, 2100);
+  assert.deepEqual(sim.events.filter((e) => e.type === 'area').map((e) => e.area), ['bukit', 'horor']);
+  assert.equal(sim.pay(1000), 1625); // 1000 x 1,25 (Normal) x 1,3 (Horor)
 });

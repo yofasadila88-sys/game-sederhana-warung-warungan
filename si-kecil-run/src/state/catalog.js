@@ -1,30 +1,30 @@
-// Data toko, upgrade, misi, dan prestasi. Menambah konten = menambah baris di sini.
+// Data toko, upgrade, misi, dan prestasi. Patokan harga: lari 600 m tingkat Normal menghasilkan sekitar Rp100.000-300.000. Menambah konten = menambah baris di sini.
 export const CHARACTERS = [
   { id: 'syereyansh', name: 'Syereyansh', price: 0, bonus: 0, text: 'Si kecil lincah', outfit: 'Kaos Hiu', shoe: 'Putih Klasik' },
   { id: 'manto', name: 'Mang Manto', price: 300000, bonus: 0.1, text: 'Jagoan kampung', outfit: 'Kaos Manto 23', shoe: 'Sandal Jepit' },
-  { id: 'mutia', name: 'Mutia', price: 400000, bonus: 0.15, text: 'Staf administrasi', outfit: 'Batik Ungu', shoe: 'Pantofel Hitam' },
-  { id: 'rara', name: 'Mba Rara', price: 500000, bonus: 0.2, text: 'Kepala keuangan', outfit: 'Kemeja Bunga Biru', shoe: 'Pantofel Hitam' },
-  { id: 'oki', name: 'Mas Oki', price: 600000, bonus: 0.25, text: 'Staf marketing', outfit: 'Kaos Hitam Oki', shoe: 'Putih Klasik' },
-  { id: 'sriyanto', name: 'Pak Sriyanto', price: 700000, bonus: 0.3, text: 'Komandan', outfit: 'Seragam Komandan', shoe: 'Sepatu Kulit' },
-  { id: 'muntolip', name: 'Muntolip', price: 800000, bonus: 0.35, text: 'Marketing lepas', outfit: 'Kaos Selempang', shoe: 'Kets Hitam' },
-  { id: 'alya', name: 'Alya Rona', price: 900000, bonus: 0.4, text: 'Psikolog', outfit: 'Blazer Ungu', shoe: 'Pantofel Krem' },
+  { id: 'mutia', name: 'Mutia', price: 500000, bonus: 0.15, text: 'Staf administrasi', outfit: 'Batik Ungu', shoe: 'Pantofel Hitam' },
+  { id: 'rara', name: 'Mba Rara', price: 800000, bonus: 0.2, text: 'Kepala keuangan', outfit: 'Kemeja Bunga Biru', shoe: 'Pantofel Hitam' },
+  { id: 'oki', name: 'Mas Oki', price: 1200000, bonus: 0.25, text: 'Staf marketing', outfit: 'Kaos Hitam Oki', shoe: 'Putih Klasik' },
+  { id: 'sriyanto', name: 'Pak Sriyanto', price: 1700000, bonus: 0.3, text: 'Komandan', outfit: 'Seragam Komandan', shoe: 'Sepatu Kulit' },
+  { id: 'muntolip', name: 'Muntolip', price: 2300000, bonus: 0.4, text: 'Marketing lepas', outfit: 'Kaos Selempang', shoe: 'Kets Hitam' },
+  { id: 'alya', name: 'Alya Rona', price: 3000000, bonus: 0.5, text: 'Psikolog', outfit: 'Blazer Ungu', shoe: 'Pantofel Krem' },
 ];
 // 'hiu' dan 'putih' adalah baju/alas kaki khas: tampilannya mengikuti karakter yang dipakai
 export const OUTFITS = [
   { id: 'hiu', name: 'Kaos Hiu', price: 0, bonus: 0 },
-  { id: 'mutia2', name: 'Kemeja Dasi Abu', price: 200000, bonus: 0.05, only: 'mutia', text: 'Skin khusus Mutia' }, // only: hanya untuk karakter ini
-  { id: 'merahputih', name: 'Merah Putih', price: 120000, bonus: 0.03 },
-  { id: 'batik', name: 'Batik Lebaran', price: 300000, bonus: 0.06 },
-  { id: 'juragan', name: 'Juragan Warung', price: 700000, bonus: 0.1 },
-  { id: 'kapten', name: 'Kapten Cuan', price: 1500000, bonus: 0.15 },
-  { id: 'sultan', name: 'Sultan Emas', price: 4000000, bonus: 0.25 },
+  { id: 'mutia2', name: 'Kemeja Dasi Abu', price: 250000, bonus: 0.05, only: 'mutia', text: 'Skin khusus Mutia' }, // only: hanya untuk karakter ini
+  { id: 'merahputih', name: 'Merah Putih', price: 150000, bonus: 0.04 },
+  { id: 'batik', name: 'Batik Lebaran', price: 350000, bonus: 0.08 },
+  { id: 'juragan', name: 'Juragan Warung', price: 800000, bonus: 0.12 },
+  { id: 'kapten', name: 'Kapten Cuan', price: 1800000, bonus: 0.18 },
+  { id: 'sultan', name: 'Sultan Emas', price: 5000000, bonus: 0.3 },
 ];
 export const SHOES = [
   { id: 'putih', name: 'Putih Klasik', price: 0, bonus: 0, color: '#f4f4f2', accent: '#23252e' },
-  { id: 'merah', name: 'Merah Kilat', price: 80000, bonus: 0.02, color: '#dd3636', accent: '#ffffff' },
-  { id: 'biru', name: 'Biru Laut', price: 200000, bonus: 0.04, color: '#2b7fd9', accent: '#ffd84a' },
-  { id: 'neon', name: 'Neon Malam', price: 600000, bonus: 0.08, color: '#23252e', accent: '#7dff5a', glow: true },
-  { id: 'emas', name: 'Emas Juragan', price: 2000000, bonus: 0.15, color: '#f0b429', accent: '#fff3c4', metal: true },
+  { id: 'merah', name: 'Merah Kilat', price: 100000, bonus: 0.03, color: '#dd3636', accent: '#ffffff' },
+  { id: 'biru', name: 'Biru Laut', price: 250000, bonus: 0.05, color: '#2b7fd9', accent: '#ffd84a' },
+  { id: 'neon', name: 'Neon Malam', price: 700000, bonus: 0.09, color: '#23252e', accent: '#7dff5a', glow: true },
+  { id: 'emas', name: 'Emas Juragan', price: 2500000, bonus: 0.18, color: '#f0b429', accent: '#fff3c4', metal: true },
 ];
 export const UPGRADES = [
   { id: 'magnet', name: 'Magnet Uang', unit: 'detik', values: [6, 8, 10, 12, 14, 17], costs: [40000, 90000, 200000, 450000, 900000] },
