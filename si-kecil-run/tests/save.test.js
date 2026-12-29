@@ -81,6 +81,13 @@ test('Mas Oki harus dibeli dulu', () => {
   assert.deepEqual([t.money, t.char], [0, 'oki']);
   assert.equal(sanitize({ ...s, char: 'oki' }).char, 'syereyansh');
 });
+test('Pak Sriyanto harus dibeli dulu', () => {
+  const s = { ...fresh(), money: 699999 };
+  assert.equal(buy(s, 'char', 'sriyanto'), s);
+  const t = buy({ ...s, money: 700000 }, 'char', 'sriyanto');
+  assert.deepEqual([t.money, t.char], [0, 'sriyanto']);
+  assert.equal(sanitize({ ...s, char: 'sriyanto' }).char, 'syereyansh');
+});
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;
   const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);

@@ -22,12 +22,18 @@ const BODIES = {
     torso: [[0.168, -0.1], [0.16, -0.04], [0.148, 0.04], [0.142, 0.12], [0.145, 0.2], [0.148, 0.28], [0.135, 0.355], [0.095, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
   },
   rara: {
-    outfit: 'rara', hair: 'panjang', long: true, native: 'pump', watch: true, glasses: true, badge: true, openCollar: true, cuffLen: 0.62, tall: 1.11, scale: 1.04, head: 0.87, headY: 0.19, legLen: 1.27, armY: 0.35, hairRough: 0.42, neck: 0.95, armX: 0.153, legX: 0.076, arm: 0.95, leg: 0.95, sleeve: [1.05, 1], pant: 1.1, foot: 1, armOut: 0.07, hip: 0.95, capeZ: -0.18,
+    outfit: 'rara', hair: 'panjang', long: true, native: 'pump', watch: true, glasses: true, badge: { name: 'RARA', head: '#22305f', skin: '#e0ab86', long: true, y: 0.142, z: 0.158, tilt: 0 }, openCollar: true, cuffLen: 0.62, tall: 1.11, scale: 1.04, head: 0.87, headY: 0.19, legLen: 1.27, armY: 0.35, hairRough: 0.42, neck: 0.95, armX: 0.153, legX: 0.076, arm: 0.95, leg: 0.95, sleeve: [1.05, 1], pant: 1.1, foot: 1, armOut: 0.07, hip: 0.95, capeZ: -0.18,
     torso: [[0.184, -0.08], [0.18, -0.02], [0.17, 0.05], [0.163, 0.12], [0.165, 0.2], [0.166, 0.28], [0.147, 0.355], [0.1, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
   },
   oki: {
-    outfit: 'oki', hair: 'topi', pants: true, rig: true, sportWatch: true, tall: 1.2, scale: 1.1, head: 0.83, headY: 0.185, legLen: 1.42, armY: 0.348, hairRough: 0.6, neck: 1.2, armX: 0.17, legX: 0.077, arm: 1.12, leg: 1.05, sleeve: [1.14, 1.08], pant: 1.04, foot: 1.2, armOut: 0.09, hip: 0.9, capeZ: -0.18,
+    outfit: 'oki', hair: 'topi', pants: true, cargo: true, rig: true, sportWatch: true, tall: 1.2, scale: 1.1, head: 0.83, headY: 0.185, legLen: 1.42, armY: 0.348, hairRough: 0.6, neck: 1.2, armX: 0.17, legX: 0.077, arm: 1.12, leg: 1.05, sleeve: [1.14, 1.08], pant: 1.04, foot: 1.2, armOut: 0.09, hip: 0.9, capeZ: -0.18,
     torso: [[0.172, -0.08], [0.17, 0.0], [0.172, 0.09], [0.179, 0.18], [0.184, 0.27], [0.17, 0.34], [0.135, 0.395], [0.09, 0.425], [0.066, 0.437]], depth: 0.84, belly: 0,
+  },
+  sriyanto: {
+    outfit: 'sriyanto', hair: 'rapi', native: 'kulit', pants: true, sportWatch: true, moustache: true, openCollar: true, collarColor: '#8f9bb0',
+    badge: { name: 'SRIYANTO', head: '#22305f', skin: '#b98258', y: 0.142, z: 0.253, tilt: -0.4 },
+    tall: 1.16, scale: 1.12, head: 0.87, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.5, neck: 1.5, armX: 0.196, legX: 0.1, arm: 1.32, leg: 1.2, sleeve: [1.38, 1.2], pant: 1.34, foot: 1.22, armOut: 0.19, hip: 1.3, capeZ: -0.21,
+    torso: [[0.224, -0.085], [0.236, -0.01], [0.242, 0.08], [0.236, 0.17], [0.22, 0.26], [0.2, 0.335], [0.162, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.07,
   },
   manto: {
     outfit: 'manto', hair: 'ikal', native: 'sandal', bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
@@ -47,6 +53,7 @@ function headPoint(d, out = V(), hair) {
   if (hair === 'cepol') return womanHead(d, out);
   if (hair === 'panjang') return womanHead(d, out, 0.08);
   if (hair === 'topi') return youngHead(d, out);
+  if (hair === 'rapi') return manHead(d, out, 0.05);
   let r = 1;
   r += 0.085 * (bump(d, 0.62, -0.42, 0.68, 0.42) + bump(d, -0.62, -0.42, 0.68, 0.42)); // pipi
   r += 0.045 * bump(d, 0, -0.86, 0.6, 0.3); // dagu
@@ -79,8 +86,8 @@ function youngHead(d, out) {
   return out.set(d.x * r * 0.206, d.y * r * 0.262, d.z * r * 0.212);
 }
 /** Kepala dewasa: wajah lebih panjang, rahang lebar, hidung besar, dagu berisi. */
-function manHead(d, out) {
-  let r = 1;
+function manHead(d, out, gemuk = 0) {
+  let r = 1 + gemuk * (bump(d, 0.7, -0.62, 0.35, 0.5) + bump(d, -0.7, -0.62, 0.35, 0.5) + bump(d, 0, -0.95, 0.3, 0.4)); // pipi dan dagu berlipat
   r += 0.075 * (bump(d, 0.66, -0.52, 0.5, 0.45) + bump(d, -0.66, -0.52, 0.5, 0.45)); // rahang dan pipi
   r += 0.06 * bump(d, 0, -0.85, 0.6, 0.35) + 0.03 * bump(d, 0, 0.3, 0.95, 0.3); // dagu, tulang alis
   r += 0.05 * bump(d, 0, 0.35, -1, 0.7);
@@ -96,6 +103,7 @@ const hairline = (d, hair) => {
   const s = THREE.MathUtils.smoothstep;
   if (hair === 'panjang') return 0.84 - 0.72 * s(a, 0.6, 1.35) - 0.5 * s(a, 1.6, 2.4);
   if (hair === 'topi') return 0.62 - 0.62 * s(a, 0.95, 1.25) - 0.05 * s(a, 1.5, 1.75) - 0.5 * s(a, 1.75, 2.3);
+  if (hair === 'rapi') return 0.58 + 0.1 * Math.exp(-(((a - 0.62) / 0.2) ** 2)) - 0.55 * s(a, 0.85, 1.2) - 0.08 * s(a, 1.5, 1.8) - 0.42 * s(a, 1.8, 2.4);
   if (hair === 'cepol') return 0.7 - 0.7 * s(a, 0.28, 1.2) - 0.08 * s(a, 1.4, 1.8) - 0.4 * s(a, 1.8, 2.5);
   if (hair === 'ikal') return 0.6 + 0.05 * Math.cos(a * 5) - 0.62 * s(a, 0.85, 1.2) - 0.1 * s(a, 1.5, 1.8) - 0.4 * s(a, 1.8, 2.4);
   return 0.6 - 0.5 * s(a, 0.75, 1.25) - 0.12 * s(a, 1.5, 1.9) - 0.42 * s(a, 1.9, 2.6);
@@ -352,6 +360,45 @@ function capParts() {
   return { cloth: mergeGeometries(cloth), hair: mergeGeometries(hair), buckle };
 }
 
+/** Rambut pendek rapi, disisir menyamping dari belahan. */
+function neatHair() {
+  const rng = mulberry32(59); const S = THREE.MathUtils.smoothstep; const d = V(); const o = V();
+  const lift = (v) => 0.97 + 0.085 * S(v.y - hairline(v, 'rapi'), 0, 0.35);
+  const cap = new THREE.SphereGeometry(1, 72, 48); const p = cap.attributes.position;
+  for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); headPoint(d, o, 'rapi').multiplyScalar(lift(d)); p.setXYZ(i, o.x, o.y, o.z); }
+  cap.computeVertexNormals();
+  const parts = [cap]; const N = 900; const flow = V(); const q = V();
+  for (let i = 0; i < N; i++) { // sebaran merata di kulit kepala
+    const y = 1 - (i / N) * 1.5; const a = i * 2.39996; const r = Math.sqrt(1 - y * y); d.set(Math.sin(a) * r, y, Math.cos(a) * r);
+    const over = d.y - hairline(d, 'rapi'); if (over < 0.0) continue;
+    const top = S(d.y, 0.35, 0.65);
+    flow.set((d.x > 0.32 ? 1 : -1) * 0.8 * top, -1 * (1 - top), -0.55).addScaledVector(d, -flow.dot(d)).normalize(); // atas menyamping, sisi ke bawah
+    const len = (0.12 + 0.2 * top) * (0.8 + rng() * 0.4); const h = 0.006 + rng() * 0.02;
+    const pts = Array.from({ length: 4 }, (_, k) => { q.copy(d).addScaledVector(flow, (len * k) / 3).normalize(); return headPoint(q, V(), 'rapi').multiplyScalar(Math.max(lift(q), 0.995) + h * Math.sin((k / 3) * PI * 0.8)); });
+    parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 5, 0.0048, 4));
+  }
+  return mergeGeometries(parts);
+}
+
+/** Kumis tebal: helai dari bawah hidung, menyapu ke samping dan turun di ujung. */
+function moustacheGeometry() {
+  const rng = mulberry32(71); const d = V(); const o = V();
+  const on = (x, y, up) => { // titik permukaan wajah pada koordinat x,y
+    d.set(x / 0.21, y / 0.27, 0.8);
+    for (let i = 0; i < 8; i++) { d.z = Math.sqrt(Math.max(0.05, 1 - d.x * d.x - d.y * d.y)); headPoint(d, o, 'rapi'); d.x += (x - o.x) / 0.22; d.y += (y - o.y) / 0.28; }
+    return V(x, y, o.z + up);
+  };
+  const parts = [];
+  for (let i = 0; i < 170; i++) {
+    const s = i % 2 ? 1 : -1; const t = rng(); const row = rng();
+    const x = 0.003 + t * 0.052; const y = -0.104 - row * 0.016 - t * t * 0.012;
+    const dx = 0.006 + t * 0.02; const dy = 0.017 + t * 0.012;
+    const pts = [on(s * x, y, 0.001), on(s * (x + dx * 0.5), y - dy * 0.45, 0.01), on(s * (x + dx), y - dy, 0.005)];
+    parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 5, 0.0034, 4));
+  }
+  return mergeGeometries(parts);
+}
+
 /** Kacamata cat-eye tipis: bingkai dan lensa terpisah. */
 function glassesParts() {
   const z = (x) => 0.232 - x * x * 1.9;
@@ -373,11 +420,11 @@ function glassesParts() {
 }
 
 /** Kartu nama yang tergantung di tali leher. */
-const badgeTexture = () => canvasTexture(128, 180, (c, w, h) => {
-  c.fillStyle = '#eef1f7'; c.fillRect(0, 0, w, h); c.fillStyle = '#22305f'; c.fillRect(0, 0, w, 48);
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = '34px "Lilita One", sans-serif'; c.fillText('RARA', w / 2, 26);
-  c.fillStyle = '#c3cce0'; c.fillRect(36, 60, 56, 66); c.fillStyle = '#1c1715'; c.beginPath(); c.arc(64, 88, 20, 0, 7); c.fill(); c.fillRect(44, 88, 40, 30);
-  c.fillStyle = '#e0ab86'; c.beginPath(); c.ellipse(64, 92, 12, 15, 0, 0, 7); c.fill();
+const badgeTexture = (B) => canvasTexture(128, 180, (c, w, h) => {
+  c.fillStyle = '#eef1f7'; c.fillRect(0, 0, w, h); c.fillStyle = B.head; c.fillRect(0, 0, w, 48);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `${B.name.length > 5 ? 24 : 34}px "Lilita One", sans-serif`; c.fillText(B.name, w / 2, 26);
+  c.fillStyle = '#c3cce0'; c.fillRect(36, 60, 56, 66); c.fillStyle = '#1c1715'; c.beginPath(); c.arc(64, 88, 20, 0, 7); c.fill(); if (B.long) c.fillRect(44, 88, 40, 30);
+  c.fillStyle = B.skin; c.beginPath(); c.ellipse(64, 92, 12, 15, 0, 0, 7); c.fill();
   c.fillStyle = '#22305f'; c.fillRect(26, 138, 76, 8); c.fillRect(38, 154, 52, 6);
 });
 
@@ -547,14 +594,15 @@ export class Character {
       skin: M({ color: SKIN, roughness: 0.55 }),
       hair: M({ color: HAIR, roughness: B.hairRough, side: B.hair === 'panjang' ? THREE.DoubleSide : THREE.FrontSide }),
       shirt: M({ roughness: 0.85, side: THREE.DoubleSide }),
+      ...(B.collarColor && { collar: M({ color: B.collarColor, roughness: 0.85, side: THREE.DoubleSide }) }),
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
-      sandal: M({ color: '#26272b', roughness: B.native === 'pump' ? 0.3 : 0.8 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
+      sandal: M({ color: '#26272b', roughness: B.native === 'sandal' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
       ...(B.glasses && { frame: M({ color: '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
-      ...(B.badge && { badge: M({ map: badgeTexture(), roughness: 0.4 }) }),
+      ...(B.badge && { badge: M({ map: badgeTexture(B.badge), roughness: 0.4 }) }),
       ...(B.hair === 'topi' && { cap: M({ color: '#1b1c20', roughness: 0.92, side: THREE.DoubleSide }), buckle: M({ color: '#d8cdb8', roughness: 0.4, metalness: 0.2 }) }),
-      ...(B.rig && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
+      ...((B.rig || B.sportWatch) && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
       cape: M({ side: THREE.DoubleSide, roughness: 0.8 }),
     };
     const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, this.mat[mat]); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -577,16 +625,18 @@ export class Character {
     mesh(new THREE.CylinderGeometry(0.052 * B.neck, 0.06 * B.neck * 0.92, 0.1, 18).translate(0, 0.45, 0), 'skin', j.spine);
 
     if (B.openCollar) { // kerah kemeja terbuka
-      mesh(new THREE.CylinderGeometry(0.058, 0.074, 0.05, 28, 1, true, 0.62, PI * 2 - 1.24).translate(0, 0.446, 0), 'sleeve', j.spine);
+      const k = B.neck > 1.2 ? 1.36 : 1;
+      this.neckband = mesh(new THREE.CylinderGeometry(0.058 * k, 0.074 * k, 0.05, 28, 1, true, 0.62, PI * 2 - 1.24).translate(0, 0.446, 0), 'sleeve', j.spine);
     } else if (B.long) mesh(new THREE.CylinderGeometry(0.056, 0.064, 0.045, 28, 1, true, 0.4, PI * 2 - 0.8).translate(0, 0.452, 0), 'sleeve', j.spine); // kerah tegak
 
     j.head = joint(j.spine, 0, 0.475, 0.008);
     const head = joint(j.head, 0, B.headY, 0.012);
     head.scale.setScalar(B.head);
     mesh(headGeometry(B.hair, SKIN), 'face', head);
+    if (B.moustache) mesh(moustacheGeometry(), 'hair', head);
     const cap = B.hair === 'topi' && capParts();
     if (cap) { mesh(cap.cloth, 'cap', head); mesh(cap.buckle, 'buckle', head); }
-    mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : hairGeometry(), 'hair', head).receiveShadow = false;
+    mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' ? neatHair() : hairGeometry(), 'hair', head).receiveShadow = false;
     if (B.hair !== 'panjang') { mesh(earGeometry(1), 'skin', head); mesh(earGeometry(-1), 'skin', head); } // telinga tertutup rambut panjang
     if (B.glasses) { const g = glassesParts(); mesh(g.rim, 'frame', head); mesh(g.lens, 'lens', head).castShadow = false; }
     if (B.rig) { // dudukan ponsel di dada
@@ -598,7 +648,7 @@ export class Character {
       box(0.012, 0.05, 0.02, -0.052, 0.01, 0.025, 'silver'); box(0.012, 0.05, 0.02, 0.052, 0.01, 0.025, 'silver');
     }
     if (B.badge) {
-      this.badge = joint(j.spine, 0, 0.142, B.torso[3][0] * B.depth + 0.008);
+      this.badge = joint(j.spine, 0, B.badge.y, B.badge.z); this.badge.rotation.x = B.badge.tilt;
       mesh(new RoundedBoxGeometry(0.066, 0.094, 0.006, 2, 0.003), 'sole', this.badge);
       mesh(new THREE.PlaneGeometry(0.06, 0.086).translate(0, 0, 0.0036), 'badge', this.badge);
       mesh(new RoundedBoxGeometry(0.014, 0.02, 0.008, 1, 0.002).translate(0, 0.054, 0), 'silver', this.badge);
@@ -617,9 +667,9 @@ export class Character {
       const span = (g, lo, hi) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, lo + u.getY(i) * (hi - lo)); };
       span(sleeve, 0.42, 1); span(cuff, 0, 0.42);
     }
-    const trouser = B.pants ? lathe([[0.046, -0.186], [0.05, -0.176], [0.06, -0.165], [0.063, -0.09], [0.063, 0], [0.045, 0.042], [0.0, 0.06]], 20) : B.long && lathe([[0.056, -0.185], [0.055, -0.1], [0.062, 0], [0.045, 0.042], [0.0, 0.06]], 20);
+    const trouser = B.cargo ? lathe([[0.046, -0.186], [0.05, -0.176], [0.06, -0.165], [0.063, -0.09], [0.063, 0], [0.045, 0.042], [0.0, 0.06]], 20) : (B.long || B.pants) && lathe([[0.056, -0.185], [0.055, -0.1], [0.062, 0], [0.045, 0.042], [0.0, 0.06]], 20);
     const pant = lathe(B.long || B.pants ? [[0.06, -0.23], [0.07, -0.12], [0.08, 0], [0.058, 0.06], [0.01, 0.08]] : [[0.094, -0.195], [0.092, -0.1], [0.086, 0], [0.06, 0.06], [0.01, 0.08]], 22);
-    const shoe = shoeParts(); const sandal = B.native === 'sandal' ? sandalParts() : B.native === 'pump' ? pumpParts() : null;
+    const shoe = shoeParts(); const sandal = B.native === 'sandal' ? sandalParts() : B.native === 'pump' ? pumpParts() : B.native === 'kulit' ? { sole: shoe.sole, strap: shoe.upper } : null;
     this.shoeG = []; this.sandalG = [];
     for (const [k, s] of [['L', 1], ['R', -1]]) {
       const arm = (j['a' + k] = joint(j.spine, s * B.armX, B.armY, 0));
@@ -642,7 +692,7 @@ export class Character {
       const leg = (j['l' + k] = joint(j.hips, s * B.legX, -0.01, 0));
       mesh(thick(pant, B.pant, B.legLen), 'shorts', leg);
       mesh(thick(thigh, B.leg, B.legLen), 'skin', leg);
-      if (B.pants) { // saku kargo
+      if (B.cargo) { // saku kargo
         mesh(new RoundedBoxGeometry(0.022, 0.1, 0.085, 2, 0.007).translate(s * 0.075, -0.165 * B.legLen, 0), 'shorts', leg);
         mesh(new RoundedBoxGeometry(0.028, 0.026, 0.092, 2, 0.006).translate(s * 0.076, -0.165 * B.legLen + 0.045, 0), 'shorts', leg);
       }
@@ -655,7 +705,7 @@ export class Character {
       this.shoeG.push(sh);
       if (sandal) {
         const sg = joint(ft, 0, -0.078, 0); sg.scale.set(s * B.foot * 1.1, B.foot, B.foot * 1.05); this.sandalG.push(sg);
-        for (const [k2, m2] of [['foot', 'skin'], ['sole', 'sandal'], ['strap', 'sandal']]) mesh(sandal[k2], m2, sg);
+        for (const [k2, m2] of [['foot', 'skin'], ['sole', 'sandal'], ['strap', 'sandal']]) if (sandal[k2]) mesh(sandal[k2], m2, sg);
       }
       mesh(shoe.upper, 'shoe', sh); mesh(shoe.sole, 'sole', sh); mesh(shoe.accent, 'accent', sh); mesh(shoe.strap, 'shoe', sh);
     }
@@ -665,6 +715,7 @@ export class Character {
   }
 
   setOutfit(id) {
+    if (this.mat.collar) this.neckband.material = id === 'hiu' ? this.mat.collar : this.mat.sleeve;
     if (this.badge) this.badge.visible = id === 'hiu'; // tanda pengenal hanya untuk baju kantornya
     const c = costume(id === 'hiu' ? this.b.outfit : id); // 'hiu' = baju khas karakter
     this.mat.shirt.map = c.shirt; this.mat.sleeve.map = c.sleeve;

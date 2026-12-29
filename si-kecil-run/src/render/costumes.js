@@ -71,6 +71,22 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  sriyanto: {
+    shorts: '#cfc0a5', shirt: (c, w, h) => {
+      const m = w / 2; const NAVY = '#1f2b55'; const ABU = '#8f9bb0';
+      c.fillStyle = NAVY; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#17213f'; c.fillRect(m + 10, 0, 3, h); c.fillStyle = ABU; c.fillRect(m + 13, h * 0.2, 5, h);
+      c.fillStyle = '#c9ccd3'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(m, h * (0.36 + i * 0.16), 5, 0, 7); c.fill(); }
+      c.strokeStyle = '#f2f2f0'; c.lineWidth = 14; c.beginPath(); c.moveTo(m - 100, 0); c.lineTo(m, h * 0.56); c.lineTo(m + 100, 0); c.stroke(); // tali tanda pengenal
+      c.fillStyle = '#bb845a'; c.beginPath(); c.moveTo(m - 72, 0); c.lineTo(m + 72, 0); c.lineTo(m, h * 0.19); c.fill();
+      for (const s of [-1, 1]) { c.fillStyle = ABU; c.strokeStyle = '#6f7b91'; c.lineWidth = 3; c.beginPath(); c.moveTo(m + s * 70, 0); c.lineTo(m + s * 10, h * 0.17); c.lineTo(m + s * 95, h * 0.21); c.lineTo(m + s * 165, 0); c.fill(); c.stroke(); }
+      c.fillStyle = '#f4f4f2'; c.font = '22px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SRIYANTO', m - 92, h * 0.41);
+      c.save(); c.translate(m + 100, h * 0.4); c.fillStyle = '#17213f'; c.strokeStyle = '#c9ccd3'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.fill(); c.stroke(); // lencana bintang komandan
+      c.fillStyle = '#f6c945'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 8 : 19; const a = (i * Math.PI) / 5; c.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } c.fill(); c.restore();
+      c.strokeStyle = '#17213f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * 0.3); c.lineTo(m - 270, h * 0.3); c.moveTo(m + 270, h * 0.3); c.lineTo(w, h * 0.3); c.stroke();
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#1f2b55'; c.fillRect(0, 0, w, h); c.fillStyle = '#8f9bb0'; c.fillRect(0, h * 0.78, w, h); },
+  },
   oki: {
     shorts: '#3b3c42', shirt: (c, w, h) => {
       c.fillStyle = '#1d1e24'; c.fillRect(0, 0, w, h); collar(c, w, '#15161a');
