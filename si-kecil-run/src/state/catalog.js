@@ -20,6 +20,7 @@ export const OUTFITS = [
   { id: 'koko', name: 'Koko Lentera', price: 0, bonus: 0.15, gift: true, event: 'ramadan', text: 'Event Ramadan' }, // event: hadiah menuntaskan misi event
   { id: 'raya', name: 'Baju Raya', price: 0, bonus: 0.17, gift: true, event: 'lebaran', text: 'Event Lebaran' },
   { id: 'pejuang', name: 'Pejuang Cilik', price: 0, bonus: 0.17, gift: true, event: 'agustus', text: 'Event 17 Agustus' },
+  { id: 'kolektor', name: 'Jaket Kolektor', price: 0, bonus: 0.28, gift: true, album: true, text: 'Album penuh' }, // album: hadiah melengkapi semua stiker
   { id: 'merahputih', name: 'Merah Putih', price: 150000, bonus: 0.04 },
   { id: 'batik', name: 'Batik Lebaran', price: 350000, bonus: 0.08 },
   { id: 'juragan', name: 'Juragan Warung', price: 800000, bonus: 0.12 },
@@ -36,6 +37,8 @@ export const PETS = [
   { id: 'monyet', name: 'Kiki', kind: 'Monyet', price: 1100000 },
   { id: 'tuyul', name: 'Ucil', kind: 'Tuyul jinak', price: 2000000 },
 ];
+// Harga makan untuk naik ke level 2, 3, 4, 5
+export const petFood = (id, level) => { const k = [0.25, 0.4, 0.6, 0.9][level - 1]; return k && Math.round((PETS.find((p) => p.id === id).price * k) / 5000) * 5000; };
 // Peti kejutan: dibeli dengan uang game saja. Peluang (persen) ditampilkan apa adanya di toko.
 // Rata-rata isi uangnya sengaja di bawah harga, supaya peti tidak menjadi mesin uang; ada tes yang menjaganya.
 export const CHEST = {

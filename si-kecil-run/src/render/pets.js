@@ -39,6 +39,8 @@ const LOOK = {
   }, kaki: [] },
 };
 
+const TOP = { kucing: [0, 0.705, 0.22], ayam: [0, 0.7, 0.12], monyet: [0, 0.94, 0.02], tuyul: [0, 1.17, 0] };
+
 export class PetView {
   constructor(scene, mat) { this.scene = scene; this.mat = mat; this.sets = {}; this.t = 0; this.x = 0.8; this.y = 0; this.z = 0; this.lari = 0; this.side = 1; this.log = []; }
   model(id) {
@@ -47,6 +49,12 @@ export class PetView {
     m(L.badan); const legs = []; if (L.kaki.length) { const geo = make(L.kakiB); for (const [x, z] of L.kaki) { const k = m(geo); k.position.set(x, L.pangkal, z); legs.push(k); } }
     let tail; if (L.ekor) { tail = m(L.ekor); tail.position.set(...L.pEkor); }
     g.scale.setScalar(L.k); g.userData = { legs, tail }; g.visible = false; this.scene.add(g); return (this.sets[id] = g);
+  }
+  /** Hewan level tertinggi memakai mahkota. */
+  crown(id, on) {
+    const g = this.model(id); let c = g.userData.crown; if (!c && !on) return;
+    if (!c) { c = g.userData.crown = new THREE.Mesh(make((b) => { b.cyl(0.075, 0.068, 0.05, '#ffc21f', [0, 0.025, 0], [0, 0, 0], { seg: 12, glow: 1.3 }); for (let i = 0; i < 5; i++) { const a = i * PI * 0.4; b.add(new THREE.ConeGeometry(0.026, 0.07, 5), '#ffd23c', [Math.sin(a) * 0.06, 0.08, Math.cos(a) * 0.06], [0, 0, 0], { glow: 1.3 }); b.ball(0.012, '#e0202a', [Math.sin(a + 0.6) * 0.075, 0.028, Math.cos(a + 0.6) * 0.075], [1, 1, 1], { seg: 6, seg2: 4 }); } }), this.mat); c.position.set(...TOP[id]); g.add(c); }
+    c.visible = on;
   }
   set(id) { if (this.id === id) return; if (this.g) this.g.visible = false; this.id = id; this.g = id ? this.model(id) : null; }
   /** Berlari menyambar uang di (x, ahead). */

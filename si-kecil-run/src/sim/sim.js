@@ -1,22 +1,24 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
   COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE, DROP,
-  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES, PET_SKILLS, RULES, TOKEN, REVIVE,
+  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES, petSkill, STICKER_DUPE, RULES, TOKEN, REVIVE,
 } from './config.js';
 import { Spawner } from './spawner.js';
 import { mulberry32 } from './rng.js';
 import { Plan } from './plan.js';
+import { drawSticker } from '../state/stiker.js';
 
 const SUB = 1 / 120;
 export const VIEW_AHEAD = 175;
 
 /** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
 export class RunSim {
-  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null, pet = null, rule = null, acara = null } = {}) {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null, pet = null, petLevel = 1, stickers = [], rule = null, acara = null } = {}) {
     this.rule = RULES[rule] ?? {}; // aturan tantangan mingguan
     this.revivedAt = null; // jarak saat bangkit
-    this.pet = PET_SKILLS[pet] ?? {}; // hanya memengaruhi uang
+    this.pet = petSkill(pet, petLevel); // hanya memengaruhi uang
     this.petT = 0;
+    this.owned = new Set(stickers); this.found = []; // stiker baru di lari ini
     this.nextEgg = this.pet.egg ?? Infinity;
     this.hold = COMBO_HOLD * (this.pet.hold ?? 1);
     this.can = ABILITIES[ability] ?? {}; // kemampuan karakter; tidak pernah mengubah lintasan
@@ -314,7 +316,8 @@ export class RunSim {
   }
 
   pay(base, multiplied = true) {
-    const v = Math.round((base * (multiplied ? this.mult : 1) * this.diff.reward * AREAS[this.area].reward * (1 + this.bonus)) / 5) * 5;
+    const pet = multiplied && this.comboMult >= 3 ? 1 + (this.pet.boost ?? 0) : 1;
+    const v = Math.round((base * pet * (multiplied ? this.mult : 1) * this.diff.reward * AREAS[this.area].reward * (1 + this.bonus)) / 5) * 5;
     this.money += v;
     return v;
   }
@@ -355,12 +358,17 @@ export class RunSim {
         this.comboT = this.hold;
         this.count.maxMult = Math.max(this.count.maxMult, this.mult);
         if (it.type === 'koin') this.count.koin++; else this.count.notes++;
-        const value = this.pay(MONEY[it.type].value * (it.type === 'koin' ? 1 : this.can.notes ?? 1));
+        const value = this.pay(MONEY[it.type].value * (it.pull ? 1 + (this.pet.extra ?? 0) : 1) * (it.type === 'koin' ? 1 : this.can.notes ?? 1));
         this.score += 10 * this.mult;
         this.emit('money', { item: it.type, value, x: it.x, y: it.y });
       } else if (it.type === 'acara') { // hanya uang dan misi, tidak menyentuh multiplier atau pengejar
         this.count.acara++;
         this.emit('token', { value: this.pay(TOKEN.value), x: it.x, y: it.y });
+      } else if (it.type === 'stiker') {
+        const { a, b, area } = this.plan.stiker(it.s);
+        const st = drawSticker(area, this.owned, a, b); const fresh = !this.owned.has(st.id);
+        if (fresh) { this.owned.add(st.id); this.found.push(st.id); }
+        this.emit('sticker', { name: st.name, rare: st.rare, fresh, value: fresh ? 0 : this.pay(STICKER_DUPE, false), x: it.x, y: it.y });
       } else if (it.type in RIDES) {
         const max = RIDE.time * (this.can.ride ?? 1);
         this.ride = { type: it.type, t: max, max };
@@ -387,7 +395,7 @@ export class RunSim {
   result() {
     return {
       money: this.money, dist: Math.floor(this.dist), score: Math.floor(this.score),
-      ...this.count, cause: this.cause, bangkit: this.revivedAt,
+      ...this.count, cause: this.cause, bangkit: this.revivedAt, stiker: this.found,
     };
   }
 }

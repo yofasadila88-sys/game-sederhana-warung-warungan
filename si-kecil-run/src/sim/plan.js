@@ -18,11 +18,13 @@ export class Plan {
       zones: [zone(base + 130 + r() * 60), zone(base + 450 + r() * 80), { type: 'bos', area: id, s0: base + AREA_LEN - 300, s1: base + AREA_LEN - 30 }],
       ride: { type: r() < 0.5 ? 'odong' : 'bebek', s: base + 330 + r() * 50 },
     };
+    p.stiker = { s: base + 240 + r() * 430, a: r(), b: r(), area: id }; // satu stiker tiap area; ditarik terakhir supaya jadwal lain tidak bergeser
     this.areas.set(n, p);
     return p;
   }
 
   /** Zona istimewa pada jarak s, atau null. */
   at(s) { return s < 0 ? null : this.area(Math.floor(s / AREA_LEN)).zones.find((z) => s >= z.s0 && s < z.s1) ?? null; }
+  stiker(s) { return this.area(Math.floor(Math.max(0, s) / AREA_LEN)).stiker; }
   ride(s) { return this.area(Math.floor(Math.max(0, s) / AREA_LEN)).ride; }
 }

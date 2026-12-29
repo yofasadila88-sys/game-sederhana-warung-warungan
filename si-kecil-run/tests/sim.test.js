@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { STICKERS } from '../src/state/stiker.js';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE, PET_SKILLS, RULES, AREA_IDS } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE, PET_SKILLS, PET_LEVELS, petSkill, RULES, AREA_IDS } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -243,5 +244,24 @@ test('bangkit sekali: lanjut dari jarak yang sama, tidak bisa dua kali', () => {
     run(sim, at + 500, autopilot);
     assert.ok(!sim.over, `seed ${seed} ${sim.dist - at}`);
     sim.lose('crash', 'mobil'); assert.ok(!sim.revive()); assert.equal(sim.result().bangkit, Math.floor(at));
+  }
+});
+test('hewan: tiap level lebih menguntungkan, tidak pernah mengubah lintasan atau jarak', () => {
+  for (const pet of Object.keys(PET_SKILLS)) {
+    const total = (petLevel) => { let sum = 0; for (let seed = 1; seed <= 6; seed++) { const s = new RunSim({ seed, pet, petLevel }); run(s, 2500, (x) => { autopilot(x); if (pet === 'monyet' && Math.floor(x.dist / 90) % 2) for (const i of x.items) if (i.s - x.dist < 12 && i.s > x.dist) i.taken = true; }); assert.ok(!s.over); sum += s.money; } return sum; };
+    const v = [1, 3, 5].map(total);
+    assert.ok(v[0] < v[1] && v[1] < v[2], `${pet} ${v}`);
+    assert.ok(v[2] < v[0] * 1.6, `${pet} terlalu kuat ${v}`);
+    for (let l = 1; l <= PET_LEVELS; l++) assert.ok(!/undefined|NaN|\[/.test(petSkill(pet, l).text(petSkill(pet, l))));
+  }
+});
+test('stiker: satu tiap area, dobel diganti uang, lintasan tetap sama', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const s = run(new RunSim({ seed }), 6000, autopilot);
+    assert.ok(s.found.length >= 5, `seed ${seed}: ${s.found}`);
+    assert.equal(new Set(s.found).size, s.found.length);
+    const penuh = run(new RunSim({ seed, stickers: STICKERS.map((x) => x.id) }), 6000, autopilot);
+    assert.deepEqual(penuh.found, []); assert.ok(penuh.money > s.money);
+    assert.equal(penuh.dist.toFixed(3), s.dist.toFixed(3));
   }
 });

@@ -87,12 +87,22 @@ export const ABILITIES = {
 };
 
 // Kebiasaan hewan peliharaan. Hanya menambah uang, tidak pernah membantu bertahan, supaya tantangan antar teman adil.
+// Larik = nilai di level 1 sampai 5; `text` menerima nilai yang sudah dipilih petSkill().
+export const PET_LEVELS = 5;
+const koma = (n) => n.toLocaleString('id-ID');
 export const PET_SKILLS = {
-  kucing: { fetch: ['koin', 'uang1'], every: 0.35, text: 'Menyambar koin dan uang kecil di jalur lain' },
-  ayam: { egg: 200, value: 1000, text: 'Bertelur emas tiap 200 m' },
-  monyet: { hold: 2.5, text: 'Multiplier bertahan 2,5× lebih lama' },
-  tuyul: { fetch: ['uang1', 'uang2', 'uang5', 'celengan', 'koin'], every: 0.18, near: 8, text: 'Mengambil semua uang di semua jalur' },
+  kucing: { fetch: [['koin', 'uang1'], ['koin', 'uang1'], ['koin', 'uang1', 'uang2'], ['koin', 'uang1', 'uang2'], ['koin', 'uang1', 'uang2', 'uang5']], every: [0.35, 0.3, 0.26, 0.22, 0.18], text: (k) => `Menyambar koin dan uang ${k.fetch.length < 3 ? 'Rp1.000' : k.fetch.length < 4 ? 'sampai Rp2.000' : 'sampai Rp5.000'}, ${koma(Math.round(10 / k.every) / 10)} kali per detik` },
+  ayam: { egg: 200, value: [1000, 1500, 2100, 2800, 3600], text: (k) => `Bertelur emas Rp${koma(k.value)} tiap 200 m` },
+  monyet: { hold: 2.5, boost: [0, 0.05, 0.1, 0.16, 0.24], text: (k) => `Multiplier bertahan ${koma(k.hold)}× lebih lama${k.boost ? `, uang +${Math.round(k.boost * 100)}% saat multiplier ×3 ke atas` : ''}` },
+  tuyul: { fetch: ['uang1', 'uang2', 'uang5', 'celengan', 'koin'], every: 0.18, near: 8, extra: [0, 0.1, 0.2, 0.32, 0.45], text: (k) => `Mengambil semua uang di semua jalur${k.extra ? `, nilainya +${Math.round(k.extra * 100)}%` : ''}` },
 };
+/** Kebiasaan hewan pada level tertentu. */
+export function petSkill(id, level = 1) {
+  const d = PET_SKILLS[id]; if (!d) return {};
+  const at = (v) => (Array.isArray(v) && v.length === PET_LEVELS && (Array.isArray(v[0]) || typeof v[0] === 'number') ? v[level - 1] : v);
+  return Object.fromEntries(Object.entries(d).map(([k, v]) => [k, at(v)]));
+}
+export const STICKER_DUPE = 3000; // nilai uang stiker yang sudah dimiliki
 // Aturan unik tantangan mingguan. Angkanya dibaca RunSim, Spawner, dan Engine (mirror).
 export const RULES = {
   tanpalompat: { name: 'Tanpa Lompat', text: 'Lompat dimatikan. Pindah jalur atau sliding saja.', noJump: true },

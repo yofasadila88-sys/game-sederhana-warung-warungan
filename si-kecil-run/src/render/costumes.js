@@ -251,6 +251,20 @@ const DEF = {
     },
     sleeve: (c, w, h) => { c.fillStyle = '#b39a63'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8322f'; c.fillRect(0, h * 0.42, w, h * 0.11); c.fillStyle = '#fffaf0'; c.fillRect(0, h * 0.53, w, h * 0.11); c.fillStyle = '#8d7747'; c.fillRect(0, h * 0.88, w, h); },
   },
+  kolektor: { // jaket jin penuh tempelan stiker
+    shorts: '#2b2f3a', shirt: (c, w, h) => {
+      const m = w / 2; c.fillStyle = '#3f6fae'; c.fillRect(0, 0, w, h); c.fillStyle = '#4a7cbd'; for (let i = 0; i < 40; i++) c.fillRect(i * w / 40, 0, 5, h);
+      c.fillStyle = '#fffaf0'; c.fillRect(m - 46, 0, 92, h); c.strokeStyle = '#f0a83c'; c.lineWidth = 5; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(m + s * 54, 0); c.lineTo(m + s * 54, h); c.stroke(); }
+      const warna = ['#ff5a9a', '#ffd23c', '#49c98a', '#ff8a3c', '#8a5ad8', '#5ac8e8'];
+      [[-150, 0.3], [-104, 0.52], [-160, 0.72], [108, 0.32], [156, 0.54], [104, 0.75], [-250, 0.42], [250, 0.42], [-330, 0.3], [330, 0.66], [-420, 0.55], [420, 0.36], [-500, 0.72], [-245, 0.72], [245, 0.76]].forEach(([x, y], i) => {
+        c.save(); c.translate(m + x, h * y); c.rotate((i % 5 - 2) * 0.16); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 37, 0, 7); c.fill(); c.fillStyle = warna[i % 6]; c.beginPath(); c.arc(0, 0, 31, 0, 7); c.fill(); c.fillStyle = '#ffffff';
+        if (i % 3 === 0) { c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 9 : 21; c.lineTo(Math.sin(k * Math.PI / 5) * r, -Math.cos(k * Math.PI / 5) * r); } c.fill(); } else if (i % 3 === 1) { for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 10, -7, 5, 0, 7); c.fill(); } c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(0, 1, 15, 0.3, Math.PI - 0.3); c.stroke(); } else { c.beginPath(); c.moveTo(0, 18); c.bezierCurveTo(-32, -4, -14, -26, 0, -9); c.bezierCurveTo(14, -26, 32, -4, 0, 18); c.fill(); }
+        c.restore();
+      });
+      collar(c, w, '#2f5a94');
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#3f6fae'; c.fillRect(0, 0, w, h); ['#ffd23c', '#ff5a9a', '#49c98a', '#ff8a3c'].forEach((k, i) => { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(w * (0.13 + i * 0.25), h * 0.45, 27, 0, 7); c.fill(); c.fillStyle = k; c.beginPath(); c.arc(w * (0.13 + i * 0.25), h * 0.45, 21, 0, 7); c.fill(); }); c.fillStyle = '#2f5a94'; c.fillRect(0, h * 0.84, w, h); },
+  },
   merahputih: {
     shorts: '#f4f2ee', shirt: (c, w, h) => {
       c.fillStyle = '#d3262b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * 0.5, w, h * 0.2); collar(c, w, '#fff');

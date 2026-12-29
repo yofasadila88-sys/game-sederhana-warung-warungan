@@ -123,6 +123,8 @@ export function chicken(b, x = 0, y = 0, z = 0, ry = 0, color = '#b5532a') {
 }
 
 // ---------- rintangan ----------
+// kepingan stiker yang melayang di jalan: bulat putih, bintang merah muda
+export const stickerGeometry = () => make((b) => { b.cyl(0.36, 0.36, 0.05, '#ffffff', [0, 0, 0], [Math.PI / 2, 0, 0], { seg: 28, shade: 0 }); b.cyl(0.3, 0.3, 0.062, '#ff5a9a', [0, 0, 0], [Math.PI / 2, 0, 0], { seg: 28, shade: 0 }); const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.095 : 0.22; const a = i * Math.PI / 5; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } b.add(new THREE.ExtrudeGeometry(s, { depth: 0.078, bevelEnabled: false }).translate(0, 0, -0.039), '#ffe14d', [0, 0, 0], [0, 0, 0], { shade: 0 }); });
 export const make = (fn) => { const b = new Builder(); fn(b); return b.build(); };
 function crate(b, x, y, z, s, ry) {
   b.rbox(s, s, s, 0.02, '#a8713c', [x, y + s / 2, z], [0, ry, 0]);

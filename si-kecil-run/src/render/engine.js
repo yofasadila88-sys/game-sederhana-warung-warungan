@@ -7,9 +7,10 @@ import { chaserGeometry } from './spooky.js';
 import { BossView, Rain, RIDE_LOOK, rideGeometries } from './specials.js';
 import { PetView } from './pets.js';
 import { makeAtlas } from './atlas.js';
+import { stickerOf } from '../state/stiker.js';
 import { EVENTS } from '../state/musim.js';
 import { RunSim, autopilot } from '../sim/sim.js';
-import { AREAS, BOSS, RIDES, SURPRISE, ABILITIES, RULES, reviveCost, REVIVE } from '../sim/config.js';
+import { AREAS, BOSS, RIDES, SURPRISE, ABILITIES, RULES, PET_LEVELS, reviveCost, REVIVE } from '../sim/config.js';
 
 const V = THREE.Vector3;
 const damp = THREE.MathUtils.damp;
@@ -98,7 +99,7 @@ export class Engine {
     if (old) { this.scene.remove(old.root); c.root.position.copy(old.root.position); c.root.rotation.copy(old.root.rotation); c.play(old.anim); }
     this.scene.add(c.root);
   }
-  setPet(id) { this.pet.set(id || null); }
+  setPet(id, level = 1) { if (id) this.pet.crown(id, level >= PET_LEVELS); this.pet.set(id || null); }
   /** Hiasan event di jalan; barang yang dikumpulkan ikut berganti bentuk. */
   setEvent(id) { const h = this.world.hias; h.use(id); if (h.now) this.view.items.acara.geometry = h.now.barang; }
   dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
@@ -137,6 +138,24 @@ export class Engine {
     const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').drawImage(r.domElement, 0, 0);
     r.setPixelRatio(dpr); r.setSize(size.x, size.y, false);
     g.position.copy(keep[0]); g.rotation.copy(keep[1]); g.visible = keep[2]; this.scene.add(g); r.render(this.scene, this.cam);
+    return cv.toDataURL('image/jpeg', 0.9);
+  }
+
+  /** Gambar stiker: foto benda aslinya, atau siluetnya bila belum didapat. */
+  stickerPortrait(id, got, S = 200) {
+    const { r } = this; const { area, src: [kind, i], rare } = stickerOf(id); const boss = kind === 'bos';
+    const g = boss ? this.boss.model(area) : new THREE.Mesh((this.view.obs[area][kind] ?? this.view.obs.desa[kind])[i], this.mat);
+    const s = new THREE.Scene(); s.background = new THREE.Color(!got ? '#cfc8b5' : rare ? '#ffd23c' : { desa: '#a8dcb8', bukit: '#c8e6a0', horor: '#9aa4e0', pantai: '#9fdcf0', kota: '#c5d3e0', pasar: '#e3b4ea' }[area]);
+    if (!got) s.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#8f8772', side: THREE.DoubleSide });
+    const sun = new THREE.DirectionalLight('#fff0dc', 2.6); sun.position.set(2, 3, 4); s.add(sun, new THREE.HemisphereLight('#ffffff', '#a88a5c', 1.9));
+    const keep = [g.position.clone(), g.rotation.clone(), g.visible]; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.visible = true; s.add(g);
+    const box = new THREE.Box3().setFromObject(g); const c = box.getCenter(new V()); const h = box.getSize(new V()).length();
+    const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 200); cam.position.set(c.x + h * 0.8, c.y + h * 0.4, c.z + h * 1.8); cam.lookAt(c);
+    const size = r.getSize(new THREE.Vector2()); const dpr = r.getPixelRatio();
+    r.setPixelRatio(1); r.setSize(S, S, false); r.render(s, cam);
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').drawImage(r.domElement, 0, 0);
+    r.setPixelRatio(dpr); r.setSize(size.x, size.y, false); s.overrideMaterial?.dispose();
+    g.position.copy(keep[0]); g.rotation.copy(keep[1]); g.visible = boss ? false : keep[2]; if (boss) this.scene.add(g); r.render(this.scene, this.cam);
     return cv.toDataURL('image/jpeg', 0.9);
   }
 
@@ -186,7 +205,7 @@ export class Engine {
   /** Kejutan, bos, kendaraan, dan kemampuan. Mengembalikan true bila kejadiannya sudah ditangani. */
   special(ev) {
     const { sim, view, audio } = this; const uang = (v) => `Rp${v.toLocaleString('id-ID')}`;
-    if (ev.type === 'token') { const e = EVENTS[this.setup.acara]; audio.play('acara'); view.burst(ev.x, ev.y, 0, ['#ffd23c', '#ffffff', '#ff8a3c', '#49e06b'], 16, 4, 1.2); this.on('pop', { text: `${e.token}! +${uang(ev.value)}` }); } else if (ev.type === 'fetch') this.pet.dash(ev.x, ev.ahead);
+    if (ev.type === 'sticker') { audio.play(ev.fresh ? 'naiklevel' : 'acara'); view.burst(ev.x, ev.y, 0, ['#ff5a9a', '#ffffff', '#ffe14d'], 24, 5, 1.3); this.on('pop', ev.fresh ? { text: `Stiker ${ev.rare ? 'LANGKA' : 'baru'}: ${ev.name}!`, big: true } : { text: `${ev.name} dobel, +${uang(ev.value)}` }); } else if (ev.type === 'token') { const e = EVENTS[this.setup.acara]; audio.play('acara'); view.burst(ev.x, ev.y, 0, ['#ffd23c', '#ffffff', '#ff8a3c', '#49e06b'], 16, 4, 1.2); this.on('pop', { text: `${e.token}! +${uang(ev.value)}` }); } else if (ev.type === 'fetch') this.pet.dash(ev.x, ev.ahead);
     else if (ev.type === 'egg') { audio.play('telur'); this.pet.hop(); view.burst(this.pet.x, 0.5, 0.2, ['#ffd23c', '#fff3b0', '#ffffff'], 16, 3.5, 1.2); this.on('pop', { text: `Telur emas! +${uang(ev.value)}` }); } else if (ev.type === 'zone') {
       audio.hujan = ev.zone === 'licin';
       if (!ev.zone) return true;

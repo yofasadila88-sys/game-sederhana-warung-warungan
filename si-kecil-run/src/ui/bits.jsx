@@ -16,6 +16,7 @@ const P = {
   wheel: <><circle cx="6" cy="16.5" r="3.5" /><circle cx="18" cy="16.5" r="3.5" /><path d="M6 16.5 10 9h5l3 7.5M10 9H7m8 0 1-3h2.5" /></>,
   week: <path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7m7-3.5V7M12 13v3.5m0 0h2.5" />,
   star: <path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z" fill="currentColor" />,
+  album: <path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M12 7l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1L9 9.2l2.1-.3z" strokeWidth="2.2" />,
   play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
   pause: <path d="M8.5 5v14M15.5 5v14" strokeWidth="4" />,
   shirt: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" fill="currentColor" />,

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
-import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, refresh, claimEvent, claimWeek, loginDay, claimLogin, openChest } from '../state/save.js';
+import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, refresh, claimEvent, claimWeek, claimPage, feedPet, loginDay, claimLogin, openChest } from '../state/save.js';
 import { EVENTS, eventId, levelOf, weekly } from '../state/musim.js';
 import { DIFFICULTY, AREAS, ABILITIES, RULES } from '../sim/config.js';
 import { bindInput } from './input.js';
+import { Album } from './Album.jsx';
+import { stickerOf } from '../state/stiker.js';
 import { Events, Weekly, nearest, tgl } from './Acara.jsx';
 import { Icon, Bar, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
@@ -108,7 +110,7 @@ export default function App() {
     }
     if (new URLSearchParams(location.search).has('debug')) window.__game = eng.current;
     const s = saveRef.current;
-    eng.current.dress(s.char, s.outfit, s.shoe); eng.current.setPet(s.pet);
+    eng.current.dress(s.char, s.outfit, s.shoe); eng.current.setPet(s.pet, s.petLv[s.pet]);
     eng.current.menu();
     const unlock = () => a.unlock();
     addEventListener('pointerdown', unlock); addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
@@ -125,7 +127,7 @@ export default function App() {
   }, [save.settings.sfx, save.settings.music, save.settings.alam]);
   useEffect(() => { eng.current?.setQuality(save.settings.quality); }, [save.settings.quality]);
   useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);
-  useEffect(() => { eng.current?.setPet(save.pet); }, [save.pet]);
+  useEffect(() => { eng.current?.setPet(save.pet, save.petLv[save.pet]); }, [save.pet, save.petLv]);
   useEffect(() => { eng.current?.setArea(save.area); }, [save.area]);
   useEffect(() => { eng.current?.setEvent(preview ?? eventId(save.event.key)); }, [preview, save.event.key]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
@@ -202,10 +204,11 @@ export default function App() {
   const portraits = useRef({});
   const portrait = (id) => (portraits.current[id] ??= eng.current.portrait(id));
   const petPortrait = (id) => (portraits.current[`pet-${id}`] ??= eng.current.petPortrait(id));
+  const sticker = (id, got) => (portraits.current[`stiker-${id}-${got}`] ??= eng.current.stickerPortrait(id, got));
   const chest = () => { const r = openChest(saveRef.current); if (!r) return null; update(r.save); audio.current.play(r.prize.outfit || r.prize.id === 'jackpot' ? 'langka' : 'peti'); eng.current.showcase('toko'); return r.prize; };
   const act = (next, sound = 'buy') => { audio.current.play(update(next) ? sound : 'click'); };
   const open = (p) => { audio.current.play('click'); setPanel(p); };
-  const badge = claimable(save); const lv = levelOf(save.xp); const near = nearest(save); const week = weekly(save.week.n); const missions = badge.misi + badge.prestasi + badge.event + badge.mingguan;
+  const badge = claimable(save); const lv = levelOf(save.xp); const near = nearest(save); const week = weekly(save.week.n); const missions = badge.misi + badge.prestasi + badge.event + badge.mingguan + badge.album;
   const menu = phase === 'menu';
 
   if (error) return <><canvas ref={canvas} className="stage" /><div className="boot"><h1>Si Kecil Run</h1><p>{error}</p><button className="btn main" onClick={() => location.reload()}>Muat ulang</button></div></>;
@@ -237,7 +240,7 @@ export default function App() {
                     <button className="btn price" onClick={() => start(duel)}>Terima</button>
                     <button className="round" aria-label="Tolak tantangan" onClick={() => { audio.current.play('click'); setDuel(null); clearDuelUrl(); }}><Icon n="close" /></button>
                   </section>
-                ) : <p className="best"><b className="lv">Lv {lv.level}</b><span>{lv.title}<Bar v={lv.into} max={lv.need} /></span><span className="rec">Terjauh <b>{num(save.best.dist)} m</b></span></p>}
+                ) : <div className="best"><b className="lv">Lv {lv.level}</b><span>{lv.title}<Bar v={lv.into} max={lv.need} /></span><span className="rec">Terjauh <b>{num(save.best.dist)} m</b></span></div>}
                 <div className="seg area" role="radiogroup" aria-label="Area awal">
                   {Object.entries(AREAS).map(([id, a]) => (
                     <button key={id} role="radio" aria-checked={save.area === id} onClick={() => act({ ...save, area: id }, 'click')}>{a.name}<small>uang ×{a.reward.toLocaleString('id-ID')}</small></button>
@@ -252,6 +255,7 @@ export default function App() {
                 <nav>
                   <button className="btn" onClick={() => open('toko')}><Icon n="shirt" />Toko</button>
                   <button className="btn" onClick={() => open('peti')}><Icon n="chest" />Peti</button>
+                  <button className="btn" onClick={() => open('album')}><Icon n="album" />Album{badge.album > 0 && <i>{badge.album}</i>}</button>
                   <button className="btn" onClick={() => open('misi')}><Icon n="list" />Misi{badge.misi > 0 && <i>{badge.misi}</i>}</button>
                   <button className="btn" onClick={() => open('prestasi')}><Icon n="cup" />Prestasi{badge.prestasi > 0 && <i>{badge.prestasi}</i>}</button>
                 </nav>
@@ -259,11 +263,12 @@ export default function App() {
               </div>
             </>
           )}
-          {panel === 'toko' && <Shop save={save} portrait={portrait} petPortrait={petPortrait} onBuy={(t, id) => { const next = buy(save, t, id); act(next, t === 'pet' && next.pet ? `pet-${id}` : 'buy'); }} onClose={() => open(null)} />}
+          {panel === 'toko' && <Shop save={save} portrait={portrait} petPortrait={petPortrait} onBuy={(t, id) => { const next = buy(save, t, id); act(next, t === 'pet' && next.pet ? `pet-${id}` : 'buy'); }} onFeed={(id) => { act(feedPet(save, id), `pet-${id}`); eng.current.pet.hop(); }} onClose={() => open(null)} />}
           {panel === 'peti' && <Chest save={save} onOpen={chest} onWear={(id) => act(buy(save, 'outfit', id))} onClose={() => open(null)} />}
           {panel === 'harian' && <Daily save={save} onClaim={() => act(claimLogin(save), 'bonus')} onClose={() => open(null)} />}
           {panel === 'mingguan' && <Weekly save={save} onStart={() => start({ ...week })} onClaim={(i) => act(claimWeek(save, i), 'bonus')} onClose={() => open(null)} />}
           {panel === 'event' && <Events save={save} preview={preview} onPreview={(id) => { audio.current.play('click'); setPreview(id); }} onClaim={(id) => act(claimEvent(save, id), 'bonus')} onClose={() => open(null)} />}
+          {panel === 'album' && <Album save={save} sticker={sticker} onClaim={(a) => act(claimPage(save, a), 'bonus')} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onClose={() => open(null)} />}
@@ -332,6 +337,7 @@ export default function App() {
           {result.duel && <p className="versus">{result.duel.diff > 0 ? `Unggul ${num(result.duel.diff)} m dari ${result.duel.name}` : `Kurang ${num(1 - result.duel.diff)} m lagi untuk mengalahkan ${result.duel.name}`}</p>}
           {result.weekly !== null && !result.duel && <p className="versus">{RULES[result.rule].name} · terbaik {num(save.week.best)} m</p>}
           <div className={`xp ${result.xp.to > result.xp.from ? 'up' : ''}`}><b className="lv">Lv {lv.level}</b><span>{result.xp.to > result.xp.from ? <>Naik level! +{rp(result.xp.prize)}</> : lv.title}<Bar v={lv.into} max={lv.need} /></span><small>+{num(result.xp.gain)} XP</small></div>
+          {result.stiker.length > 0 && <p className="versus">Stiker baru: {result.stiker.map((id) => stickerOf(id).name).join(', ')}</p>}
           <p className="saldo">Saldo {rp(save.money)} · Rekor uang {rp(save.best.money)}</p>
           <button className="btn main" onClick={() => start(duelOn.current)}><Icon n="again" />{result.duel && result.duel.diff <= 0 ? 'Coba Lagi' : 'Lari Lagi'}</button>
           <div className="two"><button className="btn price" onClick={() => { audio.current.play('click'); setSharing(true); }}><Icon n="share" />Pamerkan</button>

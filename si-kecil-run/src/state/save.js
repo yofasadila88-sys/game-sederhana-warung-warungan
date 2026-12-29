@@ -1,5 +1,6 @@
-import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT, PETS, CHEST } from './catalog.js';
-import { DIFFICULTY, AREAS } from '../sim/config.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT, PETS, CHEST, petFood } from './catalog.js';
+import { STICKERS, pageOf, PAGE_REWARD, ALBUM_OUTFIT, ALBUM_PAGES } from './stiker.js';
+import { PET_LEVELS, DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 import { EVENTS, eventKey, eventId, toDate, weekIndex, WEEK_GOALS, xpOf, levelOf, levelPrize } from './musim.js';
 
@@ -13,6 +14,7 @@ export const fresh = () => ({
   chars: ['syereyansh'], char: 'syereyansh',
   outfits: ['hiu'], shoes: ['putih'], outfit: 'hiu', shoe: 'putih',
   upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
+  petLv: Object.fromEntries(PETS.map((p) => [p.id, 1])), stickers: [], pages: [], // level hewan; stiker terkumpul; halaman album yang sudah diklaim
   pets: [], pet: '', chest: { opened: 0, dry: 0 }, // dry: peti berturut-turut tanpa kostum langka
   daily: { date: '', list: [] },
   login: { date: '', day: 0 },
@@ -55,6 +57,8 @@ export function sanitize(raw) {
   for (const u of UPGRADES) s.upgrades[u.id] = num(raw.upgrades?.[u.id], u.costs.length);
   s.pets = own(raw.pets, PETS, '');
   if (s.pets.includes(raw.pet)) s.pet = raw.pet;
+  for (const p of PETS) if (s.pets.includes(p.id)) s.petLv[p.id] = Math.max(1, num(raw.petLv?.[p.id], PET_LEVELS));
+  s.stickers = own(raw.stickers, STICKERS, ''); s.pages = Array.isArray(raw.pages) ? Object.keys(AREAS).filter((a) => raw.pages.includes(a)) : [];
   s.chest = { opened: num(raw.chest?.opened), dry: num(raw.chest?.dry, CHEST.pity - 1) };
   s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
   if (Object.hasOwn(DIFFICULTY, raw.difficulty)) s.difficulty = raw.difficulty;
@@ -136,6 +140,7 @@ export function applyRun(s0, r, date = dateKey()) {
   }
   for (const m of s.event.list) { const def = EVENTS[eventId(s.event.key)].missions.find((x) => x.id === m.id); m.progress = Math.min(def.target, m.progress + (r[def.key] ?? 0)); }
   if (r.weekly === s.week.n) s.week.best = Math.max(s.week.best, r.dist);
+  for (const id of r.stiker ?? []) if (!s.stickers.includes(id)) s.stickers.push(id);
   const xp = { gain: xpOf(r), from: levelOf(s.xp).level, prize: 0 };
   s.xp += xp.gain; xp.to = levelOf(s.xp).level;
   for (let l = xp.from + 1; l <= xp.to; l++) xp.prize += levelPrize(l);
@@ -214,6 +219,19 @@ export function claimEvent(s0, id) {
   if (s.event.list.every((x) => x.claimed) && !s.outfits.includes(ev.outfit)) s.outfits.push(ev.outfit);
   return s;
 }
+/** Memberi makan hewan: naik satu level, kebiasaannya makin kuat. */
+export function feedPet(s0, id) {
+  const lv = s0.petLv[id]; const cost = petFood(id, lv);
+  if (!s0.pets.includes(id) || lv >= PET_LEVELS || s0.money < cost) return s0;
+  return { ...s0, money: s0.money - cost, petLv: { ...s0.petLv, [id]: lv + 1 } };
+}
+export const pageFull = (s, area) => pageOf(area).every((x) => s.stickers.includes(x.id));
+export function claimPage(s0, area) {
+  if (s0.pages.includes(area) || !pageFull(s0, area)) return s0;
+  const s = structuredClone(s0); s.pages.push(area); s.money += PAGE_REWARD;
+  if (s.pages.length === ALBUM_PAGES && !s.outfits.includes(ALBUM_OUTFIT)) s.outfits.push(ALBUM_OUTFIT);
+  return s;
+}
 export function claimWeek(s0, i) {
   const g = WEEK_GOALS[i];
   if (!g || s0.week.claimed.includes(i) || s0.week.best < g.dist) return s0;
@@ -225,6 +243,7 @@ export function claimAchievement(s0, id) {
   return { ...s0, money: s0.money + a.reward, achieved: [...s0.achieved, id] };
 }
 export const claimable = (s) => ({
+  album: Object.keys(AREAS).filter((a) => !s.pages.includes(a) && pageFull(s, a)).length,
   event: s.event.list.filter((m) => !m.claimed && m.progress >= EVENTS[eventId(s.event.key)].missions.find((x) => x.id === m.id).target).length,
   mingguan: WEEK_GOALS.filter((g, i) => !s.week.claimed.includes(i) && s.week.best >= g.dist).length,
   misi: s.daily.list.filter((m) => !m.claimed && m.progress >= MISSIONS.find((x) => x.id === m.id).target).length,
@@ -236,7 +255,7 @@ export function runSetup(s) {
   const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
   return {
     acara: eventId(s.event.key) || null,
-    difficulty: s.difficulty, area: s.area, ability: s.char, pet: s.pet || null,
+    difficulty: s.difficulty, area: s.area, ability: s.char, pet: s.pet || null, petLevel: s.petLv[s.pet] ?? 1, stickers: s.stickers,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
     bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
   };

@@ -39,8 +39,12 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 
 ## Hewan peliharaan dan peti kejutan
 
-- **Hewan**: harga di `PETS` (`catalog.js`), kebiasaan di `PET_SKILLS` (`config.js`), model di `LOOK` (`src/render/pets.js`). Hanya menambah uang, tidak memengaruhi jarak atau keselamatan, supaya tantangan antar teman adil.
+- **Hewan**: harga di `PETS` (`catalog.js`), kebiasaan di `PET_SKILLS` (`config.js`), model di `LOOK` (`src/render/pets.js`). Nilai berupa larik lima angka = level 1 sampai 5 (harga makannya `petFood` di `catalog.js`). Hanya menambah uang, tidak memengaruhi jarak atau keselamatan, supaya tantangan antar teman adil.
 - **Peti** (`CHEST` di `catalog.js`, `openChest` di `save.js`): dibayar uang game saja. Peluangnya ditampilkan di layar langsung dari data yang sama; ada jaminan kostum langka dan tes bahwa rata-rata isinya di bawah harga. Kostum langka: `chest: true` di `OUTFITS`.
+
+## Album stiker
+
+`STICKERS` di `src/state/stiker.js`: empat per area, yang keempat langka. Gambarnya difoto dari benda 3D yang sudah ada (`src`), jadi menambah stiker tidak butuh berkas gambar. Satu stiker muncul di tiap area; letaknya dari `Plan` sehingga sama untuk penantang.
 
 ## Event musiman, tantangan mingguan, level, dan bangkit
 

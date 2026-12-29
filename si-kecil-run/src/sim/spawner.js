@@ -15,7 +15,7 @@ export class Spawner {
     this.noJump = noJump; // aturan mingguan: jalur aman tidak pernah menuntut lompatan
     this.nextToken = token ? 30 : Infinity; // barang event; tidak memakai angka acak supaya lintasan tetap sama
     this.plan = plan; // jadwal kejutan, kendaraan, dan bos
-    this.lastRide = -1;
+    this.lastRide = -1; this.lastSticker = -1;
     this.areaOf = areaOf;
     this.rng = rng;
     this.diff = diff;
@@ -104,6 +104,9 @@ export class Spawner {
     } else if (s > this.nextPiggy) {
       this.item(items, 'celengan', mid, laneX(lane), 0.7);
       this.nextPiggy = s + 380 + r() * 260;
+    } else if (this.plan && s > this.plan.stiker(s).s && this.plan.stiker(s).s > this.lastSticker) {
+      this.item(items, 'stiker', mid, laneX(lane), 1);
+      this.lastSticker = this.plan.stiker(s).s;
     } else if (s > this.nextToken) {
       this.item(items, 'acara', mid, laneX(lane), 1);
       this.nextToken = s + TOKEN.every;

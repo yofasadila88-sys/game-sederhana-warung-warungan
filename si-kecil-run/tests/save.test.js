@@ -1,10 +1,11 @@
+import { STICKERS, pageOf, drawSticker } from '../src/state/stiker.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin, openChest, refresh, claimEvent, claimWeek } from '../src/state/save.js';
+import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin, openChest, refresh, claimEvent, claimWeek, claimPage, feedPet } from '../src/state/save.js';
 import { encodeDuel, decodeDuel } from '../src/ui/share.js';
 import { eventKey, schedule, toDate, weekIndex, weekly, levelOf, EVENTS } from '../src/state/musim.js';
 import { RULES, reviveCost, ABILITY_IDS, PET_SKILLS } from '../src/sim/config.js';
-import { MISSIONS, CHARACTERS, OUTFITS, SHOES, PETS, CHEST } from '../src/state/catalog.js';
+import { MISSIONS, CHARACTERS, OUTFITS, SHOES, PETS, CHEST, petFood } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
 
@@ -209,4 +210,26 @@ test('link tantangan mingguan membawa nomor pekan dan aturannya', () => {
   const d = decodeDuel(encodeDuel({ ...weekly(52), dist: 1234, name: 'Budi' }));
   assert.deepEqual(d, { ...weekly(52), dist: 1234, name: 'Budi' });
   for (const bad of ['m.', 'm.zzzzzz.1.a', 'm.1.0.a', 'm.-5.9.a']) assert.equal(decodeDuel(bad), null, bad);
+});
+test('makan hewan: perlu punya hewannya dan uangnya, berhenti di level 5', () => {
+  let s = fresh(); s.money = 5e6; assert.equal(feedPet(s, 'kucing'), s);
+  s = buy(s, 'pet', 'kucing'); const m = s.money; const cost = petFood('kucing', 1);
+  s = feedPet(s, 'kucing'); assert.equal(s.money, m - cost); assert.equal(runSetup(s).petLevel, 2);
+  for (let i = 0; i < 9; i++) s = feedPet(s, 'kucing');
+  assert.equal(s.petLv.kucing, 5); assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(sanitize({ ...s, pets: [], petLv: { kucing: 5 } }).petLv.kucing, 1, 'tanpa hewan tidak ada level');
+  assert.equal(sanitize({ ...s, petLv: undefined }).petLv.kucing, 1, 'simpanan lama mulai dari level 1');
+});
+test('album: halaman penuh dibayar sekali, semua halaman memberi jaket', () => {
+  let s = applyRun(fresh(), { ...RUN, stiker: ['d1', 'd2', 'd1'] }).save;
+  assert.deepEqual(s.stickers, ['d1', 'd2']); assert.equal(claimPage(s, 'desa'), s);
+  s = applyRun(s, { ...RUN, stiker: STICKERS.map((x) => x.id) }).save; assert.equal(s.stickers.length, 24);
+  const m = s.money; for (const a of ['desa', 'bukit', 'horor', 'pantai', 'kota']) s = claimPage(claimPage(s, a), a);
+  assert.equal(s.money, m + 750000); assert.ok(!s.outfits.includes('kolektor'));
+  s = claimPage(s, 'pasar'); assert.ok(s.outfits.includes('kolektor')); assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+});
+test('album: satu halaman lengkap dalam jumlah stiker yang wajar', () => {
+  let total = 0; const N = 2000;
+  for (let i = 0; i < N; i++) { const own = new Set(); while (own.size < pageOf('kota').length) { own.add(drawSticker('kota', own, Math.random(), Math.random()).id); total++; } }
+  assert.ok(total / N > 5 && total / N < 9, `${total / N}`);
 });

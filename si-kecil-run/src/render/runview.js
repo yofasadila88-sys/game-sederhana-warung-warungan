@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { obstacleGeometries, itemGeometries } from './props.js';
+import { stickerGeometry, obstacleGeometries, itemGeometries } from './props.js';
 import { coastObstacles } from './coast.js';
 import { cityObstacles } from './city.js';
 import { fairObstacles } from './fair.js';
@@ -32,6 +32,7 @@ export class RunView {
       uang1: inst(note, noteMat('1.000', '#9fe08f', '#23702c')), uang2: inst(note, noteMat('2.000', '#9cc9f5', '#1f4f94')), uang5: inst(note, noteMat('5.000', '#ffb870', '#a3440f')),
     };
     this.items.acara = inst(items.koin, new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.12, emissiveMap: mat.map })); // bentuknya mengikuti event
+    this.items.stiker = inst(stickerGeometry(), this.items.acara.material);
     // partikel
     this.N = 140; this.sparks = Array.from({ length: this.N }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 1, max: 1, g: 0 })); this.next = 0;
     this.pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), this.N); this.pm.frustumCulled = false; scene.add(this.pm);
