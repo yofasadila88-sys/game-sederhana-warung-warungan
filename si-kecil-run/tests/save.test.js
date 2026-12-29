@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup } from '../src/state/save.js';
+import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin } from '../src/state/save.js';
+import { encodeDuel, decodeDuel } from '../src/ui/share.js';
 import { MISSIONS, CHARACTERS, OUTFITS, SHOES } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
@@ -71,7 +72,7 @@ test('setiap karakter berbayar harus dibeli dulu, satu per satu', () => {
   }
 });
 test('harga dan bonus selalu naik bersama', () => {
-  for (const list of [CHARACTERS, OUTFITS.filter((o) => !o.only), SHOES]) for (let i = 1; i < list.length; i++) {
+  for (const list of [CHARACTERS, OUTFITS.filter((o) => !o.only && !o.gift), SHOES]) for (let i = 1; i < list.length; i++) {
     assert.ok(list[i].price > list[i - 1].price && list[i].bonus > list[i - 1].bonus, list[i].id);
   }
 });
@@ -100,4 +101,29 @@ test('hadiah hanya bisa diklaim sekali', () => {
   assert.equal(c.money, s.money + 10000);
   assert.equal(claimAchievement(c, 'a1'), c);
   assert.equal(claimAchievement(s, 'a4'), s);
+});
+test('hadiah harian: berurutan, sekali sehari, bolos kembali ke hari 1, hari 7 dapat kostum', () => {
+  let s = fresh();
+  assert.equal(buy({ ...s, money: 1e9 }, 'outfit', 'tulang').outfit, 'hiu', 'tidak bisa dibeli');
+  for (let d = 1; d <= 7; d++) {
+    const date = `2026-03-0${d}`;
+    assert.equal(loginDay(s, date), d);
+    s = claimLogin(s, date);
+    assert.equal(claimLogin(s, date), s, 'sekali sehari');
+    assert.equal(s.outfits.includes('tulang'), d === 7);
+  }
+  assert.equal(s.money, 560000);
+  assert.equal(loginDay(s, '2026-03-08'), 1, 'putaran baru');
+  assert.equal(loginDay({ ...s, login: { date: '2026-02-28', day: 3 } }, '2026-03-01'), 4, 'ganti bulan');
+  assert.equal(loginDay({ ...s, login: { date: '2026-03-01', day: 3 } }, '2026-03-03'), 1, 'bolos');
+  assert.equal(loginDay(s, '2026-03-01'), 0, 'jam dimundurkan');
+  assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+  assert.equal(buy(s, 'outfit', 'tulang').outfit, 'tulang');
+});
+test('link tantangan: bolak-balik utuh, yang rusak ditolak', () => {
+  const d = { seed: 123456789, area: 'horor', difficulty: 'ngebut', dist: 1250, name: 'Budi S. Jr' };
+  assert.deepEqual(decodeDuel(encodeDuel(d)), d);
+  assert.equal(decodeDuel(encodeDuel({ ...d, name: '' })).name, 'Temanmu');
+  assert.ok(!decodeDuel(encodeDuel({ ...d, name: '<b>x</b>' })).name.includes('<'));
+  for (const bad of [null, '', 'x', '2.a.0.0.a.', '1.a.9.0.a.', '1.a.0.9.a.', '1.zzzzzzzzz.0.0.a.', '1.a.0.0.0.', '1.a.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
 });

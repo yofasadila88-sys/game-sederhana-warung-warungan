@@ -186,6 +186,18 @@ const DEF = {
     },
     sleeve: (c, w, h) => { c.fillStyle = '#7a1f38'; c.fillRect(0, 0, w, h); c.fillStyle = '#651a2f'; c.fillRect(0, h * 0.86, w, 5); },
   },
+  tulang: {
+    shorts: '#15161c', shirt: (c, w, h) => {
+      c.fillStyle = '#15161c'; c.fillRect(0, 0, w, h); c.fillStyle = '#eafff0'; c.strokeStyle = '#eafff0'; c.lineCap = 'round'; c.shadowColor = '#7dff9a'; c.shadowBlur = 16;
+      for (const m of [w / 2, 0, w]) { // depan dan punggung
+        for (let i = 0; i < 7; i++) { c.beginPath(); c.roundRect(m - 13, h * (0.12 + i * 0.105), 26, h * 0.075, 8); c.fill(); }
+        c.lineWidth = 17; for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const y = h * (0.2 + i * 0.125); const r = 104 - i * 9; c.beginPath(); c.moveTo(m + s * 24, y); c.quadraticCurveTo(m + s * r, y - 14, m + s * r, y + 34); c.stroke(); }
+        for (const s of [-1, 1]) { c.beginPath(); c.ellipse(m + s * 42, h * 0.87, 36, 24, s * 0.5, 0, 7); c.fill(); }
+      }
+      c.shadowBlur = 0;
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#15161c'; c.fillRect(0, 0, w, h); c.fillStyle = '#eafff0'; for (const x of [0.25, 0.75]) { c.beginPath(); c.roundRect(w * x - 13, h * 0.12, 26, h * 0.72, 12); c.fill(); for (const y of [0.12, 0.84]) for (const s of [-1, 1]) { c.beginPath(); c.arc(w * x + s * 12, h * y, 13, 0, 7); c.fill(); } } },
+  },
   merahputih: {
     shorts: '#f4f2ee', shirt: (c, w, h) => {
       c.fillStyle = '#d3262b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * 0.5, w, h * 0.2); collar(c, w, '#fff');

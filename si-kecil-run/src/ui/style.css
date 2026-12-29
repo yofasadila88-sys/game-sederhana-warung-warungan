@@ -172,3 +172,31 @@ dt { font-size: 13px; color: #565260; } dt mark { display: block; width: max-con
   .goods.cast .btn, .goods.cast .done { font-size: 12.5px; padding: 4px 0; min-height: 40px; }
   .goods.cast .btn.price { font-size: min(12px, 2.95vw); }
 }
+
+/* hadiah harian, tantangan, kartu skor */
+a.btn { color: var(--ink); text-decoration: none; }
+.round.gift { position: relative; margin: 0 0 0 auto; } .round.gift + .full { margin: 0 8px; } .round.gift + .round:not(.full) { margin-left: 8px; }
+.round.gift i { position: absolute; top: -4px; right: -4px; width: 21px; height: 21px; display: grid; place-items: center; font-size: 13px; font-style: normal; font-weight: 800; color: #fff; background: var(--merah); border: 2px solid var(--putih); border-radius: 50%; }
+.days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.days article { position: relative; padding: 9px 4px; text-align: center; background: var(--putih); border: 3px solid transparent; border-radius: 14px; }
+.days h3 { font-size: 15px; } .days b { font-size: 15px; font-weight: 800; }
+.days .on { border-color: var(--merah); } .days .h7 { grid-column: 1 / -1; background: var(--kuning); } .days .h7 b { font-size: 20px; }
+.days .got { background: #dcebd3; } .days .got .ic { position: absolute; top: 5px; right: 6px; width: 17px; height: 17px; color: #24734a; }
+.panel .btn.main { flex: none; }
+.done.lock { color: #6d6757; }
+.duel { display: flex; align-items: center; gap: 9px; padding: 9px 9px 9px 14px; background: var(--krem); border-radius: 16px; }
+.duel p { flex: 1; font-size: 13.5px; line-height: 1.25; overflow-wrap: anywhere; } .duel p b { display: block; font-size: 16px; font-weight: 900; }
+.duel .btn { min-height: 44px; padding: 6px 14px; } .duel .round { width: 44px; height: 44px; font-size: 15px; box-shadow: none; background: none; }
+.target { display: inline-block; padding: 1px 11px; font-size: 14px; font-weight: 800; color: var(--ink); background: var(--kuning); border-radius: 10px; }
+.card > .versus { font-size: 16px; font-weight: 900; color: var(--ink); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .two .btn { padding: 8px 6px; }
+.power.chase { background: #3d4166; } .power.chase u { background: #f4f0ff; } .power.chase.near { background: #a3201f; }
+.share { z-index: 2; } .share .card { width: min(400px, 100%); position: relative; }
+.share img { display: block; margin: 0 auto; width: auto; max-width: 100%; height: min(46vh, 430px); border-radius: 14px; -webkit-touch-callout: default; }
+.share .round { position: absolute; top: 10px; right: 10px; z-index: 1; }
+.share label { font-size: 14px; font-weight: 800; }
+.share input { display: block; width: 100%; margin-top: 4px; padding: 10px 13px; font: inherit; font-size: 16px; color: var(--ink); background: var(--putih); border: 2px solid #cbbf9f; border-radius: 12px; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.share input:focus-visible { outline: 3px solid var(--navy); }
+.share .link { font-size: 13px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+@media (max-height: 480px) and (min-aspect-ratio: 105/100) { .share .card { width: min(620px, 100%); grid-template-columns: auto 1fr; align-items: center; } .share label { padding-right: 52px; } .share img { height: calc(100vh - 80px); max-height: 300px; grid-row: span 9; } }
+@media (max-width: 370px) { .menu .top .chip { font-size: 15px; padding-right: 10px; gap: 5px; } }

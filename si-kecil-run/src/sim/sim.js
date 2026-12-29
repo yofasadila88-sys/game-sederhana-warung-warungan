@@ -1,6 +1,6 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
-  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE,
+  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE,
 } from './config.js';
 import { Spawner, mulberry32 } from './spawner.js';
 
@@ -29,6 +29,7 @@ export class RunSim {
     this.nextMilestone = MILESTONE;
     this.active = { magnet: 0, dobel: 0, perisai: 0 };
     this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1 };
+    this.chase = null; // null = tidak dikejar
     this.over = false;
     this.cause = null;
     this.p = {
@@ -103,6 +104,7 @@ export class RunSim {
 
     const area = areaAt(this.startArea, this.dist);
     if (area !== this.area) { this.area = area; this.emit('area', { area }); }
+    this.haunt(dt);
 
     // gerak samping
     const prevX = p.x;
@@ -156,6 +158,16 @@ export class RunSim {
     }
   }
 
+  haunt(dt) {
+    const on = this.area === 'horor' && this.dist > CHASE.from;
+    if (on && this.chase === null) { this.chase = CHASE.start; this.emit('chase'); } else if (!on && this.chase !== null) {
+      this.chase = null;
+      this.emit('escape', { value: this.pay(CHASE.prize, false) });
+    }
+    if (this.chase !== null && this.chase < CHASE.creepMax) this.chase = Math.min(CHASE.creepMax, this.chase + CHASE.creep * dt);
+  }
+  repel(k) { if (this.chase !== null) this.chase = Math.max(0, this.chase - k); }
+
   /** Mengembalikan tinggi pijakan; memicu crash/stumble/fall bila menabrak. */
   collide(prevX, prevY) {
     const p = this.p;
@@ -197,12 +209,16 @@ export class RunSim {
       [p.lane, p.prevLane] = [p.prevLane, p.lane];
       p.stumbleT = P.stumbleTime;
       this.combo = 0;
+      if (this.chase !== null && (this.chase += CHASE.stumble) >= 1) { this.lose('caught', 'kuntilanak'); return; }
       this.emit('stumble');
       return;
     }
+    this.lose(how === 'fall' ? 'fall' : how === 'side' && this.chase !== null ? 'caught' : 'crash', o.kind);
+  }
+  lose(cause, kind) {
     this.over = true;
-    this.cause = how === 'fall' ? 'fall' : 'crash';
-    this.emit('over', { cause: this.cause, kind: o.kind });
+    this.cause = cause;
+    this.emit('over', { cause, kind });
   }
 
   pay(base, multiplied = true) {
@@ -231,6 +247,7 @@ export class RunSim {
       it.taken = true;
       if (isMoney) {
         this.combo++;
+        this.repel(CHASE.money);
         this.comboT = COMBO_HOLD;
         this.count.maxMult = Math.max(this.count.maxMult, this.mult);
         if (it.type === 'koin') this.count.koin++; else this.count.notes++;
@@ -240,6 +257,7 @@ export class RunSim {
       } else {
         this.active[it.type] = this.power[it.type];
         this.count.powers++;
+        this.repel(CHASE.power);
         this.emit('power', { power: it.type, x: it.x, y: it.y });
       }
     }

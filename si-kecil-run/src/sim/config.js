@@ -38,6 +38,9 @@ export const OBSTACLES = {
   bangkit:  { w: 0.6, d: 0.5, y0: 0, y1: 1.65, act: null, rise: true },
 };
 export const RISE = { from: 1.3, to: 0.95 }; // detik sebelum pemain tiba: mulai muncul, selesai muncul
+// Kuntilanak pengejar di area horor: kedekatan 0..1, tertangkap di 1.
+// Ia merayap mendekat sampai `creepMax`, mundur tiap uang diambil, dan melompat maju saat pemain tersenggol.
+export const CHASE = { start: 0.25, creep: 0.02, creepMax: 0.6, money: 0.006, power: 0.25, stumble: 0.35, prize: 15000, from: 25 };
 export const MOVE_RANGE = 60; // jarak (m) saat rintangan bergerak mulai bergerak
 
 export const MONEY = {

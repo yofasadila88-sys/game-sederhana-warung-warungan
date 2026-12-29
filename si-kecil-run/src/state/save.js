@@ -1,4 +1,4 @@
-import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from './catalog.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT } from './catalog.js';
 import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 
@@ -13,16 +13,20 @@ export const fresh = () => ({
   outfits: ['hiu'], shoes: ['putih'], outfit: 'hiu', shoe: 'putih',
   upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
   daily: { date: '', list: [] },
+  login: { date: '', day: 0 },
   achieved: [],
   difficulty: 'normal', area: 'desa',
   settings: { sfx: true, music: true, quality: 'auto' },
-  tutorial: false,
+  tutorial: false, name: '',
 });
 
 export const dateKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 const num = (v, max = 1e12) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0);
+
+/** Nama untuk tantangan: tanpa karakter kendali, maksimal 16 huruf. */
+export const cleanName = (v) => (typeof v === 'string' ? [...v.replace(/[\p{C}<>]/gu, '').trim()].slice(0, 16).join('') : '');
 
 /** Skin khusus dilepas bila karakternya bukan pemilik skin itu. */
 const fitOutfit = (s) => { const { only } = OUTFITS.find((o) => o.id === s.outfit); if (only && only !== s.char) s.outfit = 'hiu'; };
@@ -49,6 +53,8 @@ export function sanitize(raw) {
   s.settings.sfx = raw.settings?.sfx !== false;
   s.settings.music = raw.settings?.music !== false;
   if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
+  if (/^\d{4}-\d\d-\d\d$/.test(raw.login?.date)) s.login = { date: raw.login.date, day: num(raw.login.day, 7) };
+  s.name = cleanName(raw.name);
   s.tutorial = raw.tutorial === true;
   if (typeof raw.daily?.date === 'string' && Array.isArray(raw.daily.list)) {
     s.daily = {
@@ -74,6 +80,21 @@ export function rollDaily(s, date = dateKey()) {
     list.push(m);
   }
   return { ...s, daily: { date, list: list.map((m) => ({ id: m.id, progress: 0, claimed: false })) } };
+}
+
+const yesterday = (key) => { const [y, m, d] = key.split('-').map(Number); return dateKey(new Date(y, m - 1, d - 1)); };
+/** Hari ke berapa (1-7) yang bisa diklaim sekarang; 0 bila hari ini sudah diklaim. */
+export function loginDay(s, date = dateKey()) {
+  if (s.login.date >= date) return 0; // sama = sudah diklaim; lebih baru = jam perangkat dimundurkan
+  return s.login.date === yesterday(date) ? (s.login.day % 7) + 1 : 1;
+}
+export function claimLogin(s0, date = dateKey()) {
+  const day = loginDay(s0, date);
+  if (!day) return s0;
+  const s = structuredClone(s0);
+  s.login = { date, day }; s.money += DAILY[day - 1];
+  if (day === 7 && !s.outfits.includes(DAILY_OUTFIT)) s.outfits.push(DAILY_OUTFIT);
+  return s;
 }
 
 export function applyRun(s0, r, date = dateKey()) {
@@ -106,6 +127,7 @@ export function buy(s0, type, id) {
   const it = cat.find((x) => x.id === id);
   if (it.only && it.only !== s.char) return s0;
   if (!s[own].includes(id)) {
+    if (it.gift) return s0;
     if (s.money < it.price) return s0;
     s.money -= it.price; s[own].push(id);
   }

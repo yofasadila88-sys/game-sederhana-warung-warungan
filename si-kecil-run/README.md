@@ -26,6 +26,11 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 - `src/lagu.js`: musik latar tipis tiap area; `src/audio.js`: efek suara, suara khas tiap area, dan penjadwal musik.
 - `src/ui/`: antarmuka React dan input.
 
+## Fitur berbagi dan harian
+
+- **Kartu skor dan tantangan** (`src/ui/share.js`): link `?tantang=...` berisi benih lintasan, area, kesulitan, jarak target, dan nama. Tanpa server, jadi target bisa dipalsukan orang yang paham. Naikkan `VERSI` bila `spawner.js` berubah.
+- **Hadiah harian**: `DAILY` di `catalog.js`. **Pengejar di horor**: `CHASE` di `config.js`.
+
 ## Menambah konten
 
 - **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), dan baju khas di `DEF` (`costumes.js`).

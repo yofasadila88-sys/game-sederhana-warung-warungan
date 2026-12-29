@@ -3,6 +3,7 @@ const MIN = 22; // px sebelum gerakan dianggap swipe
 
 export function bindInput(el, { onAction, onPause }) {
   const key = (e) => {
+    if (e.target instanceof HTMLInputElement && e.code !== 'Escape') return; // sedang mengetik nama
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onPause(); return; }
     const a = KEYS[e.code];

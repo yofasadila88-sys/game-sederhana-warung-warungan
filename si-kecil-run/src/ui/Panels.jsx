@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from '../state/catalog.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY } from '../state/catalog.js';
+import { loginDay } from '../state/save.js';
 import { Icon, Bar, rp, num } from './bits.jsx';
 
 const Panel = ({ title, onClose, children, tabs }) => (
@@ -11,6 +12,7 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
+  tulang: 'repeating-linear-gradient(#15161c 0 8px,#eafff0 8px 12px)',
   mutia2: 'linear-gradient(90deg,#f3f0f6 40%,#626a78 40% 60%,#f3f0f6 60%)',
   'Batik Ungu': 'radial-gradient(circle,#ad95b3 0 3px,#4d2042 4px) 0 0/18px 18px',
   'Kemeja Bunga Biru': 'radial-gradient(circle,#5c6eb8 0 3px,#f3f1ee 4px) 0 0/18px 18px',
@@ -62,12 +64,27 @@ export function Shop({ save, portrait, onBuy, onClose }) {
         return (
           <article key={g.id} className={on ? 'on' : ''}>
             <div className={tab === 'char' ? 'sw face' : 'sw'} style={sample(g)} />
-            <h3>{tab !== 'char' && !g.price ? me[tab] : g.name}</h3>{g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
+            <h3>{tab !== 'char' && !g.price && !g.gift ? me[tab] : g.name}</h3>{g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
             {on ? <span className="done"><Icon n="check" />Dipakai</span>
+              : g.gift && !has ? <span className="done lock">Hari ke-7</span>
               : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? 'Pakai' : rp(g.price)}</button>}
           </article>
         );
       })}</div>}
+    </Panel>
+  );
+}
+
+export function Daily({ save, onClaim, onClose }) {
+  const next = loginDay(save); const done = next ? next - 1 : save.login.day;
+  return (
+    <Panel title="Hadiah harian" onClose={onClose}>
+      <p className="note">Masuk tiap hari, hadiahnya makin besar. Bolos sehari berarti mulai lagi dari hari ke-1.</p>
+      <div className="days">{DAILY.map((v, i) => {
+        const d = i + 1; const got = d <= done;
+        return <article key={d} className={`${got ? 'got' : ''} ${d === next ? 'on' : ''} ${d === 7 ? 'h7' : ''}`}><h3>Hari {d}</h3><b>{rp(v)}</b>{d === 7 && <p>+ Kostum Tulang (uang +15%)</p>}{got && <Icon n="check" />}</article>;
+      })}</div>
+      {next ? <button className="btn main" onClick={onClaim}><Icon n="gift" />Ambil {rp(DAILY[next - 1])}</button> : <p className="done">Sudah diambil. Balik lagi besok!</p>}
     </Panel>
   );
 }

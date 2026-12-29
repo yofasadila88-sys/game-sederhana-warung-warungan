@@ -48,6 +48,8 @@ function tangan(b) { // tangan zombi mencuat dari aspal
     b.rod([X + 0.09, h * 0.78, z], [X + 0.21, h * 0.9, z + 0.05], 0.032, c, o);
   }
 }
+/** Kuntilanak yang mengejar pemain. */
+export const chaserGeometry = () => make((b) => kunti(b));
 /** Retakan aspal bercahaya: petunjuk bahwa sesuatu akan muncul di sini. */
 export const crackGeometry = () => make((b) => {
   const disc = (r, y, c, o) => { const g = new THREE.CircleGeometry(r, 18).rotateX(-PI / 2); const p = g.attributes.position; for (let i = 1; i < p.count; i++) { const k = i % 2 ? 1 : 0.72; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.75); } b.add(g, c, [0, y, 0], [0, 0, 0], { shade: 0, ...o }); };

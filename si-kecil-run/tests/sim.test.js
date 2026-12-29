@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -117,4 +117,24 @@ test('rintangan yang muncul sudah berdiri penuh sebelum pemain tiba', () => {
     assert.equal(sim.obstacles[0].rise, 1);
   }
   assert.ok(!run(place('tangan'), 40, once(15.6, (s) => s.jump())).over, 'tangan bisa dilompati');
+});
+test('dikejar hantu: hanya di horor, uang membuatnya menjauh, tiga senggolan tertangkap', () => {
+  const at = (area) => { const s = new RunSim({ seed: 1, area }); s.obstacles = []; s.items = []; s.populate = () => {}; return s; };
+  assert.equal(run(at('desa'), 200).chase, null);
+  const s = run(at('horor'), 700);
+  assert.equal(s.chase, CHASE.creepMax, 'merayap mendekat tapi tidak menangkap sendiri');
+  s.items = Array.from({ length: 30 }, (_, i) => ({ id: i, type: 'koin', s: s.dist + 3 + i, x: 0, y: 0.75, taken: false }));
+  run(s, 740);
+  assert.ok(s.chase < 0.5);
+  const o = { def: { hole: false }, kind: 'mobil' };
+  let n = 0; const v = run(at('horor'), 30);
+  while (!v.over) { v.p.stumbleT = 0; v.hit(o, 'side'); n++; }
+  assert.deepEqual([n, v.cause], [3, 'caught']);
+  const w = run(at('horor'), 1001);
+  assert.equal(w.chase, null);
+  assert.ok(w.drain().some((e) => e.type === 'escape' && e.value > 0));
+});
+test('benih yang sama menghasilkan lintasan yang sama, apa pun bonus dan frame rate-nya', () => {
+  const jejak = (o, dt) => { const s = new RunSim({ seed: 99, area: 'bukit', difficulty: 'ngebut', ...o }); const a = new Map(); while (s.dist < 2500 && !s.over) { autopilot(s); s.step(dt); for (const x of s.obstacles) a.set(x.id, `${x.kind}${x.lane}${x.s0.toFixed(3)}`); } return [...a.values()].slice(0, 150); };
+  assert.deepEqual(jejak({}, 1 / 60), jejak({ bonus: 1, power: { magnet: 17, dobel: 20, perisai: 25 } }, 1 / 24));
 });

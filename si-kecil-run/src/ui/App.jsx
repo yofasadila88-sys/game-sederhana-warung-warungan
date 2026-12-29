@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
-import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily } from '../state/save.js';
+import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily, loginDay, claimLogin } from '../state/save.js';
 import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { bindInput } from './input.js';
 import { Icon, rp, num } from './bits.jsx';
-import { Shop, Missions, Achievements, Settings } from './Panels.jsx';
+import { Share } from './Share.jsx';
+import { readDuel, clearDuelUrl } from './share.js';
+import { Shop, Daily, Missions, Achievements, Settings } from './Panels.jsx';
 
 // Layar penuh; tombolnya hanya muncul di browser yang mendukung (iPhone: pakai "Tambahkan ke Layar Utama").
 const doc = document;
@@ -42,6 +44,9 @@ export default function App() {
     doc.addEventListener('fullscreenchange', f); doc.addEventListener('webkitfullscreenchange', f);
     return () => { doc.removeEventListener('fullscreenchange', f); doc.removeEventListener('webkitfullscreenchange', f); };
   }, []);
+  const [duel, setDuel] = useState(readDuel); // tantangan dari link teman
+  const duelOn = useRef(null); // tantangan yang sedang dimainkan
+  const [sharing, setSharing] = useState(false);
   const phaseRef = useRef('menu');
   phaseRef.current = phase;
   const panelRef = useRef(null);
@@ -60,7 +65,11 @@ export default function App() {
     let popId = 0;
     const timers = new Set();
     const on = (type, data) => {
-      if (type === 'hud') setHud(data);
+      if (type === 'hud') {
+        setHud(data);
+        const d = duelOn.current;
+        if (d && !d.beat && data.dist > d.dist) { d.beat = true; a.play('record'); on('pop', { text: `${d.name} terlewati!`, big: true }); }
+      }
       else if (type === 'pop') {
         const id = ++popId;
         setPops((p) => [...p.slice(-2), { id, ...data }]);
@@ -72,7 +81,9 @@ export default function App() {
         eng.current.outcome(records.money || records.dist);
         a.playing = false;
         if (records.money || records.dist) a.play('record');
-        setResult({ ...data, records });
+        const d = duelOn.current;
+        setResult({ ...data, records, duel: d && { name: d.name, diff: data.dist - d.dist } });
+        if (d && data.dist > d.dist) { setDuel(null); clearDuelUrl(); }
         setHint(false);
         setPhase('over');
       } else if (type === 'lost') setError('Tampilan 3D terhenti oleh perangkat. Muat ulang halaman untuk melanjutkan; progresmu sudah tersimpan.');
@@ -106,13 +117,14 @@ export default function App() {
   useEffect(() => { eng.current?.setArea(save.area); }, [save.area]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
 
-  const start = useCallback(() => {
+  const start = useCallback((vs = null) => {
     if (!eng.current) return;
     update(rollDaily(saveRef.current));
     audio.current.unlock(); audio.current.play('click'); audio.current.setMode('run');
-    setPanel(null); setPops([]); setResult(null);
+    duelOn.current = vs && { ...vs, beat: false };
+    setSharing(false); setPanel(null); setPops([]); setResult(null);
     setHint(!saveRef.current.tutorial);
-    eng.current.start(runSetup(saveRef.current));
+    eng.current.start({ ...runSetup(saveRef.current), ...(vs && { seed: vs.seed, area: vs.area, difficulty: vs.difficulty }) });
     setPhase('run');
   }, [update]);
 
@@ -132,8 +144,8 @@ export default function App() {
 
   /** Berhenti di tengah lari: uang yang sudah didapat tetap masuk. */
   const bank = () => { const s = eng.current.sim; if (s && !s.over) update(applyRun(saveRef.current, s.result()).save); };
-  const quit = () => { audio.current.play('click'); if (phase !== 'over') bank(); audio.current.setMode('menu'); eng.current.menu(); setPhase('menu'); };
-  const restart = () => { bank(); start(); };
+  const quit = () => { audio.current.play('click'); if (phase !== 'over') bank(); audio.current.setMode('menu'); setSharing(false); duelOn.current = null; eng.current.menu(); eng.current.setArea(saveRef.current.area); setPhase('menu'); if (loginDay(saveRef.current)) setPanel('harian'); };
+  const restart = () => { bank(); start(duelOn.current); };
 
   useEffect(() => bindInput(layer.current, {
     onAction: (a, repeat) => {
@@ -143,7 +155,7 @@ export default function App() {
     },
     onPause: () => {
       const ph = phaseRef.current;
-      if (ph === 'run' || ph === 'count') pause(); else if (ph === 'paused') resume(); else if (panelRef.current) setPanel(null);
+      if (ph === 'run' || ph === 'count') pause(); else if (ph === 'paused') resume(); else if (panelRef.current) setPanel(null); else setSharing(false);
     },
   }), [pause, resume]);
 
@@ -183,6 +195,7 @@ export default function App() {
         <div className={`ui menu ${panel ? 'has-panel' : ''}`}>
           <header className="top">
             <div className="chip money"><Icon n="coin" />{rp(save.money)}</div>
+            <button className="round gift" aria-label="Hadiah harian" onClick={() => open(panel === 'harian' ? null : 'harian')}><Icon n="gift" />{loginDay(save) > 0 && <i>1</i>}</button>
             {canFull && <button className="round full" aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'} onClick={() => { audio.current.play('click'); toggleFull(); }}><Icon n={full ? 'small' : 'full'} /></button>}
             <button className="round" aria-label="Pengaturan" onClick={() => open(panel === 'atur' ? null : 'atur')}><Icon n="gear" /></button>
           </header>
@@ -190,7 +203,13 @@ export default function App() {
             <>
               <div className="logo"><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
               <div className="dock">
-                <p className="best">Rekor uang <b>{rp(save.best.money)}</b> · Terjauh <b>{num(save.best.dist)} m</b></p>
+                {duel ? (
+                  <section className="duel" aria-label="Tantangan">
+                    <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {DIFFICULTY[duel.difficulty].name}</p>
+                    <button className="btn price" onClick={() => start(duel)}>Terima</button>
+                    <button className="round" aria-label="Tolak tantangan" onClick={() => { audio.current.play('click'); setDuel(null); clearDuelUrl(); }}><Icon n="close" /></button>
+                  </section>
+                ) : <p className="best">Rekor uang <b>{rp(save.best.money)}</b> · Terjauh <b>{num(save.best.dist)} m</b></p>}
                 <div className="seg area" role="radiogroup" aria-label="Area awal">
                   {Object.entries(AREAS).map(([id, a]) => (
                     <button key={id} role="radio" aria-checked={save.area === id} onClick={() => act({ ...save, area: id }, 'click')}>{a.name}<small>uang ×{a.reward.toLocaleString('id-ID')}</small></button>
@@ -201,7 +220,7 @@ export default function App() {
                     <button key={id} role="radio" aria-checked={save.difficulty === id} onClick={() => act({ ...save, difficulty: id }, 'click')}>{d.name}<small>uang ×{d.reward.toLocaleString('id-ID')}</small></button>
                   ))}
                 </div>
-                <button className="btn main play" onClick={start}><Icon n="play" />Mulai Lari</button>
+                <button className="btn main play" onClick={() => start()}><Icon n="play" />Mulai Lari</button>
                 <nav>
                   <button className="btn" onClick={() => open('toko')}><Icon n="shirt" />Toko</button>
                   <button className="btn" onClick={() => open('misi')}><Icon n="list" />Misi{badge.misi > 0 && <i>{badge.misi}</i>}</button>
@@ -212,6 +231,7 @@ export default function App() {
             </>
           )}
           {panel === 'toko' && <Shop save={save} portrait={portrait} onBuy={(t, id) => act(buy(save, t, id))} onClose={() => open(null)} />}
+          {panel === 'harian' && <Daily save={save} onClaim={() => act(claimLogin(save), 'bonus')} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onClose={() => open(null)} />}
@@ -223,9 +243,10 @@ export default function App() {
           <div className="left">
             <div className="chip money"><Icon n="coin" />{rp(hud.money)}</div>
             <div className={`mult m${Math.min(5, hud.mult)}`}><b>×{hud.mult}</b><span><u style={{ width: `${hud.comboK * 100}%` }} /></span></div>
+            {hud.chase !== null && <div className={`power chase ${hud.chase > 0.7 ? 'near' : ''}`}><Icon n="ghost" /><span><small>{hud.chase > 0.7 ? 'Dekat sekali!' : 'Kuntilanak'}</small><em><u style={{ width: `${hud.chase * 100}%` }} /></em></span></div>}
             {Object.entries(hud.active).map(([k, v]) => v > 0 && <div key={k} className={`power ${k}`}><Icon n={k} /><span><small>{POWER_NAME[k]}</small><em><u style={{ width: `${(v / hud.max[k]) * 100}%` }} /></em></span></div>)}
           </div>
-          <div className="mid"><b>{num(hud.dist)}<small> m</small></b></div>
+          <div className="mid"><b>{num(hud.dist)}<small> m</small></b>{duelOn.current && <span className="target">{hud.dist > duelOn.current.dist ? 'Kamu unggul!' : `Target ${num(duelOn.current.dist)} m`}</span>}</div>
           <div className="right">
             <div className="score"><small>Skor</small><b>{num(hud.score)}</b></div>
             <button className="round" aria-label="Jeda" onClick={pause}><Icon n="pause" /></button>
@@ -256,18 +277,21 @@ export default function App() {
 
       {phase === 'over' && result && (
         <div className="ui over"><section className="card" role="dialog" aria-label="Permainan selesai">
-          <h2>{result.records.money || result.records.dist ? 'Rekor baru!' : result.cause === 'fall' ? 'Yah, kejeblos!' : 'Aduh, nabrak!'}</h2>
+          <h2>{result.duel?.diff > 0 ? 'Kamu menang!' : result.records.money || result.records.dist ? 'Rekor baru!' : result.cause === 'fall' ? 'Yah, kejeblos!' : result.cause === 'caught' ? 'Ketangkap kunti!' : 'Aduh, nabrak!'}</h2>
           <div className="gain"><small>Uang terkumpul{result.records.money && <mark>Rekor</mark>}</small><b>{rp(result.money)}</b></div>
           <dl>
             <div><dt>Jarak{result.records.dist && <mark>Rekor</mark>}</dt><dd>{num(result.dist)} m</dd></div>
             <div><dt>Skor{result.records.score && <mark>Rekor</mark>}</dt><dd>{num(result.score)}</dd></div>
             <div><dt>Multiplier</dt><dd>×{result.maxMult}</dd></div>
           </dl>
+          {result.duel && <p className="versus">{result.duel.diff > 0 ? `Unggul ${num(result.duel.diff)} m dari ${result.duel.name}` : `Kurang ${num(1 - result.duel.diff)} m lagi untuk mengalahkan ${result.duel.name}`}</p>}
           <p>Saldo {rp(save.money)} · Rekor uang {rp(save.best.money)}</p>
-          <button className="btn main" onClick={start}><Icon n="again" />Lari Lagi</button>
-          <button className="btn" onClick={quit}><Icon n="home" />Menu utama{badge.misi + badge.prestasi > 0 && <i>{badge.misi + badge.prestasi}</i>}</button>
+          <button className="btn main" onClick={() => start(duelOn.current)}><Icon n="again" />{result.duel && result.duel.diff <= 0 ? 'Coba Lagi' : 'Lari Lagi'}</button>
+          <div className="two"><button className="btn price" onClick={() => { audio.current.play('click'); setSharing(true); }}><Icon n="share" />Pamerkan</button>
+          <button className="btn" onClick={quit}><Icon n="home" />Menu{badge.misi + badge.prestasi > 0 && <i>{badge.misi + badge.prestasi}</i>}</button></div>
         </section></div>
       )}
+      {phase === 'over' && result && sharing && <Share result={result} name={save.name} photo={() => eng.current.photo(1080, 1350)} onName={(name) => update({ ...saveRef.current, name })} onClose={() => { audio.current.play('click'); setSharing(false); }} />}
     </>
   );
 }

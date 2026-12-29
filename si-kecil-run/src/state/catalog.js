@@ -13,12 +13,16 @@ export const CHARACTERS = [
 export const OUTFITS = [
   { id: 'hiu', name: 'Kaos Hiu', price: 0, bonus: 0 },
   { id: 'mutia2', name: 'Kemeja Dasi Abu', price: 250000, bonus: 0.05, only: 'mutia', text: 'Skin khusus Mutia' }, // only: hanya untuk karakter ini
+  { id: 'tulang', name: 'Kostum Tulang', price: 0, bonus: 0.15, gift: true, text: 'Hadiah masuk 7 hari' }, // gift: tidak dijual
   { id: 'merahputih', name: 'Merah Putih', price: 150000, bonus: 0.04 },
   { id: 'batik', name: 'Batik Lebaran', price: 350000, bonus: 0.08 },
   { id: 'juragan', name: 'Juragan Warung', price: 800000, bonus: 0.12 },
   { id: 'kapten', name: 'Kapten Cuan', price: 1800000, bonus: 0.18 },
   { id: 'sultan', name: 'Sultan Emas', price: 5000000, bonus: 0.3 },
 ];
+// Hadiah masuk harian; hari ke-7 juga memberi kostum. Bolos sehari = mulai lagi dari hari pertama.
+export const DAILY = [15000, 25000, 40000, 60000, 90000, 130000, 200000];
+export const DAILY_OUTFIT = 'tulang';
 export const SHOES = [
   { id: 'putih', name: 'Putih Klasik', price: 0, bonus: 0, color: '#f4f4f2', accent: '#23252e' },
   { id: 'merah', name: 'Merah Kilat', price: 100000, bonus: 0.03, color: '#dd3636', accent: '#ffffff' },

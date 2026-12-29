@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Character } from './character.js';
 import { World } from './world.js';
 import { RunView } from './runview.js';
+import { chaserGeometry } from './spooky.js';
 import { makeAtlas } from './atlas.js';
 import { RunSim, autopilot } from '../sim/sim.js';
 import { AREAS } from '../sim/config.js';
@@ -34,6 +35,8 @@ export class Engine {
     bt.position.y = 0.02; this.blob = bt; this.scene.add(bt);
     this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 20), new THREE.MeshStandardMaterial({ color: '#8fdcff', transparent: true, opacity: 0.24, roughness: 0.1, emissive: '#2aa5e8', emissiveIntensity: 0.5, depthWrite: false }));
     this.scene.add(this.bubble); this.bubble.visible = false;
+
+    this.ghost = new THREE.Mesh(chaserGeometry(), this.mat); this.ghost.castShadow = true; this.ghost.visible = false; this.ghost.rotation.order = 'YXZ'; this.scene.add(this.ghost);
 
     this.phase = 'menu'; this.sim = null; this.t = 0; this.shake = 0; this.focus = 'menu'; this.hudT = 0;
     this.camPos = new V(1.6, 1.4, -5); this.look = new V(0, 0.9, 0); this.fov = 40;
@@ -113,7 +116,8 @@ export class Engine {
   }
 
   start(setup) {
-    this.sim = new RunSim({ seed: (Math.random() * 2 ** 31) | 0, ...setup });
+    this.setup = { seed: (Math.random() * 2 ** 31) | 0, area: 'desa', ...setup };
+    this.sim = new RunSim(this.setup);
     this.view.clear(); this.world.start = this.audio.area = setup.area ?? 'desa'; this.world.reset();
     this.phase = 'run'; this.t = 0; this.celebrate = 0; this.shake = 0;
     this.ch.pose.y = 0; this.ch.play('run'); this.sendHud();
@@ -138,7 +142,7 @@ export class Engine {
 
   sendHud() {
     const s = this.sim;
-    this.on('hud', { money: s.money, dist: Math.floor(s.dist), score: Math.floor(s.score), mult: s.mult, comboK: s.comboMult >= 5 ? 1 : (s.combo % 15) / 15, active: { ...s.active }, max: s.power, danger: s.p.stumbleT > 0 });
+    this.on('hud', { money: s.money, dist: Math.floor(s.dist), score: Math.floor(s.score), mult: s.mult, comboK: s.comboMult >= 5 ? 1 : (s.combo % 15) / 15, chase: s.chase, active: { ...s.active }, max: s.power, danger: s.p.stumbleT > 0 });
   }
 
   events() {
@@ -149,9 +153,9 @@ export class Engine {
         audio.play(ev.item === 'koin' ? 'coin' : ev.item === 'celengan' ? 'bonus' : 'note', sim.combo);
         view.burst(ev.x, ev.y, pz, ev.item === 'koin' ? ['#ffd23c', '#fff3b0'] : ['#b8ffb0', '#ffe07a', '#ffffff'], ev.item === 'koin' ? 5 : 14, 3);
         if (ev.item !== 'koin') { ch.collect(); this.on('pop', { text: `+Rp${ev.value.toLocaleString('id-ID')}`, big: ev.item === 'celengan' }); }
-      } else if (ev.type === 'rise') { audio.play('muncul'); this.shake = Math.max(this.shake, 0.22); view.burst(ev.x, 0.15, -ev.ahead, ['#6b5a4e', '#4a3f3a', '#a6ff7a'], 16, 5, 1.8); } else if (ev.type === 'area') { audio.area = ev.area; audio.play('area'); this.on('pop', { text: `${AREAS[ev.area].pop} · uang ×${AREAS[ev.area].reward.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'power') { audio.play('power'); ch.collect(); view.burst(ev.x, ev.y, pz, ['#8fdcff', '#ffffff', '#ffd23c'], 20, 4, 1.2); this.on('pop', { text: { magnet: 'Magnet Uang!', dobel: 'Dobel Cuan!', perisai: 'Payung Pelindung!' }[ev.power], big: true }); } else if (ev.type === 'milestone') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `${ev.dist.toLocaleString('id-ID')} m! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'jump') { audio.play('jump'); view.burst(sim.p.x, 0.1, 0, ['#d8cbb0'], 5, 1.6, 1.2, 3); } else if (ev.type === 'slide') { audio.play('slide'); view.burst(sim.p.x, 0.1, -0.4, ['#d8cbb0', '#bfb297'], 10, 2, 1.3, 3); } else if (ev.type === 'land') view.burst(sim.p.x, sim.p.y + 0.08, 0, ['#d8cbb0'], 6, 1.6, 1.1, 3); else if (ev.type === 'lane') audio.play('lane'); else if (ev.type === 'stumble') { audio.play('bump'); this.shake = 0.35; this.on('pop', { text: 'Awas!', bad: true }); this.on('buzz', 60); } else if (ev.type === 'shield') { audio.play('shield'); this.shake = 0.3; view.burst(ev.x, 0.9, -0.6, ['#8fdcff', '#ffffff', '#2aa5e8'], 34, 6, 1.6); this.on('pop', { text: 'Payung menahan tabrakan!', big: true }); } else if (ev.type === 'over') {
+      } else if (ev.type === 'chase') { audio.play('hantu'); this.lunge = 1; this.on('pop', { text: 'Kuntilanak mengejarmu!', bad: true }); this.on('pop', { text: 'Ambil uang supaya dia menjauh' }); } else if (ev.type === 'escape') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `Lolos dari hantu! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'rise') { audio.play('muncul'); this.shake = Math.max(this.shake, 0.22); view.burst(ev.x, 0.15, -ev.ahead, ['#6b5a4e', '#4a3f3a', '#a6ff7a'], 16, 5, 1.8); } else if (ev.type === 'area') { audio.area = ev.area; audio.play('area'); this.on('pop', { text: `${AREAS[ev.area].pop} · uang ×${AREAS[ev.area].reward.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'power') { audio.play('power'); ch.collect(); view.burst(ev.x, ev.y, pz, ['#8fdcff', '#ffffff', '#ffd23c'], 20, 4, 1.2); this.on('pop', { text: { magnet: 'Magnet Uang!', dobel: 'Dobel Cuan!', perisai: 'Payung Pelindung!' }[ev.power], big: true }); } else if (ev.type === 'milestone') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `${ev.dist.toLocaleString('id-ID')} m! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'jump') { audio.play('jump'); view.burst(sim.p.x, 0.1, 0, ['#d8cbb0'], 5, 1.6, 1.2, 3); } else if (ev.type === 'slide') { audio.play('slide'); view.burst(sim.p.x, 0.1, -0.4, ['#d8cbb0', '#bfb297'], 10, 2, 1.3, 3); } else if (ev.type === 'land') view.burst(sim.p.x, sim.p.y + 0.08, 0, ['#d8cbb0'], 6, 1.6, 1.1, 3); else if (ev.type === 'lane') audio.play('lane'); else if (ev.type === 'stumble') { audio.play('bump'); this.shake = 0.35; this.on('pop', { text: 'Awas!', bad: true }); this.on('buzz', 60); } else if (ev.type === 'shield') { audio.play('shield'); this.shake = 0.3; view.burst(ev.x, 0.9, -0.6, ['#8fdcff', '#ffffff', '#2aa5e8'], 34, 6, 1.6); this.on('pop', { text: 'Payung menahan tabrakan!', big: true }); } else if (ev.type === 'over') {
         this.phase = 'ending'; this.t = 0; this.shake = ev.cause === 'fall' ? 0.15 : 0.6;
-        audio.play(ev.cause === 'fall' ? 'fall' : 'crash'); ch.play(ev.cause === 'fall' ? 'hole' : 'crash'); if (sim.area === 'horor' && /^(npc|tangan|bangkit)/.test(ev.kind)) audio.play('hantu'); this.on('buzz', 180);
+        audio.play(ev.cause === 'fall' ? 'fall' : 'crash'); ch.play(ev.cause === 'fall' ? 'hole' : 'crash'); if (ev.cause === 'caught' || sim.area === 'horor' && /^(npc|tangan|bangkit)/.test(ev.kind)) audio.play('hantu'); this.on('buzz', 180);
         if (ev.cause !== 'fall') view.burst(sim.p.x, 1, -0.3, ['#ffffff', '#ffd23c'], 22, 4.5, 1.3);
       }
     }
@@ -186,7 +190,7 @@ export class Engine {
       ch.play(st ? 'stumble' : p.slideT > 0 ? 'slide' : !p.grounded ? (p.vy > -3.5 ? 'jump' : 'fall') : 'run');
       if ((this.celebrate -= dt) > 0) ch.override = 'ketawa'; else if (p.stumbleT > 0) ch.override = 'kaget';
     } else if (this.phase === 'ending') {
-      if (this.t > (sim.cause === 'fall' ? 1.05 : 1.5)) { this.phase = 'over'; this.t = 0; this.clearStage(); this.on('over', sim.result()); ch.play(this.record ? 'happy' : 'sad'); }
+      if (this.t > (sim.cause === 'fall' ? 1.05 : 1.5)) { this.phase = 'over'; this.t = 0; this.clearStage(); this.on('over', { ...sim.result(), seed: this.setup.seed, area: this.setup.area, difficulty: this.setup.difficulty }); ch.play(this.record ? 'happy' : 'sad'); }
     } else if (this.phase === 'menu' && ch.anim !== 'idle' && this.t > 2.6) ch.play('idle');
     else if (this.phase === 'menu' && ch.anim === 'idle' && ch.t > 7) { ch.play('sapa'); this.t = 0; }
 
@@ -210,11 +214,41 @@ export class Engine {
     const sh = sim && sim.active.perisai > 0; this.bubble.visible = !!sh;
     if (sh) { this.bubble.position.set(root.position.x, y + 0.8, z); this.bubble.scale.setScalar(1 + Math.sin(this.t * 6) * 0.03); this.bubble.material.opacity = sim.active.perisai < 2 ? 0.12 + 0.14 * Math.abs(Math.sin(this.t * 9)) : 0.24; }
 
+    this.haunt(sdt, root.position);
     this.world.update(sdt, sim ? sim.dist : 0, this.phase === 'run');
     this.fill.intensity = damp(this.fill.intensity, behind ? 0 : 2.1, 4, dt);
     this.view.update(sdt, sim);
     this.camera(dt, root.position);
     this.audio.tempo = this.phase === 'run' ? sim.speed / 12 : 1;
+  }
+
+  /** Kuntilanak: melayang di belakang pemain, makin dekat makin terlihat; menampakkan diri dulu saat mulai mengejar. */
+  haunt(dt, p) {
+    const g = this.ghost; const s = this.sim; const caught = s?.cause === 'caught';
+    if (!s || this.phase === 'menu' || (s.chase === null && !caught) || (s.over && !caught)) { g.visible = false; return; }
+    if (!g.visible) { g.visible = true; g.position.set(p.x, 0.3, 7); }
+    this.lunge = Math.max(0, (this.lunge ?? 0) - dt / 2.6);
+    const c = Math.max(s.chase ?? 0, this.lunge > 0 ? 0.62 : 0);
+    const over = this.phase === 'over'; const side = 1; // selalu di satu sisi, supaya tidak melintas menutupi pemain
+    const z = caught ? p.z + (over ? 0.75 : 0.5) : 5.2 - 4.9 * c;
+    g.position.x = damp(g.position.x, p.x + side * (over ? 0.62 : caught ? 0.15 : 0.85), over ? 5 : 14, dt);
+    g.position.z = damp(g.position.z, z, caught ? 9 : 4, dt);
+    g.position.y = 0.3 + Math.sin(this.t * 2.6) * 0.12;
+    g.rotation.set(caught ? 0.12 : 0.28, Math.PI, Math.sin(this.t * 3.1) * 0.08);
+  }
+
+  /** Foto adegan untuk kartu skor. */
+  photo(w, h) {
+    const { r, ch } = this; const c = ch.root.position; const t = ch.b.tall; const was = ch.anim;
+    ch.play('happy'); ch.override = this.sim?.cause === 'caught' ? 'kaget' : 'ketawa'; for (let i = 0; i < 24; i++) ch.update(1 / 30, 0);
+    const cam = new THREE.PerspectiveCamera(33, w / h, 0.1, 900);
+    cam.position.set(c.x + 0.45, 1.3 * t, c.z - 4.7 * t); cam.lookAt(c.x + 0.1, 0.72 * t, c.z);
+    const size = r.getSize(new THREE.Vector2()); const dpr = r.getPixelRatio();
+    r.setPixelRatio(1); r.setSize(w, h, false); r.render(this.scene, cam);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(r.domElement, 0, 0);
+    r.setPixelRatio(dpr); r.setSize(size.x, size.y, false);
+    ch.override = null; ch.play(was); r.render(this.scene, this.cam);
+    return cv;
   }
 
   camera(dt, c) {
