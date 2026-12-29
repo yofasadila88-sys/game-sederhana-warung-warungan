@@ -12,7 +12,17 @@ export const selisihSudut = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b
 
 export async function muatKarakter(url, kemajuan) {
   const pemuat = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await pemuat.loadAsync(url, e => e.total && kemajuan?.(e.loaded / e.total));
+  // sebagian penampil melarang fetch(blob:); tekstur dimuat lewat <img> sebagai gantinya
+  const u = URL.createObjectURL(new Blob(['x']));
+  const bolehBlob = await fetch(u).then(() => true, () => false); URL.revokeObjectURL(u);
+  if (!bolehBlob) pemuat.register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'tekstur_img' }; });
+  const muat = x => pemuat.loadAsync(x, e => e.total && kemajuan?.(Math.min(1, e.loaded / e.total)));
+  let gltf;
+  try { gltf = await muat(url); }
+  catch (e) {                                          // WebAssembly diblokir: pakai GLB standar tanpa kompresi
+    if (!url.includes('.web.glb')) throw e;
+    gltf = await muat(url.replace('.web.glb', '.glb'));
+  }
   return new Karakter(gltf);
 }
 
