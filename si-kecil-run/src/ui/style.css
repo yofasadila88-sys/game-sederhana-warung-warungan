@@ -154,3 +154,6 @@ dt { font-size: 13px; color: #565260; } dt mark { display: block; width: max-con
   .hint { padding: 8px; width: 210px; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .play, .panel, .card { animation: none; } }
+/* semua karakter terlihat sekaligus, juga di HP */
+.goods.cast { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 480px) { .goods.cast { gap: 6px; } .goods.cast article { padding: 7px; } .goods.cast h3 { font-size: 16px; } .goods.cast .btn { font-size: 14px; padding: 6px 2px; } }

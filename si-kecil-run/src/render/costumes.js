@@ -53,7 +53,28 @@ function batik(c, w, h, a, b, d) {
   }
 }
 
+// Kebaya kantor ungu bermotif daun dan sulur
+const UNGU = '#4d2042';
+const leaf = (c, x, y, s, a) => {
+  c.save(); c.translate(x, y); c.scale(s, s); c.rotate(a); c.fillStyle = '#ad95b3';
+  for (const r of [-1, 0, 1, 2.5]) { c.save(); c.rotate(r); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-13, -22, 0, -50); c.quadraticCurveTo(13, -22, 0, 0); c.fill(); c.strokeStyle = UNGU; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -4); c.lineTo(0, -42); c.stroke(); c.restore(); }
+  c.restore();
+};
+const vine = (c, x, y, s) => { c.strokeStyle = 'rgba(173,149,179,.5)'; c.lineWidth = 2.5; c.beginPath(); for (let t = 0; t < 9; t += 0.3) { const r = s * (1 - t / 10); c.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); } c.stroke(); };
+
 const DEF = {
+  mutia: {
+    shorts: '#222127', shirt: (c, w, h) => {
+      c.fillStyle = UNGU; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 22; i++) vine(c, (i * 197) % w, h * (0.42 + ((i * 37) % 55) / 100), 16 + (i % 4) * 7);
+      for (let i = 0; i < 12; i++) leaf(c, (i + 0.4) * (w / 12), h * (0.87 + (i % 2) * 0.07), 0.95, i * 1.3);
+      leaf(c, w * 0.6, h * 0.36, 0.85, 0.4); leaf(c, w * 0.42, h * 0.62, 0.7, -0.6);
+      c.fillStyle = '#3a1632'; c.fillRect(w / 2 - 3, 0, 6, h);
+      c.fillStyle = '#d9a47c'; c.beginPath(); c.moveTo(w / 2 - 26, 0); c.lineTo(w / 2 + 26, 0); c.lineTo(w / 2, h * 0.13); c.fill(); // belahan kerah kecil
+      c.fillStyle = '#e6dfe8'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(w / 2 + 9, h * (0.2 + i * 0.15), 5, 0, 7); c.fill(); }
+    },
+    sleeve: (c, w, h) => { c.fillStyle = UNGU; c.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) { vine(c, i * 105 + 40, 50, 15); leaf(c, i * 105 + 80, h * 0.8, 0.5, i); } c.fillStyle = '#ad95b3'; for (let x = 0; x < w; x += 14) { c.beginPath(); c.arc(x, h - 9, 3, 0, 7); c.fill(); } },
+  },
   hiu: {
     shorts: '#262f4c', shirt: (c, w, h) => { stripes('#f2cf5b', INK)(c, w, h); collar(c, w, '#f2cf5b'); shark(c, w * 0.5, h * 0.6, 1.35); },
     sleeve: stripes('#f2cf5b', INK, 4),

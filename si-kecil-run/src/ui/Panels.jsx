@@ -11,6 +11,7 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
+  'Batik Ungu': 'radial-gradient(circle,#ad95b3 0 3px,#4d2042 4px) 0 0/18px 18px',
   'Kaos Manto 23': 'linear-gradient(#521225 12%,#7a1f38 12%)',
   'Kaos Hiu': 'repeating-linear-gradient(#f2cf5b 0 7px,#2c2a2a 7px 11px)', merahputih: 'linear-gradient(#d3262b 50%,#fff 50%)',
   batik: 'radial-gradient(circle at 50% 50%,#f8e4b4 0 2px,#d99a3e 2px 5px,#5b2a17 5px) 0 0/14px 14px', juragan: 'linear-gradient(90deg,#f4f1e8 25%,#c23b2e 25% 75%,#f4f1e8 75%)',
@@ -50,7 +51,7 @@ export function Shop({ save, portrait, onBuy, onClose }) {
             {cost === undefined ? <span className="done">Maksimal</span> : <button className="btn price" disabled={save.money < cost} onClick={() => onBuy('upgrade', u.id)}>{rp(cost)}</button>}
           </article>
         );
-      }) : <div className="goods">{goods.map((g) => {
+      }) : <div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.map((g) => {
         const has = own.includes(g.id); const on = cur === g.id;
         return (
           <article key={g.id} className={on ? 'on' : ''}>

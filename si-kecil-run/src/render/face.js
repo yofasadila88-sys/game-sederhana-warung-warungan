@@ -4,6 +4,7 @@ export const FACE_W = 0.56; // lebar proyeksi tekstur wajah (satuan kepala)
 // Ciri wajah tiap karakter
 export const LOOKS = {
   syereyansh: { skin: '#d3976b', eye: 1.16, lid: 1, browY: 0.055, brow: [1.1, 1.25], blush: 0.38, mouthY: -0.137, mouth: 1.2, lipTop: '#c9605a', lip: '#cf6660', lipLow: '#e58d84', lipLine: '#8c3835' },
+  mutia: { skin: '#d9a47c', eye: 1.12, lid: 0.95, browY: 0.05, brow: [1.05, 1.7], blush: 0.2, mouthY: -0.14, mouth: 1.12, lipTop: '#b9555a', lip: '#c4646a', lipLow: '#d98486', lipLine: '#7d3238', lash: true },
   manto: { skin: '#b67c53', eye: 1.06, lid: 0.76, browY: 0.04, brow: [1.2, 2.5], blush: 0.1, mouthY: -0.148, mouth: 1.22, lipTop: '#94544a', lip: '#a3625a', lipLow: '#b9786c', lipLine: '#5c2b26', adult: true },
 };
 const N = 1024;
@@ -69,6 +70,7 @@ function draw(c, ex, L) {
       // garis bulu mata atas + lipatan kelopak
       c.strokeStyle = '#2a1712'; c.lineWidth = 0.0062; c.beginPath(); c.moveTo(-w, -0.006);
       c.bezierCurveTo(-w * 0.55, h * 1.15, w * 0.6, h * 1.2, w + 0.004, 0.004); c.stroke();
+      if (L.lash) { c.lineWidth = 0.0055; c.beginPath(); c.moveTo(w * 0.7, h * 0.55); c.quadraticCurveTo(w, h * 0.35, w + 0.011, h * 0.42); c.stroke(); }
       c.strokeStyle = 'rgba(120,62,42,.5)'; c.lineWidth = 0.0026; c.beginPath(); c.moveTo(-w * 0.8, 0.013);
       c.bezierCurveTo(-w * 0.4, h * 1.5, w * 0.6, h * 1.55, w * 1.05, 0.012); c.stroke();
       c.strokeStyle = 'rgba(140,75,52,.45)'; c.beginPath(); c.moveTo(-w * 0.7, -0.017 * open); c.quadraticCurveTo(0, -h * 0.98, w * 0.85, -0.01); c.stroke();
@@ -77,7 +79,7 @@ function draw(c, ex, L) {
     // alis tipis dan lembut
     c.save(); c.translate(s * 0.086, L.browY + brow[0]); c.scale(s * L.brow[0], L.brow[1]); c.rotate(-brow[1]);
     const g = c.createLinearGradient(-0.045, 0, 0.05, 0); g.addColorStop(0, 'rgba(58,36,27,.35)'); g.addColorStop(0.4, 'rgba(48,30,24,.8)'); g.addColorStop(1, 'rgba(58,36,27,.25)');
-    if (L.adult) { c.fillStyle = 'rgba(30,20,17,.5)'; c.beginPath(); c.moveTo(-0.04, -0.005); c.quadraticCurveTo(0.005, 0.014, 0.047, -0.005); c.quadraticCurveTo(0.005, 0.005, -0.04, -0.009); c.fill(); }
+    if (L.adult || L.lash) { c.fillStyle = 'rgba(30,20,17,.5)'; c.beginPath(); c.moveTo(-0.04, -0.005); c.quadraticCurveTo(0.005, 0.014, 0.047, -0.005); c.quadraticCurveTo(0.005, 0.005, -0.04, -0.009); c.fill(); }
     c.fillStyle = g; c.beginPath(); c.moveTo(-0.043, -0.004); c.quadraticCurveTo(0.005, 0.017, 0.05, -0.005); c.quadraticCurveTo(0.005, 0.006, -0.043, -0.01); c.fill();
     c.restore();
     // lubang hidung
