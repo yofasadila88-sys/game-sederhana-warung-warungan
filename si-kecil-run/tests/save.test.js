@@ -45,10 +45,10 @@ test('beli hanya bila uang cukup; memakai ulang gratis', () => {
 });
 test('karakter harus dibeli dulu; simpanan lama tetap terbaca', () => {
   let s = fresh();
-  s.money = 499999;
+  s.money = 299999;
   assert.equal(buy(s, 'char', 'manto'), s);
   assert.equal(sanitize({ ...s, char: 'manto' }).char, 'syereyansh', 'tidak bisa dipakai tanpa dibeli');
-  s.money = 500000;
+  s.money = 300000;
   s = buy(s, 'char', 'manto');
   assert.deepEqual([s.money, s.char], [0, 'manto']);
   assert.ok(Math.abs(runSetup(s).bonus - 0.1) < 1e-9);
