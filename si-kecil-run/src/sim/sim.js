@@ -1,6 +1,6 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
-  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt,
+  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE,
 } from './config.js';
 import { Spawner, mulberry32 } from './spawner.js';
 
@@ -15,7 +15,7 @@ export class RunSim {
     this.diff = DIFFICULTY[difficulty];
     this.power = power;
     this.bonus = bonus;
-    this.spawner = new Spawner(mulberry32(seed), this.diff);
+    this.spawner = new Spawner(mulberry32(seed), this.diff, (s) => areaAt(area, s));
     this.obstacles = [];
     this.items = [];
     this.events = [];
@@ -141,7 +141,13 @@ export class RunSim {
 
   moveObstacles() {
     for (const o of this.obstacles) {
-      const { approach, cross } = o.def;
+      const { approach, cross, rise } = o.def;
+      if (rise) {
+        const t = (o.s0 - this.dist) / this.speedAt(o.s0);
+        const k = Math.min(1, Math.max(0, (RISE.from - t) / (RISE.from - RISE.to)));
+        if (k > 0 && !o.rise) this.emit('rise', { x: o.x, ahead: o.s0 - this.dist, kind: o.kind });
+        o.rise = k;
+      }
       if (!approach && !cross) continue;
       // Posisi adalah fungsi jarak pemain: tepat di s0 saat pemain tiba, jadi selalu adil.
       const rel = Math.min(MOVE_RANGE, o.s0 - this.dist);

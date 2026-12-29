@@ -24,15 +24,37 @@ const LAGU = {
     const k = i % 16;
     if (k === 0) for (const n of [akar, ...nada]) suara(ctx, bus, t, hz(n), 0.1, dur * 19, 'sine', dur * 5);
     if (lari ? k % 2 === 0 : k % 4 === 0) petik(ctx, bus, t, hz(nada[[0, 1, 2, 1][(k >> 1) % 4]] + 12), 0.13, 1.3);
+    const [m, p] = { 4: [81, 6], 10: [78, 5], 20: [78, 4], 24: [76, 3], 27: [74, 5], 36: [74, 4], 40: [79, 7], 52: [76, 4], 56: [73, 6] }[i] ?? []; // siulan lapang
+    if (m) { suara(ctx, bus, t, hz(m), 0.13, dur * p, 'sine', 0.09); suara(ctx, bus, t + 0.35, hz(m), 0.04, dur * p, 'sine', 0.09); }
   },
-  // Horor: dengung sumbang, detak jantung, dan kotak musik yang fals
+  // Horor: dentum berat, dawai sumbang yang merayap naik, bisikan, detak jantung, dan kotak musik fals
   horor(ctx, bus, noise, i, t, dur, lari) {
-    if (i % 32 === 0) for (const f of [55, 58.4, 110.7, 156]) suara(ctx, bus, t, f, f < 100 ? 0.3 : 0.08, dur * 36, 'sine', dur * 12);
-    if (i % 8 === 0 || i % 8 === 2) detak(ctx, bus, t, i % 8 ? 0.5 : 0.85);
-    const m = { 4: 88, 7: 87, 10: 83, 20: 84, 23: 82, 26: 76, 44: 87, 50: 82, 53: 81 }[i];
-    if (m) { suara(ctx, bus, t, hz(m) * (1 + 0.009 * Math.sin(i * 3)), 0.09, 1.5); suara(ctx, bus, t, hz(m) * 3.01, 0.025, 0.5); }
+    if (i % 32 === 0) { suara(ctx, bus, t, 62, 0.95, 2.4, 'sine', 0.01).frequency.exponentialRampToValueAtTime(27, t + 1.4); for (const f of [55, 58.3, 82.4]) gesek(ctx, bus, t, f, f, 0.16, dur * 33, 420, 5); }
+    if (i % 32 === 14) for (const f of [233, 247, 262]) gesek(ctx, bus, t, f, f * 0.97, 0.06, dur * 12, 1100, 8.5);
+    if (i === 44) for (const f of [311, 330, 352]) gesek(ctx, bus, t, f, f * 2.05, 0.085, dur * 19, 2600, 11); // merayap naik sampai putus di awal putaran
+    if (i % 8 === 0 || i % 8 === 2) detak(ctx, bus, t, i % 8 ? 0.55 : 0.95);
+    if (lari && i % 2 === 0) gesek(ctx, bus, t, ...Array(2).fill(hz([40, 41, 40, 46, 40, 41, 47, 46][(i >> 1) % 8])), i % 16 ? 0.22 : 0.32, dur * 1.1, 700, 0);
+    const m = { 4: 88, 7: 87, 10: 83, 20: 84, 23: 82, 26: 76, 36: 88, 39: 82, 42: 81 }[i];
+    if (m) { suara(ctx, bus, t, hz(m) * (1 + 0.012 * Math.sin(i * 3)), 0.13, 1.6); suara(ctx, bus, t, hz(m) * 3.01, 0.035, 0.5); }
+    if ([18, 19, 21, 22, 52, 53, 55].includes(i)) bisik(ctx, bus, noise, t, dur * 1.5, 1900 + (i % 4) * 500);
   },
 };
+/** Dawai gesek: gergaji yang diredam, dengan getar `tremolo` Hz (0 = pendek menghentak). */
+function gesek(ctx, bus, t, f0, f1, vol, len, terang, tremolo) {
+  const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  f.type = 'lowpass'; f.frequency.value = terang; const naik = tremolo ? len * 0.4 : 0.015;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + naik); g.gain.linearRampToValueAtTime(0.0001, t + len);
+  o.connect(f).connect(g); o.start(t); o.stop(t + len + 0.03);
+  if (!tremolo) { g.connect(bus); return; }
+  const a = ctx.createGain(); a.gain.value = 0.7; const l = ctx.createOscillator(); const d = ctx.createGain(); l.frequency.value = tremolo; d.gain.value = 0.3;
+  l.connect(d).connect(a.gain); g.connect(a).connect(bus); l.start(t); l.stop(t + len + 0.03);
+}
+function bisik(ctx, bus, noise, t, len, freq) {
+  const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(freq, t); f.frequency.linearRampToValueAtTime(freq * 0.7, t + len);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.4, t + len * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + len + 0.03);
+}
 
 export function suara(ctx, bus, t, f, vol, len, type = 'sine', attack = 0.004) {
   const o = ctx.createOscillator(); const g = ctx.createGain();

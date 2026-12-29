@@ -39,6 +39,23 @@ export function ghostParts() {
   return [{ body: make(pocong) }, { body: make((b) => kunti(b, false)), arm: a.build() }, { body: make(tuyul) }, { body: make(pocong) }];
 }
 
+function tangan(b) { // tangan zombi mencuat dari aspal
+  for (const [x, z, h, tilt] of [[-0.48, 0.05, 0.62, 0.18], [0.02, -0.1, 0.74, -0.08], [0.5, 0.08, 0.58, -0.24]]) {
+    const c = '#8fae7c'; const X = x - Math.sin(tilt) * h; const o = { glow: 1.6, shade: 0.35 };
+    b.rod([x, -0.25, z], [x - Math.sin(tilt) * h * 0.72, h * 0.72, z], 0.075, c, o); b.torus(0.085, 0.035, '#5a4a52', [x - Math.sin(tilt) * h * 0.2, h * 0.22, z], [PI / 2, 0, 0], { seg: 10 });
+    b.ball(0.12, c, [X, h * 0.84, z], [1, 1, 0.55], o);
+    for (let i = 0; i < 4; i++) { const a = (i - 1.5) * 0.32 - tilt; const p = [X + Math.sin(a) * 0.13, h * 0.86 + Math.cos(a) * 0.12, z]; const q = [p[0] + Math.sin(a) * 0.12, p[1] + 0.12, z + 0.05]; b.rod(p, q, 0.03, c, o); b.rod(q, [q[0] + Math.sin(a) * 0.03, q[1] + 0.03, z + 0.14], 0.025, c, o); b.ball(0.026, '#2c3328', [q[0] + Math.sin(a) * 0.03, q[1] + 0.03, z + 0.15]); }
+    b.rod([X + 0.09, h * 0.78, z], [X + 0.21, h * 0.9, z + 0.05], 0.032, c, o);
+  }
+}
+/** Retakan aspal bercahaya: petunjuk bahwa sesuatu akan muncul di sini. */
+export const crackGeometry = () => make((b) => {
+  const disc = (r, y, c, o) => { const g = new THREE.CircleGeometry(r, 18).rotateX(-PI / 2); const p = g.attributes.position; for (let i = 1; i < p.count; i++) { const k = i % 2 ? 1 : 0.72; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.75); } b.add(g, c, [0, y, 0], [0, 0, 0], { shade: 0, ...o }); };
+  disc(0.98, 0.014, '#7dff5a', { glow: 1.7 }); disc(0.82, 0.02, '#17120f');
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; b.box(0.06, 0.012, 0.6, '#7dff5a', [Math.cos(a) * 1.02, 0.012, Math.sin(a) * 0.8], [0, -a + PI / 2, 0], { glow: 1.7, shade: 0 }); }
+  for (let i = 0; i < 11; i++) { const a = i * 0.57; b.add(new THREE.DodecahedronGeometry(0.07 + (i % 3) * 0.03), i % 2 ? '#6d6a72' : '#524f58', [Math.cos(a) * 0.88, 0.04, Math.sin(a) * 0.66], [i, i, 0]); }
+});
+
 // ---------- wujud rintangan per area (ukuran tabrakan mengikuti OBSTACLES) ----------
 function headlights(b, x, y, z) { for (const s of x ? [-1, 1] : [0]) b.ball(0.13, '#fff0b8', [s * x, y, z], [1, 0.8, 0.5], FIRE); }
 function nisan(b, x, z, h = 0.8, tilt = 0) { b.rbox(0.5, h, 0.14, 0.06, '#a5a8b2', [x, h / 2, z], [0, 0, tilt], { shade: 0.3 }); b.ball(0.25, '#a5a8b2', [x - Math.sin(tilt) * h * 0.9, h * 0.95, z], [1, 0.75, 0.28]); b.box(0.28, 0.035, 0.02, '#5d6069', [x, h * 0.68, z + 0.08], [0, 0, tilt]); b.box(0.2, 0.03, 0.02, '#5d6069', [x, h * 0.55, z + 0.08], [0, 0, tilt]); }
@@ -77,6 +94,8 @@ export function obstacleVariants() {
         b.ball(0.12, '#ffae45', [0, 1.45, 0.45], [1, 1.3, 1], FIRE);
       })],
       npc: [pocong, kunti, tuyul].map((f) => make((b) => f(b))),
+      tangan: [make(tangan)],
+      bangkit: [pocong, kunti].map((f) => make((b) => f(b))),
       npcJalan: [kunti, pocong].map((f) => make((b) => f(b))),
       motor: ['#8a2f2f', '#4d5a86'].map((c) => make((b) => motor(b, c))),
       mobil: ['#7d8296', '#8a4a44'].map((c) => make((b) => car(b, c))),

@@ -2,7 +2,7 @@
 import { mainkan, kayu } from './lagu.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const MUSIC_VOL = 0.15; // latar tipis di bawah suara alam
+const MUSIC_VOL = 0.22; // tetap di bawah suara alam
 const ALAM_VOL = 1;
 
 export class Audio {
@@ -98,6 +98,10 @@ export class Audio {
       case 'shield': this.noise(t, 0.3, 3000, 0.3); this.tone(900, t, 0.35, { to: 220, vol: 0.25 }); break;
       case 'crash': this.noise(t, 0.45, 380, 0.9, this.sBus, 'lowpass'); this.tone(170, t, 0.4, { to: 42, type: 'sawtooth', vol: 0.25 }); [67, 64, 60, 55].forEach((m, i) => this.tone(hz(m), t + 0.45 + i * 0.16, 0.26, { type: 'triangle', vol: 0.22 })); break;
       case 'hantu': this.tawa(t + 0.35, 0.2, this.sBus); break;
+      case 'muncul': // tanah pecah lalu jeritan dawai sumbang
+        this.tone(95, t, 0.5, { to: 32, vol: 0.6 }); this.noise(t, 0.3, 420, 0.7, this.sBus, 'lowpass');
+        for (const f of [622, 659, 932, 988]) this.tone(f, t + 0.03, 0.55, { to: f * 1.12, type: 'sawtooth', vol: 0.055 });
+        break;
       case 'area': up([60, 64, 67, 72], 0.09, { type: 'triangle', vol: 0.22 }); break;
       case 'fall': this.tone(850, t, 0.85, { to: 110, vol: 0.28 }); this.noise(t + 0.85, 0.25, 260, 0.8, this.sBus, 'lowpass'); break;
       case 'record': up([69, 69, 72, 76, 77, 76, 77, 81], 0.11, { type: 'triangle', vol: 0.32 }); break;

@@ -33,7 +33,11 @@ export const OBSTACLES = {
   gerobak:  { w: 1.3, d: 1.7, y0: 0, y1: 2.0, act: null },
   npc:      { w: 0.5, d: 0.45, y0: 0, y1: 1.65, act: null },
   npcJalan: { w: 0.5, d: 0.45, y0: 0, y1: 1.65, act: null, cross: 0.11 },
+  // khusus area horor: bangkit dari bawah jalan saat pemain mendekat
+  tangan:   { w: 1.5, d: 0.6, y0: 0, y1: 0.85, act: 'jump', rise: true },
+  bangkit:  { w: 0.6, d: 0.5, y0: 0, y1: 1.65, act: null, rise: true },
 };
+export const RISE = { from: 1.3, to: 0.95 }; // detik sebelum pemain tiba: mulai muncul, selesai muncul
 export const MOVE_RANGE = 60; // jarak (m) saat rintangan bergerak mulai bergerak
 
 export const MONEY = {

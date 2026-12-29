@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -94,4 +94,27 @@ test('area berganti tiap 1.000 m, berputar, dan mengubah nilai uang', () => {
   run(sim, 2100);
   assert.deepEqual(sim.events.filter((e) => e.type === 'area').map((e) => e.area), ['bukit', 'horor']);
   assert.equal(sim.pay(1000), 1625); // 1000 x 1,25 (Normal) x 1,3 (Horor)
+});
+test('area horor: makhluk muncul dari bawah, hanya di sana, dan selalu bisa dihindari', () => {
+  let n = 0;
+  for (const difficulty of Object.keys(DIFFICULTY)) for (let seed = 1; seed <= 40; seed++) {
+    const sim = new RunSim({ seed, difficulty, area: 'horor' });
+    while (!sim.over && sim.dist < 4000) {
+      autopilot(sim); sim.step(1 / 60);
+      for (const e of sim.drain()) if (e.type === 'rise') { n++; assert.ok(e.ahead / sim.speed > 1, 'waktu bereaksi lebih dari 1 detik'); }
+      for (const o of sim.obstacles) if (o.def.rise) assert.equal(areaAt('horor', o.s0), 'horor');
+    }
+    assert.ok(!sim.over, `${difficulty} seed ${seed} berhenti di ${sim.dist.toFixed(0)} m`);
+  }
+  assert.ok(n > 500, `terlalu jarang: ${n}`);
+});
+test('rintangan yang muncul sudah berdiri penuh sebelum pemain tiba', () => {
+  for (const kind of ['tangan', 'bangkit']) {
+    const sim = place(kind, 40);
+    run(sim, 40 - sim.speedAt(40) * RISE.from - 0.5);
+    assert.equal(sim.obstacles[0].rise, 0, 'masih di bawah');
+    run(sim, 40 - sim.speedAt(40) * RISE.to + 0.5);
+    assert.equal(sim.obstacles[0].rise, 1);
+  }
+  assert.ok(!run(place('tangan'), 40, once(15.6, (s) => s.jump())).over, 'tangan bisa dilompati');
 });

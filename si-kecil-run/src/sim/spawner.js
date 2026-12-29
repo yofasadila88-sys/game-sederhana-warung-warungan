@@ -19,7 +19,8 @@ const BLOCKS = ['motor', 'mobil', 'gerobak', 'npc', 'barang', 'pagar'];
  * jalur dari baris sebelumnya, sehingga lintasan selalu bisa diselesaikan.
  */
 export class Spawner {
-  constructor(rng, diff) {
+  constructor(rng, diff, areaOf = () => 'desa') {
+    this.areaOf = areaOf;
     this.rng = rng;
     this.diff = diff;
     this.nextS = 45;
@@ -53,6 +54,7 @@ export class Spawner {
   row(s, v, obstacles, items) {
     const r = this.rng;
     const hard = 1 - Math.exp(-s / 1400);
+    const horor = this.areaOf(s) === 'horor';
     const prevLane = this.lane;
     const prevS = this.lastS;
 
@@ -68,7 +70,7 @@ export class Spawner {
       this.obstacle(obstacles, 'npcJalan', target, s, { dir: target === 0 ? -1 : target === 2 ? 1 : this.pick([-1, 1]) });
     } else {
       if (r() < 0.38 + 0.25 * hard && this.reserved[lane] < s) {
-        const kind = r() < 0.36 ? 'portal' : this.pick(JUMPS);
+        const kind = r() < 0.36 ? 'portal' : horor && r() < 0.5 ? 'tangan' : this.pick(JUMPS);
         act = OBSTACLES[kind].act;
         this.obstacle(obstacles, kind, lane, s, { dir: this.pick([-1, 1]) });
       }
@@ -78,7 +80,7 @@ export class Spawner {
         const p = placed === 0 ? 0.95 : 0.3 + this.diff.extra * (0.35 + 0.65 * hard);
         if (r() > p) continue;
         const moving = s > 120 && r() < 0.22 + 0.2 * hard;
-        this.obstacle(obstacles, moving ? this.pick(['motorJalan', 'mobilJalan']) : this.pick(BLOCKS), l, s);
+        this.obstacle(obstacles, moving ? this.pick(['motorJalan', 'mobilJalan']) : horor && r() < 0.38 ? 'bangkit' : this.pick(BLOCKS), l, s);
         placed++;
       }
     }
