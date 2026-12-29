@@ -95,6 +95,17 @@ test('Muntolip harus dibeli dulu', () => {
   assert.deepEqual([t.money, t.char], [0, 'muntolip']);
   assert.equal(sanitize({ ...s, char: 'muntolip' }).char, 'syereyansh');
 });
+test('skin khusus Mutia hanya bisa dibeli dan dipakai oleh Mutia', () => {
+  let s = { ...fresh(), money: 900000 };
+  assert.equal(buy(s, 'outfit', 'mutia2'), s, 'karakter lain ditolak');
+  s = buy(buy(s, 'char', 'mutia'), 'outfit', 'mutia2');
+  assert.deepEqual([s.money, s.outfit], [300000, 'mutia2']);
+  assert.equal(sanitize(JSON.parse(JSON.stringify(s))).outfit, 'mutia2');
+  const kid = buy(s, 'char', 'syereyansh');
+  assert.deepEqual([kid.outfit, kid.outfits.includes('mutia2')], ['hiu', true], 'dilepas, tapi tetap dimiliki');
+  assert.equal(sanitize({ ...s, char: 'syereyansh' }).outfit, 'hiu');
+  assert.equal(buy(buy(kid, 'char', 'mutia'), 'outfit', 'mutia2').money, 300000);
+});
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;
   const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);

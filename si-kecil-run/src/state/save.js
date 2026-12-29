@@ -24,6 +24,9 @@ export const dateKey = (d = new Date()) =>
 
 const num = (v, max = 1e12) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0);
 
+/** Skin khusus dilepas bila karakternya bukan pemilik skin itu. */
+const fitOutfit = (s) => { const { only } = OUTFITS.find((o) => o.id === s.outfit); if (only && only !== s.char) s.outfit = 'hiu'; };
+
 /** Merapikan data tersimpan: nilai rusak/asing diganti bawaan, sisanya dipertahankan. */
 export function sanitize(raw) {
   const s = fresh();
@@ -37,6 +40,7 @@ export function sanitize(raw) {
   s.outfits = own(raw.outfits, OUTFITS, 'hiu');
   s.shoes = own(raw.shoes, SHOES, 'putih');
   if (s.outfits.includes(raw.outfit)) s.outfit = raw.outfit;
+  fitOutfit(s);
   if (s.shoes.includes(raw.shoe)) s.shoe = raw.shoe;
   for (const u of UPGRADES) s.upgrades[u.id] = num(raw.upgrades?.[u.id], u.costs.length);
   s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
@@ -99,11 +103,13 @@ export function buy(s0, type, id) {
   }
   const [cat, own, slot] = type === 'char' ? [CHARACTERS, 'chars', 'char'] : type === 'outfit' ? [OUTFITS, 'outfits', 'outfit'] : [SHOES, 'shoes', 'shoe'];
   const it = cat.find((x) => x.id === id);
+  if (it.only && it.only !== s.char) return s0;
   if (!s[own].includes(id)) {
     if (s.money < it.price) return s0;
     s.money -= it.price; s[own].push(id);
   }
   s[slot] = id;
+  fitOutfit(s);
   return s;
 }
 

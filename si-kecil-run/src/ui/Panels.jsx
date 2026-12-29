@@ -11,6 +11,7 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
+  mutia2: 'linear-gradient(90deg,#f3f0f6 40%,#626a78 40% 60%,#f3f0f6 60%)',
   'Batik Ungu': 'radial-gradient(circle,#ad95b3 0 3px,#4d2042 4px) 0 0/18px 18px',
   'Kemeja Bunga Biru': 'radial-gradient(circle,#5c6eb8 0 3px,#f3f1ee 4px) 0 0/18px 18px',
   'Kaos Hitam Oki': 'linear-gradient(115deg,#1d1e24 42%,#50545e 42% 58%,#1d1e24 58%)',
@@ -55,7 +56,7 @@ export function Shop({ save, portrait, onBuy, onClose }) {
             {cost === undefined ? <span className="done">Maksimal</span> : <button className="btn price" disabled={save.money < cost} onClick={() => onBuy('upgrade', u.id)}>{rp(cost)}</button>}
           </article>
         );
-      }) : <div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.map((g) => {
+      }) : <div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.filter((g) => !g.only || g.only === save.char).map((g) => {
         const has = own.includes(g.id); const on = cur === g.id;
         return (
           <article key={g.id} className={on ? 'on' : ''}>

@@ -11,6 +11,7 @@ export const CHARACTERS = [
 // 'hiu' dan 'putih' adalah baju/alas kaki khas: tampilannya mengikuti karakter yang dipakai
 export const OUTFITS = [
   { id: 'hiu', name: 'Kaos Hiu', price: 0, bonus: 0 },
+  { id: 'mutia2', name: 'Kemeja Dasi Abu', price: 200000, bonus: 0.05, only: 'mutia', text: 'Skin khusus Mutia' }, // only: hanya untuk karakter ini
   { id: 'merahputih', name: 'Merah Putih', price: 120000, bonus: 0.03 },
   { id: 'batik', name: 'Batik Lebaran', price: 300000, bonus: 0.06 },
   { id: 'juragan', name: 'Juragan Warung', price: 700000, bonus: 0.1 },

@@ -71,6 +71,22 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  mutia2: {
+    shorts: '#737a87', shirt: (c, w, h) => {
+      const m = w / 2; const P = '#f3f0f6'; const G = '#626a78';
+      c.fillStyle = P; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#737a87'; c.fillRect(0, h * 0.84, w, h); c.fillStyle = '#5b6270'; c.fillRect(0, h * 0.84, w, 7); c.fillRect(0, h * 0.91, w, 3); // kemeja dimasukkan ke celana
+      c.strokeStyle = '#d5d0dc'; c.lineWidth = 3; c.beginPath(); c.moveTo(m + 14, h * 0.15); c.lineTo(m + 14, h * 0.84); c.stroke();
+      c.strokeRect(m + 74, h * 0.4, 72, 92); // saku
+      c.fillStyle = '#7d1f2b'; c.strokeStyle = '#e0b23c'; c.lineWidth = 4; c.beginPath(); c.moveTo(m + 90, h * 0.43); c.lineTo(m + 130, h * 0.43); c.lineTo(m + 130, h * 0.51); c.quadraticCurveTo(m + 128, h * 0.55, m + 110, h * 0.575); c.quadraticCurveTo(m + 92, h * 0.55, m + 90, h * 0.51); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f6d264'; c.font = '30px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', m + 110, h * 0.497);
+      c.fillStyle = G; c.strokeStyle = '#4d5462'; c.lineWidth = 3; // dasi
+      c.beginPath(); c.moveTo(m - 13, h * 0.13); c.lineTo(m + 13, h * 0.13); c.lineTo(m + 29, h * 0.72); c.lineTo(m, h * 0.82); c.lineTo(m - 29, h * 0.72); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(m - 27, h * 0.03); c.lineTo(m + 27, h * 0.03); c.lineTo(m + 15, h * 0.14); c.lineTo(m - 15, h * 0.14); c.closePath(); c.fill(); c.stroke();
+      for (const s of [-1, 1]) { c.fillStyle = '#fbf9fd'; c.strokeStyle = '#aca4b8'; c.lineWidth = 3; c.beginPath(); c.moveTo(m + s * 26, 0); c.lineTo(m + s * 30, h * 0.07); c.lineTo(m + s * 82, h * 0.2); c.lineTo(m + s * 150, 0); c.closePath(); c.fill(); c.stroke(); }
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#f3f0f6'; c.fillRect(0, 0, w, h); c.fillStyle = '#d5d0dc'; c.fillRect(0, h * 0.86, w, 3); },
+  },
   muntolip: {
     shorts: '#3a3836', shirt: (c, w, h) => {
       const m = w / 2;

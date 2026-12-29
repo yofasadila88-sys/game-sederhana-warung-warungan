@@ -18,7 +18,8 @@ const BODIES = {
     torso: [[0.166, -0.045], [0.169, 0.04], [0.168, 0.14], [0.163, 0.24], [0.158, 0.32], [0.135, 0.385], [0.085, 0.425], [0.06, 0.435]], depth: 0.9, belly: 0,
   },
   mutia: {
-    outfit: 'mutia', hair: 'cepol', long: true, native: 'pump', bracelet: true, tall: 1.12, scale: 1.05, head: 0.86, headY: 0.19, legLen: 1.3, armY: 0.35, hairRough: 0.5, neck: 0.9, armX: 0.14, legX: 0.07, arm: 0.84, leg: 0.88, sleeve: [1, 1], pant: 1, foot: 1, armOut: 0.04, hip: 0.84, capeZ: -0.16,
+    outfit: 'mutia', skins: { mutia2: { line: 'panjang', torso: [[0.149, -0.1], [0.15, -0.04], [0.146, 0.04], [0.143, 0.12], [0.147, 0.2], [0.149, 0.28], [0.135, 0.355], [0.095, 0.41], [0.058, 0.437]] } }, // kemeja dimasukkan ke celana
+    hair: 'cepol', long: true, native: 'pump', bracelet: true, tall: 1.12, scale: 1.05, head: 0.86, headY: 0.19, legLen: 1.3, armY: 0.35, hairRough: 0.5, neck: 0.9, armX: 0.14, legX: 0.07, arm: 0.84, leg: 0.88, sleeve: [1, 1], pant: 1, foot: 1, armOut: 0.04, hip: 0.84, capeZ: -0.16,
     torso: [[0.168, -0.1], [0.16, -0.04], [0.148, 0.04], [0.142, 0.12], [0.145, 0.2], [0.148, 0.28], [0.135, 0.355], [0.095, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
   },
   rara: {
@@ -115,7 +116,7 @@ const hairline = (d, hair) => {
   return 0.6 - 0.5 * s(a, 0.75, 1.25) - 0.12 * s(a, 1.5, 1.9) - 0.42 * s(a, 1.9, 2.6);
 };
 
-function headGeometry(hair, SKIN) {
+function headGeometry(hair, SKIN, line = hair) {
   let g = new THREE.SphereGeometry(1, 96, 72);
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g = mergeVertices(g);
@@ -133,7 +134,7 @@ function headGeometry(hair, SKIN) {
     uv[i * 2] = front ? o.x / FACE_W + 0.5 : 0.02;
     uv[i * 2 + 1] = front ? o.y / FACE_W + 0.5 : 0.02;
     // sisi kepala cukur tipis (fade): diwarnai lewat warna verteks
-    const k = THREE.MathUtils.smoothstep(d.y - hairline(d, hair), -0.03, 0.07);
+    const k = THREE.MathUtils.smoothstep(d.y - hairline(d, line), -0.03, 0.07);
     col[i * 3] = 1 + (stub.r / skin.r - 1) * k;
     col[i * 3 + 1] = 1 + (stub.g / skin.g - 1) * k;
     col[i * 3 + 2] = 1 + (stub.b / skin.b - 1) * k;
@@ -267,9 +268,10 @@ function bunHair() {
 }
 
 /** Rambut panjang bergelombang, belah samping, jatuh melewati bahu. */
-function longHair() {
+function longHair(lurus = false) { // lurus: tanpa gelombang, terselip di belakang telinga
+  const kind = lurus ? 'cepol' : 'panjang';
   const rng = mulberry32(47);
-  const part = V(0.24, 0.88, 0.4).normalize(); // titik belahan
+  const part = (lurus ? V(0.08, 0.88, 0.44) : V(0.24, 0.88, 0.4)).normalize(); // titik belahan
   const EDGE = 0.98; // sudut bukaan wajah
   const S = THREE.MathUtils.smoothstep;
   const d = V(); const e = V();
@@ -278,17 +280,18 @@ function longHair() {
     const back = S(Math.abs(a), EDGE, PI); // 0 dekat wajah .. 1 belakang
     const K = 0.45;
     e.set(Math.sin(a), 0.02, Math.cos(a));
+    const slip = lurus ? 0.085 * (1 - S(Math.abs(a), 1.7, 2.3)) : 0; // merapat di sekitar telinga
     if (t <= K) {
       d.copy(part).lerp(e, Math.sin((t / K) * PI / 2)).normalize();
-      return headPoint(d, out, 'panjang').multiplyScalar(1.045 + 0.1 * S(t / K, 0, 0.55) + lift);
+      return headPoint(d, out, kind).multiplyScalar(1.045 + 0.1 * S(t / K, 0, 0.55) - slip * S(t / K, 0.4, 1) + lift);
     }
     const u = (t - K) / (1 - K);
-    headPoint(e.normalize(), out, 'panjang').multiplyScalar(1.145 + lift);
-    const drop = (0.4 + 0.1 * back) * len;
-    const amp = S(u, 0, 0.35);
+    headPoint(e.normalize(), out, kind).multiplyScalar(1.145 - slip * (1 - S(u, 0.1, 0.6)) + lift);
+    const drop = (0.4 + (lurus ? 0.16 : 0.1) * back) * len;
+    const amp = S(u, 0, 0.35) * (lurus ? 0.16 : 1);
     const side = (Math.sin(u * 8.5 + a * 2.2) * 0.021 + Math.sin(a * 9 + u * 6) * 0.007) * amp; // gelombang menyamping
     const puff = (Math.sin(u * 8.5 + a * 2.2 + 1.3) * 0.02 + Math.sin(a * 7) * 0.008) * amp; // gelombang keluar-masuk
-    const flare = 1 + 0.12 * Math.sin(u * PI * 0.9) - 0.06 * u * (1 - back);
+    const flare = 1 + (lurus ? 0.03 : 0.12) * Math.sin(u * PI * 0.9) - 0.06 * u * (1 - back);
     out.x = out.x * flare + Math.cos(a) * side + Math.sin(a) * puff;
     out.z = out.z * (1 + 0.07 * u) - Math.sin(a) * side + Math.cos(a) * puff - 0.012 * back;
     out.y -= u * drop;
@@ -407,16 +410,17 @@ function moustacheGeometry() {
 }
 
 /** Kacamata cat-eye tipis: bingkai dan lensa terpisah. */
-function glassesParts() {
+function glassesParts(bulat = false) {
   const z = (x) => 0.232 - x * x * 1.9;
   const rim = []; const lens = [];
   for (const s of [-1, 1]) {
     const pts = Array.from({ length: 28 }, (_, i) => {
       const a = (i / 28) * PI * 2; const c = Math.cos(a); const n = Math.sin(a);
+      if (bulat) return V(s * (0.083 + c * 0.054), -0.02 + n * 0.049, z(0.083 + c * 0.054));
       const x = 0.085 + c * 0.061 + 0.006 * n * c; const y = -0.022 + n * 0.046 + 0.011 * c + 0.007 * c * n; // sudut luar atas terangkat
       return V(s * x, y, z(x));
     });
-    rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 56, 0.0046, 6, true));
+    rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 56, bulat ? 0.0034 : 0.0046, 6, true));
     rim.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 0.143, 0.008, z(0.143)), V(s * 0.176, 0.008, 0.15), V(s * 0.222, 0.002, 0.03)]), 12, 0.0034, 5));
     const g = new THREE.CircleGeometry(1, 28); const q = g.attributes.position;
     for (let i = 1; i < q.count; i++) { const v = pts[(s > 0 ? i - 1 : 28 - i + 1) % 28]; q.setXYZ(i, v.x, v.y, v.z); }
@@ -599,14 +603,14 @@ export class Character {
     this.mat = {
       face: M({ map: this.faces.netral, vertexColors: true, roughness: 0.52 }),
       skin: M({ color: SKIN, roughness: 0.55 }),
-      hair: M({ color: HAIR, roughness: B.hairRough, side: B.hair === 'panjang' ? THREE.DoubleSide : THREE.FrontSide }),
+      hair: M({ color: HAIR, roughness: B.hairRough, side: B.hair === 'panjang' || B.skins ? THREE.DoubleSide : THREE.FrontSide }),
       shirt: M({ roughness: 0.85, side: THREE.DoubleSide }),
       ...(B.collarColor && { collar: M({ color: B.collarColor, roughness: 0.85, side: THREE.DoubleSide }) }),
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
       sandal: M({ color: '#26272b', roughness: B.native === 'sandal' || B.native === 'kets' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
-      ...(B.glasses && { frame: M({ color: '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
+      ...((B.glasses || B.skins) && { frame: M({ color: B.skins ? '#8f8a96' : '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
       ...(B.badge && { badge: M({ map: badgeTexture(B.badge), roughness: 0.4 }) }),
       ...(B.hair === 'topi' && { cap: M({ color: '#1b1c20', roughness: 0.92, side: THREE.DoubleSide }), buckle: M({ color: '#d8cdb8', roughness: 0.4, metalness: 0.2 }) }),
       ...((B.rig || B.bag || B.sportWatch) && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
@@ -639,11 +643,17 @@ export class Character {
     j.head = joint(j.spine, 0, 0.475, 0.008);
     const head = joint(j.head, 0, B.headY, 0.012);
     head.scale.setScalar(B.head);
-    mesh(headGeometry(B.hair, SKIN), 'face', head);
+    this.headMesh = mesh(headGeometry(B.hair, SKIN), 'face', head);
     if (B.moustache) mesh(moustacheGeometry(), 'hair', head);
     const cap = B.hair === 'topi' && capParts();
     if (cap) { mesh(cap.cloth, 'cap', head); mesh(cap.buckle, 'buckle', head); }
-    mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' || B.hair === 'sisir' ? neatHair(B.hair) : hairGeometry(), 'hair', head).receiveShadow = false;
+    this.baseHair = mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' || B.hair === 'sisir' ? neatHair(B.hair) : hairGeometry(), 'hair', head);
+    this.baseHair.receiveShadow = false;
+    this.skinG = {}; // gaya rambut dan aksesori khusus per skin
+    for (const [id, k] of Object.entries(B.skins ?? {})) {
+      const g = (this.skinG[id] = joint(head)); g.userData = { head: headGeometry(B.hair, SKIN, k.line), torso: lathe(k.torso, 40, B.depth) }; const gl = glassesParts(true);
+      mesh(longHair(true), 'hair', g).receiveShadow = false; mesh(gl.rim, 'frame', g); mesh(gl.lens, 'lens', g).castShadow = false;
+    }
     if (B.hair !== 'panjang') { mesh(earGeometry(1), 'skin', head); mesh(earGeometry(-1), 'skin', head); } // telinga tertutup rambut panjang
     if (B.glasses) { const g = glassesParts(); mesh(g.rim, 'frame', head); mesh(g.lens, 'lens', head).castShadow = false; }
     if (B.bag) { // tas selempang
@@ -668,6 +678,7 @@ export class Character {
       mesh(new RoundedBoxGeometry(0.014, 0.02, 0.008, 1, 0.002).translate(0, 0.054, 0), 'silver', this.badge);
     }
 
+    this.baseGeo = { head: this.headMesh.geometry, torso: this.shirt.geometry };
     const upperArm = lathe([[0.02, -0.19], [0.036, -0.175], [0.041, -0.1], [0.045, 0]], 16);
     const foreArm = mergeGeometries([
       lathe([[0.018, -0.155], [0.03, -0.145], [0.041, -0.07], [0.039, 0.0], [0.02, 0.028]], 16),
@@ -729,6 +740,11 @@ export class Character {
   }
 
   setOutfit(id) {
+    for (const k in this.skinG) this.skinG[k].visible = k === id;
+    const skin = this.skinG[id];
+    this.baseHair.visible = !skin;
+    this.headMesh.geometry = skin ? skin.userData.head : this.baseGeo.head;
+    this.shirt.geometry = skin ? skin.userData.torso : this.baseGeo.torso;
     if (this.mat.collar) this.neckband.material = id === 'hiu' ? this.mat.collar : this.mat.sleeve;
     if (this.badge) this.badge.visible = id === 'hiu'; // tanda pengenal hanya untuk baju kantornya
     const c = costume(id === 'hiu' ? this.b.outfit : id); // 'hiu' = baju khas karakter
