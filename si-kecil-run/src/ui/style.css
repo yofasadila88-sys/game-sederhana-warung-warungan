@@ -253,3 +253,23 @@ a.btn { color: var(--ink); text-decoration: none; }
 .count-of { font-size: 14px; font-weight: 800; color: #565260; } .page > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .page figure { text-align: center; } .page img { display: block; width: 100%; aspect-ratio: 1; border-radius: 13px; border: 3px solid #e5dcc2; } .page img[hidden] { display: block; visibility: hidden; }
 .page .got img { border-color: #fff; box-shadow: 0 1px 5px #0005; } .page .rare.got img { border-color: var(--merah); } .page figcaption { margin-top: 3px; font-size: 12.5px; line-height: 1.15; font-weight: 800; color: #565260; } .page .got figcaption { color: var(--ink); }
+
+/* film pembuka */
+.film { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #fff; } .film button { pointer-events: auto; } .film.veil { pointer-events: none; }
+.film.gate { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: max(13vh, var(--sb)); } .film.gate:focus-visible { outline: none; }
+.film.gate span { font: 400 24px/1.2 "Lilita One", sans-serif; letter-spacing: .04em; color: #ffe2a0; text-shadow: 0 2px 14px #000; animation: napas 1.8s ease-in-out infinite; }
+@keyframes napas { 50% { opacity: .45; } }
+.film .pita { position: absolute; left: 0; right: 0; height: 7.5vh; background: #000; top: 0; animation: tirai .5s ease-out both; } .film .pita + .pita { top: auto; bottom: 0; animation-name: tirai2; }
+@keyframes tirai { from { transform: translateY(-100%); } } @keyframes tirai2 { from { transform: translateY(100%); } }
+.film h1 { position: absolute; left: 0; right: 0; text-align: center; line-height: 1; }
+.film h1 span { display: block; } .film .nm { font-size: min(15vw, 11.5vh, 104px); }
+.film i { display: inline-block; font-style: normal; color: transparent; background: linear-gradient(#fff6d2 12%, #ffd257 45%, #d98a10 62%, #ffe08a 88%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 .03em 0 #6b3c05) drop-shadow(0 .06em .12em #000a); animation: huruf .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes huruf { from { transform: translateY(-.55em) scale(1.7); opacity: 0; } }
+.film .st { margin: .28em 0 .1em; font-size: min(6.6vw, 5.6vh, 44px); letter-spacing: .62em; text-indent: .62em; color: #fff; text-shadow: 0 2px 10px #000; animation: buka .6s ease-out both; } .film .st.off { visibility: hidden; animation: none; }
+@keyframes buka { from { letter-spacing: 1.6em; text-indent: 1.6em; opacity: 0; } }
+.film.pecah h1 { animation: lepas .45s ease-in both; } @keyframes lepas { to { transform: scale(1.5); opacity: 0; } }
+.film .flash { position: absolute; inset: 0; background: #fff3d0; pointer-events: none; animation: kilat .55s ease-out both; } @keyframes kilat { from { opacity: .85; } to { opacity: 0; } }
+.film .flash.end { animation: putih .85s ease-in both; } @keyframes putih { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
+.film .skip { position: absolute; right: var(--sr); bottom: max(calc(7.5vh + 12px), var(--sb)); display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 800; color: #fff; background: rgb(0 0 0 / .5); border-radius: 22px; } .film .skip:focus-visible { outline-color: #ffd257; }
+.logo.masuk h1 { animation: logo .7s .25s cubic-bezier(.2, 1.4, .4, 1) both; } .logo.masuk p { animation: logo .5s .65s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes logo { from { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .film .flash { background: #0000; } }

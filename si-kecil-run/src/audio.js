@@ -46,6 +46,21 @@ export class Audio {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f).connect(g).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + len);
   }
 
+  /** Desing yang menyapu dari `a` ke `b` Hz; `naik`: makin keras sampai akhir. */
+  sapu(t, len, a, b, vol, naik) {
+    const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; const g = this.ctx.createGain();
+    f.frequency.setValueAtTime(a, t); f.frequency.exponentialRampToValueAtTime(b, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * (naik ? 0.95 : 0.35)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.04);
+    s.connect(f).connect(g).connect(this.sBus); s.start(t); s.stop(t + len + 0.06);
+  }
+  /** Paduan alat tiup: gergaji berlapis yang terbuka lalu meredup. */
+  paduan(t, notes, len, vol) {
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.12); f.frequency.exponentialRampToValueAtTime(500, t + len);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.05); g.gain.setTargetAtTime(vol * 0.7, t + 0.1, 0.3); g.gain.setTargetAtTime(0.0001, t + len * 0.6, len * 0.14);
+    f.connect(g).connect(this.sBus);
+    for (const m of notes) for (const d of [-6, 6]) { const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = d; o.connect(f); o.start(t); o.stop(t + len + 0.1); }
+  }
+
   /** Bunyi yang membesar lalu mengecil: angin, air. */
   embus(t, len, freq, vol, q = 1.5) {
     const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; const g = this.ctx.createGain();
@@ -131,6 +146,18 @@ export class Audio {
         this.tone(95, t, 0.5, { to: 32, vol: 0.6 }); this.noise(t, 0.3, 420, 0.7, this.sBus, 'lowpass');
         for (const f of [622, 659, 932, 988]) this.tone(f, t + 0.03, 0.55, { to: f * 1.12, type: 'sawtooth', vol: 0.055 });
         break;
+      // film pembuka
+      case 'film-awal': this.tone(41, t, 2.6, { to: 62, vol: 0.28 }); this.tone(82, t, 2.6, { to: 110, type: 'triangle', vol: 0.16 }); this.noise(t, 0.5, 260, 0.6, this.sBus, 'lowpass'); break;
+      case 'film-langkah': this.tone(110, t, 0.13, { to: 48, vol: 0.42 }); this.noise(t, 0.06, 1500, 0.14); break;
+      case 'film-desing': this.sapu(t, 0.55, 500, 3200, 0.3); break;
+      case 'film-lompat': this.sapu(t, 0.9, 400, 5200, 0.36); up([62, 69, 74, 78, 81, 86], 0.075, { type: 'triangle', vol: 0.17 }); break;
+      case 'film-koin': { const f = hz([74, 76, 78, 81, 83, 86, 88, 90, 93, 95, 98][Math.min(10, Math.floor(n * 9 + Math.random() * 2))]); this.tone(f, t, 0.16, { type: 'triangle', vol: 0.07 + n * 0.05 }); this.tone(f * 2.76, t, 0.05, { vol: 0.025 }); break; }
+      case 'film-naik': this.sapu(t, 1.45, 180, 4200, 0.42, true); for (const m of [38, 45, 50]) this.tone(hz(m), t, 1.45, { to: hz(m + 12), type: 'triangle', vol: 0.12 }); break;
+      case 'film-hentak': // dentuman lalu paduan terompet D mayor
+        this.tone(98, t, 1.5, { to: 27, vol: 0.5 }); this.noise(t, 0.35, 700, 0.45, this.sBus, 'lowpass'); this.noise(t, 1.8, 5200, 0.16, this.sBus, 'highpass'); this.paduan(t, [38, 50, 57, 62, 66, 69], 2.1, 0.09); break;
+      case 'film-nama': up([74, 76, 78, 81, 83, 86, 88, 90, 93, 98], 0.055, { type: 'triangle', vol: 0.13 }); break;
+      case 'film-studio': this.tone(73, t, 1.1, { to: 36, vol: 0.32 }); this.paduan(t, [43, 55, 59, 62, 67, 71], 0.95, 0.085); this.paduan(t + 0.95, [38, 50, 57, 62, 66, 74], 1.7, 0.1); up([86, 90, 93], 0.12, { type: 'triangle', vol: 0.14 }); break;
+      case 'film-pecah': this.sapu(t, 0.8, 600, 6000, 0.4, true); for (let i = 0; i < 12; i++) this.tone(hz([86, 88, 90, 93, 95, 98][i % 6]), t + i * 0.045, 0.2, { type: 'triangle', vol: 0.08 }); this.tone(80, t + 0.75, 0.7, { to: 34, vol: 0.28 }); break;
       case 'petir': this.noise(t, 0.12, 2600, 0.7); this.noise(t + 0.08, 1.7, 190, 1, this.sBus, 'lowpass'); this.tone(70, t + 0.05, 1.2, { to: 30, vol: 0.4 }); break;
       case 'padam': this.tone(420, t, 0.7, { to: 38, type: 'sawtooth', vol: 0.2 }); this.noise(t, 0.08, 3800, 0.4); break;
       case 'petok': for (let i = 0; i < 9; i++) this.tone(i % 3 === 2 ? 660 : 480, t + i * 0.1, i % 3 === 2 ? 0.16 : 0.07, { to: 400, type: 'square', vol: 0.11 }); break;

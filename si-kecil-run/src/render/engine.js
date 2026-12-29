@@ -6,6 +6,7 @@ import { RunView } from './runview.js';
 import { chaserGeometry } from './spooky.js';
 import { BossView, Rain, RIDE_LOOK, rideGeometries } from './specials.js';
 import { PetView } from './pets.js';
+import { Pembuka } from './pembuka.js';
 import { makeAtlas } from './atlas.js';
 import { stickerOf } from '../state/stiker.js';
 import { EVENTS } from '../state/musim.js';
@@ -159,6 +160,16 @@ export class Engine {
     return cv.toDataURL('image/jpeg', 0.9);
   }
 
+  /** Film pembuka: menunggu sentuhan (`film.begin()`), lalu kembali ke menu lewat endFilm(). */
+  openFilm(opt) {
+    if (this.film) return; this.menu(); this.audio.playing = false; this.phase = 'film';
+    this.r.compile(this.scene, this.cam); this.film = new Pembuka(this, opt); // menu disiapkan dulu supaya perpindahannya mulus
+  }
+  endFilm() {
+    if (!this.film) return; this.film.dispose(); this.film = null; this.menu(); this.audio.setMode('menu');
+    this.camPos.set(2.5, 7, -17); this.look.set(0, 2.5, 0); this.on('film', null);
+  }
+
   start(setup) {
     this.asked = this.waiting = false;
     this.setup = { seed: (Math.random() * 2 ** 31) | 0, area: 'desa', ...setup };
@@ -241,10 +252,11 @@ export class Engine {
     const dt = Math.min(0.1, Math.max(0.0001, raw));
     if (raw < 0.5) this.adapt(raw);
     this.tick(dt);
-    this.r.render(this.scene, this.cam);
+    if (this.film) this.r.render(this.film.scene, this.film.cam); else this.r.render(this.scene, this.cam);
   }
 
   tick(dt) {
+    if (this.film) { this.film.update(dt); return; }
     const { ch, sim } = this;
     const paused = this.phase === 'paused';
     const sdt = paused ? 0 : dt;

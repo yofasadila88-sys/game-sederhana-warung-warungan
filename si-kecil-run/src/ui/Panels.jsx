@@ -136,7 +136,7 @@ export const Achievements = ({ save, onClaim, onClose }) => (
     {ACHIEVEMENTS.map((a) => <Goal key={a.id} title={a.name} text={a.text} v={a.get(save)} target={a.target} reward={a.reward} claimed={save.achieved.includes(a.id)} onClaim={() => onClaim(a.id)} />)}
   </Panel>
 );
-export const Settings = ({ save, onSet, onClose }) => (
+export const Settings = ({ save, onSet, onFilm, onClose }) => (
   <Panel title="Pengaturan" onClose={onClose}>
     {[['music', 'Musik latar'], ['alam', 'Suara area'], ['sfx', 'Efek permainan']].map(([k, t]) => (
       <article key={k} className="row stack"><div><h3>{t}</h3></div>
@@ -144,6 +144,7 @@ export const Settings = ({ save, onSet, onClose }) => (
     ))}
     <article className="row stack"><div><h3>Kualitas grafis</h3><p>Otomatis menurunkan resolusi bila HP terasa berat.</p></div>
       <div className="seg">{[['auto', 'Otomatis'], ['rendah', 'Ringan'], ['tinggi', 'Tinggi']].map(([id, t]) => <button key={id} role="radio" aria-checked={save.settings.quality === id} onClick={() => onSet('quality', id)}>{t}</button>)}</div></article>
+    <article className="row"><div><h3>Film pembuka</h3><p>Yofasadila Studio 88</p></div><button className="btn" onClick={onFilm}>Putar</button></article>
     <article className="row stack"><div><h3>Kontrol</h3><p>HP: geser kiri atau kanan untuk pindah jalur, atas untuk lompat, bawah untuk sliding.</p><p>PC: tombol panah atau WASD, spasi untuk lompat, P atau Esc untuk jeda.</p></div></article>
     <p className="note">Semua uang di game ini virtual dan tidak bisa ditukar dengan uang asli.</p>
   </Panel>

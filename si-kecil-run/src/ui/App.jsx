@@ -5,6 +5,7 @@ import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable
 import { EVENTS, eventId, levelOf, weekly } from '../state/musim.js';
 import { DIFFICULTY, AREAS, ABILITIES, RULES } from '../sim/config.js';
 import { bindInput } from './input.js';
+import { Pembuka } from './Pembuka.jsx';
 import { Album } from './Album.jsx';
 import { stickerOf } from '../state/stiker.js';
 import { Events, Weekly, nearest, tgl } from './Acara.jsx';
@@ -53,6 +54,9 @@ export default function App() {
   const [offer, setOffer] = useState(null); // tawaran bangkit
   const [preview, setPreview] = useState(null); // hiasan event yang diintip
   const [sharing, setSharing] = useState(false);
+  const [film, setFilm] = useState(null); // film pembuka: null = tidak diputar
+  const [fresh, setFresh] = useState(false); // baru selesai menonton: logo menu ikut masuk
+  const playFilm = (on) => { eng.current.openFilm({ calm: matchMedia('(prefers-reduced-motion: reduce)').matches }); setPanel(null); setFresh(false); setFilm({ step: 'tunggu' }); if (on) { audio.current.unlock(); eng.current.film.begin(); setFilm({ step: 'awal' }); } };
   const phaseRef = useRef('menu');
   phaseRef.current = phase;
   const panelRef = useRef(null);
@@ -99,7 +103,7 @@ export default function App() {
         if (d?.dist && data.dist > d.dist) { setDuel(null); clearDuelUrl(); }
         setHint(false);
         setPhase('over');
-      } else if (type === 'lost') setError('Tampilan 3D terhenti oleh perangkat. Muat ulang halaman untuk melanjutkan; progresmu sudah tersimpan.');
+      } else if (type === 'film') { setFilm((f) => data && { ...f, ...data }); if (!data) { eng.current.setArea(saveRef.current.area); setFresh(true); } } else if (type === 'lost') setError('Tampilan 3D terhenti oleh perangkat. Muat ulang halaman untuk melanjutkan; progresmu sudah tersimpan.');
     };
     try {
       eng.current = new Engine(canvas.current, a, on);
@@ -112,6 +116,7 @@ export default function App() {
     const s = saveRef.current;
     eng.current.dress(s.char, s.outfit, s.shoe); eng.current.setPet(s.pet, s.petLv[s.pet]);
     eng.current.menu();
+    const query = new URLSearchParams(location.search); if (!query.has('debug') || query.has('film')) playFilm(false);
     const unlock = () => a.unlock();
     addEventListener('pointerdown', unlock); addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
     return () => {
@@ -209,7 +214,7 @@ export default function App() {
   const act = (next, sound = 'buy') => { audio.current.play(update(next) ? sound : 'click'); };
   const open = (p) => { audio.current.play('click'); setPanel(p); };
   const badge = claimable(save); const lv = levelOf(save.xp); const near = nearest(save); const week = weekly(save.week.n); const missions = badge.misi + badge.prestasi + badge.event + badge.mingguan + badge.album;
-  const menu = phase === 'menu';
+  const menu = phase === 'menu' && !film;
 
   if (error) return <><canvas ref={canvas} className="stage" /><div className="boot"><h1>Si Kecil Run</h1><p>{error}</p><button className="btn main" onClick={() => location.reload()}>Muat ulang</button></div></>;
 
@@ -226,9 +231,10 @@ export default function App() {
             {canFull && <button className="round full" aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'} onClick={() => { audio.current.play('click'); toggleFull(); }}><Icon n={full ? 'small' : 'full'} /></button>}
             <button className="round" aria-label="Pengaturan" onClick={() => open(panel === 'atur' ? null : 'atur')}><Icon n="gear" /></button>
           </header>
+          {fresh && !panel && <div className="film veil" aria-hidden="true"><em className="flash" /></div>}
           {!panel && (
             <>
-              <div className="logo"><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
+              <div className={`logo ${fresh ? 'masuk' : ''}`}><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
               <div className="news">
                 <button className="btn" onClick={() => open('mingguan')}><Icon n="week" /><span><small>Tantangan mingguan</small>{RULES[week.rule].name}</span>{badge.mingguan > 0 && <i>{badge.mingguan}</i>}</button>
                 {near && <button className={`btn ${near.live ? 'price' : ''}`} onClick={() => open('event')}><Icon n="star" /><span><small>{near.live ? 'Event berlangsung' : `Event ${tgl(near.from)}`}</small>{EVENTS[near.id].name}</span>{badge.event > 0 && <i>{badge.event}</i>}</button>}
@@ -271,11 +277,12 @@ export default function App() {
           {panel === 'album' && <Album save={save} sticker={sticker} onClaim={(a) => act(claimPage(save, a), 'bonus')} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}
-          {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onClose={() => open(null)} />}
+          {panel === 'atur' && <Settings save={save} onSet={(k, v) => act({ ...save, settings: { ...save.settings, [k]: v } }, 'click')} onFilm={() => playFilm(true)} onClose={() => open(null)} />}
         </div>
       )}
 
-      {hud && !menu && phase !== 'over' && (
+      {film && <Pembuka film={film} onStart={() => { eng.current.film.begin(); setFilm({ step: 'awal' }); }} onSkip={() => eng.current.endFilm()} />}
+      {hud && !menu && !film && phase !== 'over' && (
         <div className={`ui hud ${hud.danger ? 'danger' : ''}`}>
           <div className="left">
             <div className="chip money"><Icon n="coin" />{rp(hud.money)}</div>
