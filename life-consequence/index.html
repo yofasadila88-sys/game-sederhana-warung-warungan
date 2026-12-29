@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0c11">
+<title>LIFE CONSEQUENCE V1.0 — Egi Yofasadila</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c11'/%3E%3Cpath d='M16 5l4 9 7 2-11 11L5 16l7-2z' fill='%23c9a16b'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/models/egi_yofasadila.web.glb" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/gaya.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body data-layar="muat">
+<canvas id="kanvas" aria-label="Tampilan 3D karakter Egi Yofasadila"></canvas>
+
+<section id="muat" role="status">
+  <p class="judul-game">Life Consequence <span>V1.0</span></p>
+  <div class="batang"><i id="muat-isi"></i></div>
+  <p id="muat-teks">Memuat karakter…</p>
+</section>
+
+<main id="sajian">
+  <header class="judul-game">Life Consequence <span>V1.0</span></header>
+  <div class="identitas">
+    <p class="peran">Karakter utama</p>
+    <h1>Egi Yofasadila</h1>
+    <dl>
+      <div><dt>Usia</dt><dd>28 tahun</dd></div>
+      <div><dt>Tinggi</dt><dd>179 cm</dd></div>
+      <div><dt>Busana</dt><dd>Beskap &amp; iket Sunda</dd></div>
+    </dl>
+    <button id="mulai" class="utama" type="button">MULAI PERMAINAN</button>
+  </div>
+  <nav class="sudut" aria-label="Sudut pandang">
+    <button type="button" data-sudut="depan" aria-pressed="true">Depan</button>
+    <button type="button" data-sudut="samping" aria-pressed="false">Samping</button>
+    <button type="button" data-sudut="belakang" aria-pressed="false">Belakang</button>
+    <button type="button" data-sudut="wajah" aria-pressed="false">Wajah</button>
+    <button type="button" id="putar" aria-pressed="false">Putar 360°</button>
+  </nav>
+  <div class="gerak" role="group" aria-label="Pratinjau animasi">
+    <button type="button" data-gerak="diam" aria-pressed="true">Diam</button>
+    <button type="button" data-gerak="jalan" aria-pressed="false">Jalan</button>
+    <button type="button" data-gerak="lari" aria-pressed="false">Lari</button>
+    <button type="button" data-gerak="lompat" aria-pressed="false">Lompat</button>
+    <button type="button" data-gerak="belokKiri" aria-pressed="false">Belok kiri</button>
+    <button type="button" data-gerak="belokKanan" aria-pressed="false">Belok kanan</button>
+    <button type="button" data-gerak="salam" aria-pressed="false">Salam</button>
+    <button type="button" data-gerak="bicara" aria-pressed="false">Bicara</button>
+    <button type="button" data-gerak="duduk" aria-pressed="false">Duduk</button>
+  </div>
+</main>
+
+<div id="main">
+  <button id="kembali" type="button">Kembali ke karakter</button>
+  <div class="aksi" role="group" aria-label="Aksi karakter">
+    <button type="button" data-aksi="salam">Salam<kbd>G</kbd></button>
+    <button type="button" data-aksi="bicara">Bicara<kbd>T</kbd></button>
+    <button type="button" data-aksi="duduk">Duduk<kbd>C</kbd></button>
+  </div>
+  <p class="bantuan"><b>WASD</b> jalan <b>Shift</b> lari <b>Spasi</b> lompat <b>Q E</b> putar badan <b>Seret mouse</b> kamera <b>Roda</b> zoom <b>R</b> kamera ke belakang</p>
+  <div id="stik" aria-hidden="true"><i></i></div>
+  <div class="sentuh">
+    <button id="t-lari" type="button" aria-pressed="false">Lari</button>
+    <button id="t-lompat" type="button">Lompat</button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
