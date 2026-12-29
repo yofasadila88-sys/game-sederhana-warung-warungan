@@ -144,7 +144,7 @@ dt { font-size: 13px; color: #565260; } dt mark { display: block; width: max-con
 }
 /* HP mendatar */
 @media (max-height: 480px) and (min-aspect-ratio: 105/100) {
-  .dock { gap: 7px; top: auto; bottom: var(--sb); transform: none; } .dock nav { gap: 6px; } .dock nav .btn { font-size: 14px; padding: 6px 3px; }
+  .dock { gap: 7px; top: auto; bottom: calc(var(--sb) + 8px); transform: none; } .dock nav { gap: 6px; } .dock nav .btn { font-size: 14px; padding: 6px 3px; }
   .play { min-height: 54px !important; font-size: 23px !important; }
   .card { padding: 12px 16px; gap: 7px; } .card h2 { font-size: 25px; } .gain b { font-size: 28px; } .card .btn { min-height: 44px; font-size: 17px; }
   .panel { top: var(--st); } .panel h2 { font-size: 22px; } .has-panel .top { width: 50%; }
@@ -238,7 +238,7 @@ a.btn { color: var(--ink); text-decoration: none; }
 .rule { flex: none; padding: 13px 15px; color: #fff; background: linear-gradient(#35406a, #262f4c); border-radius: 18px; } .rule small { font-size: 13.5px; } .panel .rule h3 { font-size: 29px; color: var(--kuning); } .panel .rule p { font-size: 15px; color: #fff; }
 .rule .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; } .rule .tags span { padding: 2px 10px; font-size: 13.5px; background: #fff2; border-radius: 9px; }
 .season { border: 3px solid transparent; } .season.on { border-color: var(--merah); } .row.season > div:first-child b { color: var(--ink); }
-@media (min-aspect-ratio: 105/100) { .news { position: absolute; left: var(--sl); bottom: var(--sb); margin: 0; width: min(430px, 48vw); } .news + .dock { margin-top: auto; } }
+@media (min-aspect-ratio: 105/100) { .news { position: absolute; left: var(--sl); bottom: calc(var(--sb) + 8px); margin: 0; width: min(430px, 48vw); } .news + .dock { margin-top: auto; } }
 @media (max-height: 480px) and (min-aspect-ratio: 105/100) { .over .saldo { display: none; } .logo { transform: translateY(-50%); } .logo h1 { font-size: min(9vw, 15.5vh); } .xp { padding: 4px 10px 4px 6px; } }
 @media (max-height: 700px) and (max-aspect-ratio: 105/100) { /* HP pendek: wajah karakter jangan tertutup */
   .dock { gap: 7px; } .dock .best { display: none; } .dock .play { min-height: 54px !important; font-size: 24px !important; } .dock nav .btn { min-height: 50px; } .news { margin-bottom: 7px; } .logo p { display: none; }
@@ -273,3 +273,7 @@ a.btn { color: var(--ink); text-decoration: none; }
 .film .skip { position: absolute; right: var(--sr); bottom: max(calc(7.5vh + 12px), var(--sb)); display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 800; color: #fff; background: rgb(0 0 0 / .5); border-radius: 22px; } .film .skip:focus-visible { outline-color: #ffd257; }
 .logo.masuk h1 { animation: logo .7s .25s cubic-bezier(.2, 1.4, .4, 1) both; } .logo.masuk p { animation: logo .5s .65s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes logo { from { transform: scale(2.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .film .flash { background: #0000; } }
+
+/* nomor versi */
+.ui.menu { padding-bottom: calc(var(--sb) + 8px); } .versi { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) - 11px); text-align: center; font-size: 12px; line-height: 15px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
+.film.gate { position: fixed; } .film.gate small { position: absolute; left: 0; right: 0; bottom: var(--sb); font-size: 13px; font-weight: 700; color: #cfc6b0; } .versi-info { text-align: center; }

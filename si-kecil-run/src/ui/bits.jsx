@@ -33,5 +33,9 @@ const P = {
   down: <path d="M12 3v17m-6-6 6 6 6-6" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 };
+import { version } from '../../package.json';
+/** Nomor versi; cukup diubah di package.json. */
+export const VERSI = `Versi ${version.replace(/\.0$/, '')}`;
+
 export const Icon = ({ n }) => <svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>;
 export const Bar = ({ v, max }) => <div className="bar"><u style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></div>;

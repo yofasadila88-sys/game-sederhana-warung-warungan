@@ -65,3 +65,5 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 - **Area baru**: satu baris di `AREAS` (`config.js`), pembuat ruas di `LAND` dan suasana di `MOODS` (`world.js`), lagu di `LAGU` (`lagu.js`), suara alam di `ambience` (`audio.js`). Bos di `BOSS` (`config.js`) dan `BOS` (`specials.js`), benda lemparannya di `thrownBaru`. Wujud rintangan khusus: lihat `coastObstacles` (`coast.js`).
 
 Alamat `?debug` membuka `window.__game` untuk pengujian.
+
+**Versi:** ubah `version` di `package.json`; tulisan di layar pembuka, menu, dan Pengaturan ikut berubah.

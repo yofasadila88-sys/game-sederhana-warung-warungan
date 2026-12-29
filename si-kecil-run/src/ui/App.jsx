@@ -9,7 +9,7 @@ import { Pembuka } from './Pembuka.jsx';
 import { Album } from './Album.jsx';
 import { stickerOf } from '../state/stiker.js';
 import { Events, Weekly, nearest, tgl } from './Acara.jsx';
-import { Icon, Bar, rp, num } from './bits.jsx';
+import { Icon, VERSI, Bar, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
 import { readDuel, clearDuelUrl } from './share.js';
 import { Shop, Chest, Daily, Missions, Achievements, Settings } from './Panels.jsx';
@@ -231,6 +231,7 @@ export default function App() {
             {canFull && <button className="round full" aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'} onClick={() => { audio.current.play('click'); toggleFull(); }}><Icon n={full ? 'small' : 'full'} /></button>}
             <button className="round" aria-label="Pengaturan" onClick={() => open(panel === 'atur' ? null : 'atur')}><Icon n="gear" /></button>
           </header>
+          {!panel && <small className="versi">{VERSI} · Yofasadila Studio 88</small>}
           {fresh && !panel && <div className="film veil" aria-hidden="true"><em className="flash" /></div>}
           {!panel && (
             <>

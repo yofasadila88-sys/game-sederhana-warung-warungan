@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, PETS, CHEST, petFood } from '../state/catalog.js';
 import { ABILITIES, petSkill, PET_LEVELS } from '../sim/config.js';
 import { loginDay } from '../state/save.js';
-import { Icon, Bar, rp, num } from './bits.jsx';
+import { Icon, VERSI, Bar, rp, num } from './bits.jsx';
 
 export const Panel = ({ title, onClose, children, tabs }) => (
   <section className="panel" role="dialog" aria-label={title}>
@@ -147,5 +147,6 @@ export const Settings = ({ save, onSet, onFilm, onClose }) => (
     <article className="row"><div><h3>Film pembuka</h3><p>Yofasadila Studio 88</p></div><button className="btn" onClick={onFilm}>Putar</button></article>
     <article className="row stack"><div><h3>Kontrol</h3><p>HP: geser kiri atau kanan untuk pindah jalur, atas untuk lompat, bawah untuk sliding.</p><p>PC: tombol panah atau WASD, spasi untuk lompat, P atau Esc untuk jeda.</p></div></article>
     <p className="note">Semua uang di game ini virtual dan tidak bisa ditukar dengan uang asli.</p>
+    <p className="note versi-info"><b>Si Kecil Run {VERSI}</b><br />Yofasadila Studio 88</p>
   </Panel>
 );

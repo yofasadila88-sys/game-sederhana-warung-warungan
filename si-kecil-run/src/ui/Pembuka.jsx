@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Icon } from './bits.jsx';
+import { Icon, VERSI } from './bits.jsx';
 
 const NAMA = 'YOFASADILA';
 
@@ -8,7 +8,7 @@ export function Pembuka({ film, onStart, onSkip }) {
   const { step, top } = film; const first = useRef(null);
   const keys = useRef(true); // tombol Lewati hanya difokuskan bila dimulai dari keyboard
   useEffect(() => { if (keys.current) first.current?.focus({ preventScroll: true }); }, [step === 'tunggu']);
-  if (step === 'tunggu') return <button ref={first} className="film gate" onClick={(e) => { keys.current = e.detail === 0; onStart(); }}><span>Sentuh untuk mulai</span></button>;
+  if (step === 'tunggu') return <button ref={first} className="film gate" onClick={(e) => { keys.current = e.detail === 0; onStart(); }}><span>Sentuh untuk mulai</span><small>{VERSI} · Yofasadila Studio 88</small></button>;
   const name = step === 'nama' || step === 'studio';
   return (
     <div className={`film on ${step}`}>
