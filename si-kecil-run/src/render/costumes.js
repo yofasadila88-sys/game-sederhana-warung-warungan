@@ -71,6 +71,15 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  oki: {
+    shorts: '#3b3c42', shirt: (c, w, h) => {
+      c.fillStyle = '#1d1e24'; c.fillRect(0, 0, w, h); collar(c, w, '#15161a');
+      const m = w / 2; const strap = (...q) => { for (const [col, lw] of [['#50545e', 40], ['#383b43', 33]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); } };
+      for (const s of [-1, 1]) { strap(m + s * 175, 0, m + s * 34, h * 0.5); strap(m + s * 34, h * 0.56, m + s * 250, h * 0.92); strap(m + s * 250, h * 0.92, m + s * 512, h * 0.5); strap(m + s * 512, h * 0.5, m + s * 175, 0); }
+      c.fillStyle = '#f4f4f2'; c.font = '42px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('OKI', m + 112, h * 0.45);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#1d1e24'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2c33'; c.fillRect(0, h * 0.86, w, 5); },
+  },
   rara: {
     shorts: '#1f2740', shirt: (c, w, h) => {
       c.fillStyle = '#f3f1ee'; c.fillRect(0, 0, w, h);
