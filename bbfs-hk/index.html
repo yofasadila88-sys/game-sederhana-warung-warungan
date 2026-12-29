@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BBFS Hongkong Lotto</title>
+<meta name="claude:search" content="Alat BBFS 5 angka untuk Hongkong Lotto 4D, 3D dan 2D. Pengguna memasukkan result terakhir, membuat 5 digit, menyalin daftar kombinasi, lalu melihat peluang asli dan rekam jejak kena atau meleset. Tampilan merah dengan bola undian putih besar. Juga dikenal sebagai generator angka togel atau number wheel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+:root{color-scheme:light;--red:#c4122f;--deep:#8f0a20;--sun:#ffd23f;--ink:#22070c;--soft:#fdeef0;--line:#e7c5cb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Archivo,Arial,sans-serif;overflow-x:clip}
+h1,h2,.ball,.big{font-weight:850;font-stretch:118%;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5.5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:8px}
+p{margin:0 0 14px;max-width:66ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(16px,calc(50vw - 560px))}
+.top{background:var(--red);color:#fff}.soft{background:var(--soft)}.sun{background:var(--sun)}
+.balls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,2vw,22px);margin:26px 0 12px;max-width:820px}
+.ball{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:var(--ink);font-size:clamp(30px,9vw,84px);
+background:radial-gradient(circle at 34% 26%,#fff 0 34%,#f4dfe2 72%,#d9aab2);box-shadow:0 10px 0 var(--deep)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-weight:600;font-size:15px;display:grid;gap:4px}
+input,select,textarea,button{font:inherit;font-size:16px;min-height:46px;border-radius:8px;border:2px solid var(--ink);padding:8px 12px;background:#fff;color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:110px}
+button{font-weight:750;cursor:pointer}button.go{background:var(--sun)}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid #1467d8;outline-offset:2px}
+.check{display:flex;align-items:center;gap:8px;min-height:46px}.check input{min-height:0;width:22px;height:22px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px}
+.odd{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin:16px 0}
+.odd b{font-size:20px}.odd .big{font-size:28px}.odd small{grid-column:2/4;font-size:14px}
+.bar{height:22px;background:#fff;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+#list{max-height:300px;overflow:auto;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px;font-variant-numeric:tabular-nums;font-size:17px;margin:14px 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td button{min-height:44px;padding:4px 10px;font-size:14px;border-width:1px}
+.hit{font-weight:800;color:#a30d25}.msg{min-height:26px;font-weight:600;margin:8px 0 0}
+summary{cursor:pointer;font-weight:700;padding:12px 0}a{color:inherit;font-weight:700}
+@media(max-width:600px){table{font-size:14px}th,td{padding-inline:3px}}
+</style></head><body>
+<header class="band top">
+<h1>BBFS Hongkong Lotto</h1>
+<div class="balls" id="balls" aria-live="polite"></div>
+<p id="why"></p>
+<div class="row">
+<label>Cara memilih angka<select id="mode"><option value="last">Dari result terakhir + indeks</option><option value="hot">Paling sering keluar</option><option value="cold">Paling lama tidak keluar</option><option value="rand">Acak</option></select></label>
+<button class="go" id="gen">Generate 5 angka</button></div>
+</header>
+<main>
+<section class="band"><div class="cols">
+<div><h2>Masukkan result</h2>
+<p>Ketik 4 angka terakhir prize 1. <a href="https://www.google.com/search?q=result+hongkong+lotto+hari+ini" target="_blank" rel="noopener">Cari result di Google</a>, lalu cocokkan dari dua sumber sebelum disimpan.</p>
+<form class="row" id="f"><label>Result 4D<input id="num" inputmode="numeric" maxlength="4" size="7" placeholder="4 angka" autocomplete="off"></label>
+<label>Tanggal (kosong = hari ini)<input id="date" type="date"></label><button class="go">Simpan</button></form>
+<p class="msg" id="msg" role="status"></p></div>
+<div><details><summary>Tempel banyak result sekaligus</summary>
+<label>Satu baris per result, tanggal lalu angka<textarea id="bulk" placeholder="tttt-bb-hh 4 angka&#10;hh/bb/tttt 4 angka"></textarea></label>
+<p></p><button id="add">Tambahkan semua</button></details></div></div></section>
+
+<section class="band sun"><div class="cols"><div><h2>Peluang asli 5 angka ini</h2>
+<p>Dihitung dari 10.000 kemungkinan 4D. Cara memilih angka apa pun memberi peluang yang sama, dan tidak ada yang bisa menjamin tembus.</p>
+<label class="check"><input type="checkbox" id="twin">Ikutkan angka kembar (misalnya 11, 122)</label></div>
+<div id="odds"></div></div></section>
+
+<section class="band soft"><h2>Daftar kombinasi</h2>
+<div class="row" id="tabs"><button data-k="4">4D</button><button data-k="3">3D</button><button data-k="2">2D</button><button class="go" id="copy">Salin</button></div>
+<div id="list" tabindex="0" aria-label="Daftar kombinasi"></div><p id="cnt" role="status"></p>
+<div class="cols"><div><h2>Hitung modal</h2><p>Hadiah per 1 rupiah taruhan bisa diubah sesuai pasaran. Angka awal hanya contoh.</p>
+<div class="row"><label>Taruhan per baris (Rp)<input id="stake" type="number" min="0" value="1000"></label>
+<label>Hadiah 4D<input id="p4" type="number" min="0" value="3000"></label><label>Hadiah 3D<input id="p3" type="number" min="0" value="400"></label><label>Hadiah 2D<input id="p2" type="number" min="0" value="70"></label></div></div>
+<div><table><thead><tr><th>Jenis</th><th>Modal</th><th>Jika kena</th><th>Rata-rata kembali</th></tr></thead><tbody id="cost"></tbody></table></div></div></section>
+
+<section class="band"><h2>Rekam jejak</h2><p id="sum"></p>
+<table><thead><tr><th>Tanggal</th><th>Result</th><th>BBFS</th><th>Kena</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+<p></p><button id="undo" hidden>Batalkan hapus</button></section>
+</main>
+<footer class="band top"><p>Khusus 18+. Perjudian dilarang oleh hukum di Indonesia. Halaman ini hanya alat hitung peluang: tidak menerima taruhan dan tidak terhubung ke situs lotere mana pun. Data tersimpan di browser ini saja.</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='bbfs-hk-1',FIELDS=['mode','num','date','bulk','stake','p4','p3','p2'];
+let s={h:[],k:'2',digits:null,gone:null,f:{},twin:false};
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{for(const i of FIELDS)s.f[i]=$(i).value;s.twin=$('twin').checked;try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID'),pc=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2})+'%';
+const show=d=>d.split('-').reverse().join('/');
+// h: urut lama ke baru. Hanya memakai result yang diberikan, tidak mengintip hasil berikutnya.
+function pick(mode,h){
+  if(mode==='rand'||!h.length){const a=[...'0123456789'];for(let i=9;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,5)}
+  const last=[...h[h.length-1].n],freq={},gap={};
+  for(let d=0;d<10;d++){freq[d]=0;gap[d]=h.length}
+  h.slice(-30).forEach(r=>[...r.n].forEach(d=>freq[d]++));
+  h.forEach((r,i)=>[...r.n].forEach(d=>gap[d]=h.length-1-i));
+  const all=[...'0123456789'],hot=[...all].sort((a,b)=>freq[b]-freq[a]||gap[a]-gap[b]||a-b);
+  if(mode==='hot')return hot.slice(0,5);
+  if(mode==='cold')return all.sort((a,b)=>gap[b]-gap[a]||freq[a]-freq[b]||a-b).slice(0,5);
+  return[...new Set([...last,...last.map(d=>String((+d+5)%10)),...hot])].slice(0,5);
+}
+function combos(ds,k,twin){let o=[''];while(k--)o=o.flatMap(x=>ds.filter(d=>twin||!x.includes(d)).map(d=>x+d));return o.sort()}
+const hit=(ds,n,k,twin)=>{const t=[...n.slice(-k)];return t.every(d=>ds.includes(d))&&(twin||new Set(t).size===k)};
+function parse(line){
+  let m=line.match(/(\d{4})-(\d{1,2})-(\d{1,2})/),y,mo,d;
+  if(m)[,y,mo,d]=m;else{m=line.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(!m)return null;[,d,mo,y]=m}
+  const t=new Date(+y,mo-1,+d);if(t.getMonth()!==mo-1||t.getDate()!==+d)return null;
+  const n=line.replace(m[0],' ').match(/(?<!\d)\d{4}(?!\d)/);
+  return n&&{d:`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`,n:n[0]};
+}
+const put=r=>{s.h=s.h.filter(x=>x.d!==r.d);s.h.push(r);s.h.sort((a,b)=>a.d<b.d?-1:1)};
+function draw(){
+  const ds=s.digits,mode=$('mode').value,tw=$('twin').checked,L=s.h[s.h.length-1];
+  $('balls').innerHTML=ds.map(d=>`<div class="ball">${d}</div>`).join('');
+  $('why').textContent=L?`Result terakhir tersimpan: ${L.n} (${show(L.d)}).`:'Belum ada result, jadi 5 angka ini acak. Masukkan result terakhir di bawah.';
+  const all={4:combos(ds,4,tw),3:combos(ds,3,tw),2:combos(ds,2,tw)},ks=[4,3,2];
+  $('odds').innerHTML=ks.map(k=>{const n=all[k].length,p=n/10**k*100;return`<div class="odd"><b>${k}D</b><div class="bar"><i style="width:${p}%"></i></div><span class="big">${pc(p)}</span><small>${n} baris, meleset ${pc(100-p)}</small></div>`}).join('');
+  document.querySelectorAll('#tabs [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.k));
+  $('list').innerHTML=all[s.k].map(x=>`<span>${x}</span>`).join('');$('cnt').textContent=`${all[s.k].length} baris ${s.k}D`;
+  const st=Math.max(0,+$('stake').value||0);
+  $('cost').innerHTML=ks.map(k=>{const n=all[k].length,w=Math.max(0,+$('p'+k).value||0)*st;return`<tr><td><b>${k}D</b></td><td>${rp(n*st)}</td><td>${rp(w)}</td><td>${rp(w*n/10**k)}</td></tr>`}).join('');
+  const c={4:0,3:0,2:0};let t=0;
+  const rows=s.h.map((r,i)=>{let b='-',k='-';
+    if(i&&mode!=='rand'){const g=pick(mode,s.h.slice(0,i));t++;const w=ks.filter(k=>hit(g,r.n,k,tw)&&++c[k]);b=g.join('');k=w.length?`<span class="hit">${w.map(k=>k+'D').join(', ')}</span>`:'Meleset'}
+    return`<tr><td>${show(r.d)}</td><td><b>${r.n}</b></td><td>${b}</td><td>${k}</td><td><button data-x="${r.d}" aria-label="Hapus ${show(r.d)}">Hapus</button></td></tr>`});
+  $('hist').innerHTML=rows.reverse().join('')||'<tr><td colspan="5">Belum ada result tersimpan.</td></tr>';
+  $('sum').textContent=mode==='rand'?'Mode acak tidak punya rekam jejak. Pilih cara lain untuk mengujinya.':t?`Diuji pada ${t} result, memakai data sebelum tanggalnya saja: `+ks.map(k=>`${k}D kena ${c[k]} kali (${pc(c[k]/t*100)}, teori ${pc(all[k].length/10**k*100)})`).join('; ')+'.':'Simpan minimal dua result. Setiap result akan diuji dengan BBFS yang dibuat dari result sebelumnya.';
+  $('undo').hidden=!s.gone;save();
+}
+const gen=()=>{s.digits=pick($('mode').value,s.h);draw()};
+for(const i of FIELDS)if(s.f[i]!=null)$(i).value=s.f[i];$('twin').checked=s.twin;
+$('gen').onclick=gen;$('mode').onchange=gen;$('twin').onchange=draw;
+for(const i of['stake','p4','p3','p2'])$(i).oninput=draw;for(const i of['num','date','bulk'])$(i).oninput=save;
+$('f').onsubmit=e=>{e.preventDefault();const n=$('num').value.trim();
+  if(!/^\d{4}$/.test(n)){$('msg').textContent='Result harus tepat 4 angka.';$('num').focus();return}
+  const t=new Date(),d=$('date').value||[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
+  put({d,n});$('num').value=$('date').value='';$('msg').textContent=`${n} tersimpan untuk ${show(d)}. 5 angka sudah diperbarui.`;gen()};
+$('add').onclick=()=>{const bad=[];let ok=0;for(const l of $('bulk').value.split('\n'))if(l.trim()){const r=parse(l);r?(put(r),ok++):bad.push(l)}
+  $('bulk').value=bad.join('\n');$('msg').textContent=`${ok} result ditambahkan.`+(bad.length?` ${bad.length} baris tidak terbaca dan masih ada di kotak.`:'');if(ok)gen();else save()};
+$('hist').onclick=e=>{const d=e.target.dataset.x;if(d){s.gone=s.h.find(r=>r.d===d);s.h=s.h.filter(r=>r.d!==d);gen()}};
+$('undo').onclick=()=>{if(!s.h.some(r=>r.d===s.gone.d))put(s.gone);s.gone=null;gen()};
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){s.k=k;draw()}};
+$('copy').onclick=async()=>{const t=combos(s.digits,+s.k,$('twin').checked).join('*');
+  try{await navigator.clipboard.writeText(t);$('cnt').textContent='Daftar tersalin.'}catch(e){getSelection().selectAllChildren($('list'));$('cnt').textContent='Daftar sudah dipilih. Tekan Salin di perangkatmu.'}};
+s.digits?draw():gen();
+}
+</script></body></html>
