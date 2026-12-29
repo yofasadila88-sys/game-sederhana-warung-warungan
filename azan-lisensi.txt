@@ -1,0 +1,5 @@
+azan.mp3 berasal dari berkas athan.ogg milik aplikasi Minbar (paket minbar-data 0.2.1, Ubuntu/Debian).
+Hak cipta 2006-2009 Djihed Afifi dan kontributor Minbar (Abderrahim Kitouni, Mohammed Adnene Trojette).
+Lisensi: GNU General Public License versi 2 atau yang lebih baru, https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+Sumber: http://archive.ubuntu.com/ubuntu/pool/universe/m/minbar/
+Perubahan: jeda antarkalimat dipersingkat, volume diratakan, diubah ke MP3.
