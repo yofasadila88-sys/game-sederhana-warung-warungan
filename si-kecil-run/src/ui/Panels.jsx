@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, PETS, CHEST, petFood } from '../state/catalog.js';
-import { ABILITIES, petSkill, PET_LEVELS } from '../sim/config.js';
+import { AREAS, DIFFICULTY, ABILITIES, petSkill, PET_LEVELS } from '../sim/config.js';
 import { loginDay } from '../state/save.js';
 import { Icon, VERSI, Bar, rp, num } from './bits.jsx';
 
-export const Panel = ({ title, onClose, children, tabs }) => (
-  <section className="panel" role="dialog" aria-label={title}>
+export const Panel = ({ title, onClose, children, tabs, footer }) => (
+  <section className={`panel ${footer ? 'pas' : ''}`} role="dialog" aria-label={title}>
     <header><h2>{title}</h2><button className="round" aria-label="Tutup" onClick={onClose}><Icon n="close" /></button></header>
     {tabs}
     <div className="body">{children}</div>
+    {footer}
   </section>
 );
 
@@ -136,6 +137,20 @@ export const Achievements = ({ save, onClaim, onClose }) => (
     {ACHIEVEMENTS.map((a) => <Goal key={a.id} title={a.name} text={a.text} v={a.get(save)} target={a.target} reward={a.reward} claimed={save.achieved.includes(a.id)} onClaim={() => onClaim(a.id)} />)}
   </Panel>
 );
+const LEVEL_TEXT = { santai: 'Pelan, cocok untuk belajar.', normal: 'Kecepatan pas untuk semua.', ngebut: 'Cepat dan padat rintangan.' };
+/** Pilihan area awal dan tingkat kesulitan. */
+export const Track = ({ save, onSet, onStart, onClose }) => (
+  <Panel title="Pilih lintasan" onClose={onClose} footer={<button className="btn main play" onClick={onStart}><Icon n="play" />Mulai Lari</button>}>
+    <div className="tracks" role="radiogroup" aria-label="Area awal">
+      {Object.entries(AREAS).map(([id, a]) => <button key={id} role="radio" aria-checked={save.area === id} onClick={() => onSet('area', id)}><b>{a.name}</b><em>×{a.reward.toLocaleString('id-ID')}</em></button>)}
+    </div>
+    <div className="seg" role="radiogroup" aria-label="Tingkat kesulitan">
+      {Object.entries(DIFFICULTY).map(([id, d]) => <button key={id} role="radio" aria-checked={save.difficulty === id} onClick={() => onSet('difficulty', id)}>{d.name}<small>uang ×{d.reward.toLocaleString('id-ID')}</small></button>)}
+    </div>
+    <p className="note">{LEVEL_TEXT[save.difficulty]} Area berganti sendiri tiap 1.000 m.</p>
+  </Panel>
+);
+
 export const Settings = ({ save, onSet, onFilm, onClose }) => (
   <Panel title="Pengaturan" onClose={onClose}>
     {[['music', 'Musik latar'], ['alam', 'Suara area'], ['sfx', 'Efek permainan']].map(([k, t]) => (

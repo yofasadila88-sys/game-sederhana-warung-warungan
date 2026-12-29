@@ -12,7 +12,7 @@ import { Events, Weekly, nearest, tgl } from './Acara.jsx';
 import { Icon, VERSI, Bar, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
 import { readDuel, clearDuelUrl } from './share.js';
-import { Shop, Chest, Daily, Missions, Achievements, Settings } from './Panels.jsx';
+import { Shop, Chest, Daily, Missions, Achievements, Settings, Track } from './Panels.jsx';
 
 // Layar penuh; tombolnya hanya muncul di browser yang mendukung (iPhone: pakai "Tambahkan ke Layar Utama").
 const doc = document;
@@ -235,30 +235,25 @@ export default function App() {
           {fresh && !panel && <div className="film veil" aria-hidden="true"><em className="flash" /></div>}
           {!panel && (
             <>
-              <div className={`logo ${fresh ? 'masuk' : ''}`}><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p></div>
-              <div className="news">
-                <button className="btn" onClick={() => open('mingguan')}><Icon n="week" /><span><small>Tantangan mingguan</small>{RULES[week.rule].name}</span>{badge.mingguan > 0 && <i>{badge.mingguan}</i>}</button>
-                {near && <button className={`btn ${near.live ? 'price' : ''}`} onClick={() => open('event')}><Icon n="star" /><span><small>{near.live ? 'Event berlangsung' : `Event ${tgl(near.from)}`}</small>{EVENTS[near.id].name}</span>{badge.event > 0 && <i>{badge.event}</i>}</button>}
+              <div className={`logo ${fresh ? 'masuk' : ''}`}><h1>Si Kecil Run</h1><p>Lari Cari Cuan</p>
+                <div className="best"><b className="lv">Lv {lv.level}</b><span>{lv.title}<Bar v={lv.into} max={lv.need} /></span></div>
               </div>
+              {!duel && <div className="news">
+                <button className="btn" onClick={() => open('mingguan')}><Icon n="week" />Mingguan{badge.mingguan > 0 && <i>{badge.mingguan}</i>}</button>
+                {near && <button className={`btn ${near.live ? 'price' : ''}`} onClick={() => open('event')}><Icon n="star" />Event{badge.event > 0 && <i>{badge.event}</i>}</button>}
+              </div>}
               <div className="dock">
-                {duel ? (
+                {duel && (
                   <section className="duel" aria-label="Tantangan">
                     <p><b>{duel.name} menantangmu!</b>Lewati {num(duel.dist)} m · {AREAS[duel.area].name} · {duel.rule ? <>aturan {RULES[duel.rule].name}</> : <>{DIFFICULTY[duel.difficulty].name} · kemampuan {ABILITIES[duel.ability].name}</>}</p>
                     <button className="btn price" onClick={() => start(duel)}>Terima</button>
                     <button className="round" aria-label="Tolak tantangan" onClick={() => { audio.current.play('click'); setDuel(null); clearDuelUrl(); }}><Icon n="close" /></button>
                   </section>
-                ) : <div className="best"><b className="lv">Lv {lv.level}</b><span>{lv.title}<Bar v={lv.into} max={lv.need} /></span><span className="rec">Terjauh <b>{num(save.best.dist)} m</b></span></div>}
-                <div className="seg area" role="radiogroup" aria-label="Area awal">
-                  {Object.entries(AREAS).map(([id, a]) => (
-                    <button key={id} role="radio" aria-checked={save.area === id} onClick={() => act({ ...save, area: id }, 'click')}>{a.name}<small>uang ×{a.reward.toLocaleString('id-ID')}</small></button>
-                  ))}
+                )}
+                <div className="go">
+                  <button className="btn pilih" aria-label={`Ganti area dan tingkat. Sekarang ${AREAS[save.area].name}, ${DIFFICULTY[save.difficulty].name}`} onClick={() => open('lintasan')}><span>{AREAS[save.area].name}<small>{DIFFICULTY[save.difficulty].name}</small></span><Icon n="buka" /></button>
+                  <button className="btn main play" onClick={() => start()}><Icon n="play" />Mulai Lari</button>
                 </div>
-                <div className="seg" role="radiogroup" aria-label="Tingkat kesulitan">
-                  {Object.entries(DIFFICULTY).map(([id, d]) => (
-                    <button key={id} role="radio" aria-checked={save.difficulty === id} onClick={() => act({ ...save, difficulty: id }, 'click')}>{d.name}<small>uang ×{d.reward.toLocaleString('id-ID')}</small></button>
-                  ))}
-                </div>
-                <button className="btn main play" onClick={() => start()}><Icon n="play" />Mulai Lari</button>
                 <nav>
                   <button className="btn" onClick={() => open('toko')}><Icon n="shirt" />Toko</button>
                   <button className="btn" onClick={() => open('peti')}><Icon n="chest" />Peti</button>
@@ -270,6 +265,7 @@ export default function App() {
               </div>
             </>
           )}
+          {panel === 'lintasan' && <Track save={save} onSet={(k, v) => act({ ...save, [k]: v }, 'click')} onStart={() => start()} onClose={() => open(null)} />}
           {panel === 'toko' && <Shop save={save} portrait={portrait} petPortrait={petPortrait} onBuy={(t, id) => { const next = buy(save, t, id); act(next, t === 'pet' && next.pet ? `pet-${id}` : 'buy'); }} onFeed={(id) => { act(feedPet(save, id), `pet-${id}`); eng.current.pet.hop(); }} onClose={() => open(null)} />}
           {panel === 'peti' && <Chest save={save} onOpen={chest} onWear={(id) => act(buy(save, 'outfit', id))} onClose={() => open(null)} />}
           {panel === 'harian' && <Daily save={save} onClaim={() => act(claimLogin(save), 'bonus')} onClose={() => open(null)} />}

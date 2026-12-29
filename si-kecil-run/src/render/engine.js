@@ -365,9 +365,9 @@ export class Engine {
       look.set(c.x, cy, c.z);
       // geser bingkai: layar lebar -> karakter di kiri panel, layar tegak -> karakter di atas panel
       const off = over || this.focus !== 'menu';
-      if (wide) look.x += off ? -0.95 : 0; else look.y -= (off ? 0.78 : 0.2) * h;
+      if (wide) look.x += off ? -0.95 : 0; else look.y -= (off ? 0.78 : a > 0.54 ? 0.13 : 0.06) * h;
       if (wide && off) pos.x -= 0.95;
-      fov = tall ? 46 : off ? 38 : 31;
+      fov = tall ? (off ? 46 : 40) : off ? 38 : 31;
     }
     const f = 1 - Math.exp(-k * dt);
     this.camPos.lerp(pos, f); this.look.lerp(look, f); this.fov += (fov - this.fov) * f;
