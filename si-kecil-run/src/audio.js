@@ -1,8 +1,9 @@
 // Semua suara disintesis dengan WebAudio: tanpa berkas, tanpa masalah lisensi.
-import { mainkan, nada } from './degung.js';
+import { mainkan, kayu } from './lagu.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const MUSIC_VOL = 0.26;
+const MUSIC_VOL = 0.15; // latar tipis di bawah suara alam
+const ALAM_VOL = 1;
 
 export class Audio {
   constructor() { this.sfx = true; this.music = true; this.tempo = 1; this.step = 0; this.playing = true; this.mode = 'menu'; this.area = 'desa'; }
@@ -47,27 +48,37 @@ export class Audio {
     for (let i = 0; i < 9; i++) this.tone(980 - i * 48 + (i % 2) * 60, t + i * 0.13 + i * i * 0.004, 0.13, { to: 700 - i * 42, type: 'triangle', vol: vol * (1 - i * 0.07), bus });
   }
 
-  /** Suara alam tiap area; ikut tombol "Efek suara". */
+  /** Suara khas tiap area, lebih menonjol daripada musik; ikut tombol "Efek suara". */
   ambience(now) {
     const bus = this.aBus; const R = Math.random;
+    if (this.alamArea !== this.area) { this.alamArea = this.area; this.alam = {}; } // area baru langsung terdengar
     const tiap = (id, a, b, fn) => { // jalankan fn dengan jeda acak a..b detik
-      const at = this.alam[id]; if (at === undefined || at < now - 1) { this.alam[id] = now + R() * b; return; }
+      const at = this.alam[id]; if (at === undefined || at < now - 1) { this.alam[id] = now + (a < 4 ? 0 : 1 + R() * Math.min(7, b)); return; }
       if (now < at) return; this.alam[id] = now + a + R() * (b - a); fn(now + 0.03);
     };
-    const burung = (t) => { const f = 2300 + R() * 1500; const n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) this.tone(f, t + i * 0.13, 0.09, { to: f * (i % 2 ? 0.8 : 1.25), vol: 0.09, bus }); };
-    if (this.area === 'desa') {
-      tiap('burung', 2, 6, burung);
-      tiap('ayam', 14, 30, (t) => [[620, 0.14], [760, 0.14], [900, 0.2], [820, 0.6]].reduce((x, [f, l]) => { this.tone(f, x, l, { to: f * 0.86, type: 'sawtooth', vol: 0.05, bus }); return x + l + 0.03; }, t));
-    } else if (this.area === 'bukit') {
-      tiap('burung', 1.5, 4, burung);
-      tiap('angin', 4, 8, (t) => this.embus(t, 5, 420, 0.4));
-      tiap('elang', 13, 26, (t) => this.tone(2500, t, 0.9, { to: 1500, type: 'triangle', vol: 0.07, bus }));
-    } else {
-      tiap('jangkrik', 0.7, 1.3, (t) => { for (let i = 0; i < 4; i++) this.tone(4300, t + i * 0.055, 0.035, { vol: 0.045, bus }); });
-      tiap('angin', 5, 8, (t) => this.embus(t, 6, 300, 0.9, 7));
-      tiap('hantu', 8, 17, (t) => { for (const d of [0, 0.42]) this.tone(410, t + d, d ? 0.6 : 0.26, { to: 340, vol: 0.2, bus }); }); // burung hantu
-      tiap('lolong', 18, 34, (t) => { this.tone(330, t, 0.7, { to: 560, vol: 0.09, bus }); this.tone(560, t + 0.62, 1.5, { to: 390, vol: 0.09, bus }); });
-      tiap('tawa', 20, 40, (t) => this.tawa(t, 0.07, bus));
+    const T = (f, t, len, to, vol, type) => this.tone(f, t, len, { to, vol, type, bus });
+    const kicau = (t, vol) => { const f = 2300 + R() * 1500; const n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) T(f, t + i * 0.13, 0.1, f * (i % 2 ? 0.8 : 1.25), vol); };
+    if (this.area === 'desa') { // pagi di kampung
+      tiap('daun', 2.5, 3, (t) => this.embus(t, 5, 900, 0.16, 0.8));
+      tiap('burung', 1, 2.6, (t) => kicau(t, 0.2));
+      tiap('kokok', 9, 17, (t) => [[620, 0.14], [760, 0.14], [900, 0.2], [820, 0.65]].reduce((x, [f, l]) => { T(f, x, l, f * 0.86, 0.17, 'sawtooth'); T(f * 2, x, l, f * 1.72, 0.05); return x + l + 0.03; }, t));
+      tiap('petok', 4, 9, (t) => { for (let i = 0; i < 4; i++) T(i === 3 ? 640 : 470, t + i * 0.19, i === 3 ? 0.2 : 0.07, i === 3 ? 420 : 380, 0.12, 'square'); });
+      tiap('motor', 11, 22, (t) => { T(82, t, 3.4, 64, 0.2, 'sawtooth'); T(123, t, 3.4, 96, 0.1, 'square'); this.embus(t, 3.4, 240, 0.5, 1); });
+      tiap('kentongan', 14, 26, (t) => [0, 0.2, 0.4, 0.75, 0.95, 1.15].forEach((d) => kayu(this.ctx, bus, t + d, 610, 0.4)));
+    } else if (this.area === 'bukit') { // angin lereng dan gemericik air
+      tiap('air', 2, 2.4, (t) => this.embus(t, 4.6, 1900, 0.2, 0.5));
+      tiap('tetes', 0.25, 0.7, (t) => { const f = 700 + R() * 900; T(f, t, 0.07, f * 1.7, 0.07); });
+      tiap('angin', 3, 5, (t) => this.embus(t, 6, 380, 0.75, 2));
+      tiap('burung', 2.5, 5.5, (t) => { const f = 1700 + R() * 700; for (const [d, v] of [[0, 0.2], [0.42, 0.08], [0.84, 0.035]]) { T(f, t + d, 0.16, f * 1.3, v); T(f * 1.3, t + d + 0.17, 0.2, f * 0.95, v); } }); // bergema di lembah
+      tiap('elang', 9, 17, (t) => { T(2500, t, 0.9, 1500, 0.17, 'triangle'); T(2500, t + 0.7, 0.9, 1500, 0.06, 'triangle'); });
+      tiap('kambing', 12, 24, (t) => { for (let i = 0; i < 7; i++) T(i % 2 ? 470 : 530, t + i * 0.085, 0.1, i % 2 ? 440 : 500, 0.12, 'sawtooth'); });
+    } else { // malam angker
+      tiap('jangkrik', 0.55, 1, (t) => { for (let i = 0; i < 4; i++) T(4300, t + i * 0.055, 0.035, undefined, 0.09); });
+      tiap('angin', 3, 4.5, (t) => this.embus(t, 6.5, 300, 2, 7));
+      tiap('hantu', 6, 12, (t) => { for (const d of [0, 0.42]) { T(410, t + d, d ? 0.6 : 0.26, 340, 0.34); T(820, t + d, d ? 0.5 : 0.2, 680, 0.06); } }); // burung hantu
+      tiap('lolong', 13, 24, (t) => { T(330, t, 0.7, 560, 0.22, 'triangle'); T(560, t + 0.62, 1.6, 390, 0.22, 'triangle'); });
+      tiap('derit', 10, 20, (t) => { for (let i = 0; i < 9; i++) T(300 + i * 26, t + i * 0.09 + R() * 0.03, 0.08, 340 + i * 30, 0.09, 'sawtooth'); }); // pintu tua
+      tiap('tawa', 13, 26, (t) => this.tawa(t, 0.2, bus));
     }
   }
 
@@ -76,7 +87,7 @@ export class Audio {
     const t = this.ctx.currentTime;
     const up = (list, d, o) => list.forEach((m, i) => this.tone(hz(m), t + i * d, 0.22, o));
     switch (name) {
-      case 'coin': { const k = 10 + (n % 5); this.tone(nada(k), t, 0.07, { type: 'triangle', vol: 0.22 }); this.tone(nada(k + 2), t + 0.05, 0.16, { type: 'triangle', vol: 0.22 }); break; }
+      case 'coin': { const f = hz([84, 86, 88, 91, 93][n % 5]); this.tone(f, t, 0.07, { type: 'triangle', vol: 0.22 }); this.tone(f * 1.335, t + 0.05, 0.16, { type: 'triangle', vol: 0.22 }); break; }
       case 'note': this.noise(t, 0.08, 5200, 0.18); up([76, 77, 81], 0.05, { type: 'triangle', vol: 0.25 }); break;
       case 'bonus': up([69, 72, 76, 77, 81], 0.07, { type: 'triangle', vol: 0.3 }); break;
       case 'power': up([64, 71, 76, 83], 0.06, { type: 'square', vol: 0.09 }); break;
@@ -95,16 +106,16 @@ export class Audio {
     }
   }
 
-  /** Ganti suasana: 'menu' tenang, 'run' ramai. Lagu mulai lagi dari pukulan goong. */
+  /** Ganti suasana: 'menu' tenang, 'run' ramai. Lagu mulai lagi dari awal. */
   setMode(mode) { this.mode = mode; this.step = 0; this.playing = true; }
 
   schedule() {
     const c = this.ctx;
     const alam = this.sfx && this.playing && c.state === 'running';
-    if (this.wasAlam !== alam) { this.wasAlam = alam; this.aBus.gain.setTargetAtTime(alam ? 1.3 : 0, c.currentTime, 0.1); }
+    if (this.wasAlam !== alam) { this.wasAlam = alam; this.aBus.gain.setTargetAtTime(alam ? ALAM_VOL : 0, c.currentTime, 0.1); }
     if (alam) this.ambience(c.currentTime);
     const on = this.music && this.playing && c.state === 'running';
-    // meredam gema goong dengan halus saat jeda atau musik dimatikan
+    // meredam nada panjang dengan halus saat jeda atau musik dimatikan
     if (this.wasOn !== on) { this.wasOn = on; this.mBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, c.currentTime, on ? 0.03 : 0.12); }
     if (!on) { this.nextT = c.currentTime + 0.1; return; }
     if (this.nextT < c.currentTime) this.nextT = c.currentTime + 0.05; // tab sempat tertahan

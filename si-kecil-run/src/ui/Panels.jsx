@@ -92,7 +92,7 @@ export const Achievements = ({ save, onClaim, onClose }) => (
 );
 export const Settings = ({ save, onSet, onClose }) => (
   <Panel title="Pengaturan" onClose={onClose}>
-    {[['sfx', 'Efek suara'], ['music', 'Musik']].map(([k, t]) => (
+    {[['sfx', 'Efek dan suara area'], ['music', 'Musik latar']].map(([k, t]) => (
       <article key={k} className="row"><div><h3>{t}</h3></div><button className="switch" role="switch" aria-checked={save.settings[k]} aria-label={t} onClick={() => onSet(k, !save.settings[k])}><s /></button></article>
     ))}
     <article className="row stack"><div><h3>Kualitas grafis</h3><p>Otomatis menurunkan resolusi bila HP terasa berat.</p></div>
