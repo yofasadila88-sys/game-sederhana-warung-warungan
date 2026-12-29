@@ -17,7 +17,7 @@ export const fresh = () => ({
   login: { date: '', day: 0 },
   achieved: [],
   difficulty: 'normal', area: 'desa',
-  settings: { sfx: true, music: true, quality: 'auto' },
+  settings: { sfx: true, music: true, alam: true, quality: 'auto' },
   tutorial: false, name: '',
 });
 
@@ -56,6 +56,7 @@ export function sanitize(raw) {
   if (Object.hasOwn(AREAS, raw.area)) s.area = raw.area;
   s.settings.sfx = raw.settings?.sfx !== false;
   s.settings.music = raw.settings?.music !== false;
+  s.settings.alam = (raw.settings?.alam ?? raw.settings?.sfx) !== false; // dulu satu tombol dengan efek
   if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
   if (/^\d{4}-\d\d-\d\d$/.test(raw.login?.date)) s.login = { date: raw.login.date, day: num(raw.login.day, 7) };
   s.name = cleanName(raw.name);

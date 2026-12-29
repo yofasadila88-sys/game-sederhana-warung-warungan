@@ -2,11 +2,13 @@
 import { mainkan, kayu } from './lagu.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const MUSIC_VOL = 0.22; // tetap di bawah suara alam
-const ALAM_VOL = 1;
+const MUSIC_VOL = 0.11; // tetap di bawah suara alam
+const ALAM_VOL = 0.45;
+const TERUS = new Set(['hujan', 'daun', 'air', 'angin', 'ombak', 'jalan', 'ramai']); // latar menyambung; bunyi lain dijarangkan
+const JARANG = 2.2;
 
 export class Audio {
-  constructor() { this.sfx = true; this.music = true; this.tempo = 1; this.step = 0; this.playing = true; this.mode = 'menu'; this.area = 'desa'; }
+  constructor() { this.sfx = true; this.alamOn = true; this.music = true; this.tempo = 1; this.step = 0; this.playing = true; this.mode = 'menu'; this.area = 'desa'; }
 
   /** Harus dipanggil dari ketukan/klik pertama pemain. */
   unlock() {
@@ -16,14 +18,16 @@ export class Audio {
       try { this.ctx = new C(); } catch { return; }
       this.out = this.ctx.createDynamicsCompressor(); this.out.connect(this.ctx.destination);
       this.sBus = this.ctx.createGain(); this.sBus.gain.value = 0.5; this.sBus.connect(this.out);
-      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.out);
-      this.aBus = this.ctx.createGain(); this.aBus.gain.value = 0; this.aBus.connect(this.out); this.alam = {}; // suara alam
+      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.halus(3200));
+      this.aBus = this.ctx.createGain(); this.aBus.gain.value = 0; this.aBus.connect(this.halus(2600)); this.alam = {}; // suara alam
       const n = this.ctx.sampleRate; this.noiseBuf = this.ctx.createBuffer(1, n, n); const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       this.nextT = this.ctx.currentTime + 0.1;
       setInterval(() => this.schedule(), 60);
     }
     if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume().catch(() => {});
   }
+  /** Meredam nada tinggi supaya suara latar lembut di telinga. */
+  halus(freq) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = 0.3; f.connect(this.out); return f; }
   suspend() { this.ctx?.suspend().catch(() => {}); }
 
   tone(f, t, len, { type = 'sine', vol = 0.3, to, bus = this.sBus } = {}) {
@@ -41,20 +45,20 @@ export class Audio {
   embus(t, len, freq, vol, q = 1.5) {
     const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; const g = this.ctx.createGain();
     f.frequency.setValueAtTime(freq, t); f.frequency.linearRampToValueAtTime(freq * 1.6, t + len * 0.45); f.frequency.linearRampToValueAtTime(freq * 0.8, t + len);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.6, t + len * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + len);
     s.connect(f).connect(g).connect(this.aBus); s.start(t); s.stop(t + len + 0.05);
   }
   tawa(t, vol, bus) { // tawa melengking yang makin turun
     for (let i = 0; i < 9; i++) this.tone(980 - i * 48 + (i % 2) * 60, t + i * 0.13 + i * i * 0.004, 0.13, { to: 700 - i * 42, type: 'triangle', vol: vol * (1 - i * 0.07), bus });
   }
 
-  /** Suara khas tiap area, lebih menonjol daripada musik; ikut tombol "Efek suara". */
+  /** Suara khas tiap area, lebih menonjol daripada musik; punya tombol sendiri di Pengaturan. */
   ambience(now) {
     const bus = this.aBus; const R = Math.random;
     if (this.alamArea !== this.area) { this.alamArea = this.area; this.alam = {}; } // area baru langsung terdengar
     const tiap = (id, a, b, fn) => { // jalankan fn dengan jeda acak a..b detik
       const at = this.alam[id]; if (at === undefined || at < now - 1) { this.alam[id] = now + (a < 4 ? 0 : 1 + R() * Math.min(7, b)); return; }
-      if (now < at) return; this.alam[id] = now + a + R() * (b - a); fn(now + 0.03);
+      if (now < at) return; this.alam[id] = now + (a + R() * (b - a)) * (TERUS.has(id) ? 1 : JARANG); fn(now + 0.03);
     };
     const T = (f, t, len, to, vol, type) => this.tone(f, t, len, { to, vol, type, bus });
     const kicau = (t, vol) => { const f = 2300 + R() * 1500; const n = 2 + Math.floor(R() * 4); for (let i = 0; i < n; i++) T(f, t + i * 0.13, 0.1, f * (i % 2 ? 0.8 : 1.25), vol); };
@@ -88,11 +92,9 @@ export class Audio {
       tiap('rem', 15, 28, (t) => this.embus(t, 0.9, 3800, 0.22, 3));
     } else if (this.area === 'pasar') { // keramaian
       tiap('ramai', 1.7, 2.1, (t) => { this.embus(t, 3.6, 430 + R() * 120, 0.8, 1.6); this.embus(t + 0.4, 3, 1000 + R() * 300, 0.26, 2); });
-      tiap('celoteh', 0.35, 1, (t) => { const f = 190 + R() * 240; for (let i = 0; i < 3; i++) T(f * (1 + R() * 0.3), t + i * 0.1, 0.09, f * (0.85 + R() * 0.3), 0.06, 'triangle'); });
       tiap('sorak', 7, 13, (t) => { for (const f of [700, 830, 960]) T(f, t + R() * 0.15, 1.1, f * 1.35, 0.06, 'triangle'); this.embus(t, 1.5, 1500, 0.3, 1.2); }); // wahana berputar
       tiap('hadiah', 8, 15, (t) => [84, 88, 91, 96, 91, 96].forEach((m, i) => T(hz(m), t + i * 0.08, 0.2, undefined, 0.11, 'triangle')));
       tiap('balon', 9, 18, (t) => this.noise(t, 0.09, 1500, 0.8, bus));
-      tiap('mesin', 2.4, 2.6, (t) => T(74, t, 2.7, 80, 0.13, 'sawtooth'));
       tiap('kembangapi', 14, 26, (t) => { T(500, t, 0.8, 1900, 0.09); this.noise(t + 0.9, 0.5, 600, 0.9, bus); for (let i = 0; i < 9; i++) this.noise(t + 1.15 + R() * 0.7, 0.05, 4500, 0.28, bus); });
     } else { // malam angker
       tiap('jangkrik', 0.55, 1, (t) => { for (let i = 0; i < 4; i++) T(4300, t + i * 0.055, 0.035, undefined, 0.09); });
@@ -157,7 +159,7 @@ export class Audio {
 
   schedule() {
     const c = this.ctx;
-    const alam = this.sfx && this.playing && c.state === 'running';
+    const alam = this.alamOn && this.playing && c.state === 'running';
     if (this.wasAlam !== alam) { this.wasAlam = alam; this.aBus.gain.setTargetAtTime(alam ? ALAM_VOL : 0, c.currentTime, 0.1); }
     if (alam) this.ambience(c.currentTime);
     const on = this.music && this.playing && c.state === 'running';

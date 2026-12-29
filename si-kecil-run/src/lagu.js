@@ -79,7 +79,7 @@ function gesek(ctx, bus, t, f0, f1, vol, len, terang, tremolo) {
 }
 function desis(ctx, bus, noise, t, vol, freq = 7000, len = 0.045) { // simbal, marakas, tepuk
   const s = ctx.createBufferSource(); s.buffer = noise; const f = ctx.createBiquadFilter(); f.type = freq > 4000 ? 'highpass' : 'bandpass'; f.frequency.value = freq; const g = ctx.createGain();
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f).connect(g).connect(bus); s.start(t, (t * 7) % 0.8); s.stop(t + len + 0.02);
+  g.gain.setValueAtTime(vol * 0.45, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(f).connect(g).connect(bus); s.start(t, (t * 7) % 0.8); s.stop(t + len + 0.02);
 }
 function bisik(ctx, bus, noise, t, len, freq) {
   const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(freq, t); f.frequency.linearRampToValueAtTime(freq * 0.7, t + len);
