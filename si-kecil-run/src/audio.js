@@ -2,7 +2,7 @@
 import { mainkan, kayu } from './lagu.js';
 
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-const MUSIC_VOL = 0.11; // tetap di bawah suara alam
+const MUSIC_VOL = 0.045; // tetap di bawah suara alam
 const ALAM_VOL = 0.45;
 const TERUS = new Set(['hujan', 'daun', 'air', 'angin', 'ombak', 'jalan', 'ramai']); // latar menyambung; bunyi lain dijarangkan
 const JARANG = 2.2;
@@ -18,7 +18,7 @@ export class Audio {
       try { this.ctx = new C(); } catch { return; }
       this.out = this.ctx.createDynamicsCompressor(); this.out.connect(this.ctx.destination);
       this.sBus = this.ctx.createGain(); this.sBus.gain.value = 0.5; this.sBus.connect(this.out);
-      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.halus(3200));
+      this.mBus = this.ctx.createGain(); this.mBus.gain.value = 0; this.mBus.connect(this.halus(1800));
       this.aBus = this.ctx.createGain(); this.aBus.gain.value = 0; this.aBus.connect(this.halus(2600)); this.alam = {}; // suara alam
       const n = this.ctx.sampleRate; this.noiseBuf = this.ctx.createBuffer(1, n, n); const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       this.nextT = this.ctx.currentTime + 0.1;
