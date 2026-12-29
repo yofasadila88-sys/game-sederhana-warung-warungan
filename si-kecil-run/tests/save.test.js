@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup } from '../src/state/save.js';
+import { MISSIONS } from '../src/state/catalog.js';
+
+const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
+
+test('data rusak tidak membuat game gagal', () => {
+  for (const bad of [null, 5, 'x', { money: 'NaN', best: null, outfits: 'zz', upgrades: { magnet: 99 }, difficulty: 'toString' }]) {
+    const s = sanitize(bad);
+    assert.equal(s.money, 0);
+    assert.deepEqual(s.outfits, ['hiu']);
+    assert.ok(Number.isFinite(runSetup(s).power.magnet));
+    assert.equal(s.difficulty, 'normal');
+  }
+});
+test('misi harian: tetap di hari yang sama, berganti esok, progres ikut tersimpan', () => {
+  const a = rollDaily(fresh(), '2026-01-01');
+  assert.equal(a.daily.list.length, 3);
+  assert.equal(rollDaily(a, '2026-01-01'), a);
+  const { save } = applyRun(a, RUN, '2026-01-01');
+  assert.ok(save.daily.list.some((m) => m.progress > 0));
+  assert.deepEqual(sanitize(JSON.parse(JSON.stringify(save))), save);
+  assert.ok(rollDaily(save, '2026-01-02').daily.list.every((m) => m.progress === 0));
+});
+test('rekor dan saldo diperbarui', () => {
+  const { save, records } = applyRun(fresh(), RUN);
+  assert.equal(save.money, 200000);
+  assert.ok(records.money && records.dist);
+  const again = applyRun(save, { ...RUN, money: 10 });
+  assert.equal(again.save.best.money, 200000);
+  assert.ok(!again.records.money);
+});
+test('beli hanya bila uang cukup; memakai ulang gratis', () => {
+  let s = fresh();
+  assert.equal(buy(s, 'outfit', 'batik'), s);
+  s.money = 300000;
+  s = buy(s, 'outfit', 'batik');
+  assert.equal(s.money, 0); assert.equal(s.outfit, 'batik');
+  s = buy(s, 'outfit', 'hiu'); s = buy(s, 'outfit', 'batik');
+  assert.equal(s.money, 0);
+  s.money = 40000;
+  s = buy(s, 'upgrade', 'magnet');
+  assert.equal(runSetup(s).power.magnet, 8);
+});
+test('hadiah hanya bisa diklaim sekali', () => {
+  const s = applyRun(fresh(), RUN, '2026-01-01').save;
+  const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);
+  if (m) { const c = claimMission(s, m.id); assert.ok(c.money > s.money); assert.equal(claimMission(c, m.id), c); }
+  const c = claimAchievement(s, 'a1');
+  assert.equal(c.money, s.money + 10000);
+  assert.equal(claimAchievement(c, 'a1'), c);
+  assert.equal(claimAchievement(s, 'a4'), s);
+});

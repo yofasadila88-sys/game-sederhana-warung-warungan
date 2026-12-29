@@ -1,0 +1,142 @@
+import { OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS } from './catalog.js';
+import { DIFFICULTY } from '../sim/config.js';
+import { mulberry32 } from '../sim/spawner.js';
+
+const KEY = 'si-kecil-run';
+const STAT_KEYS = ['runs', 'dist', 'koin', 'notes', 'jumps', 'slides', 'powers', 'money', 'maxMult'];
+
+export const fresh = () => ({
+  v: 1, money: 0,
+  best: { money: 0, dist: 0, score: 0 },
+  stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
+  outfits: ['hiu'], shoes: ['putih'], outfit: 'hiu', shoe: 'putih',
+  upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
+  daily: { date: '', list: [] },
+  achieved: [],
+  difficulty: 'normal',
+  settings: { sfx: true, music: true, quality: 'auto' },
+  tutorial: false,
+});
+
+export const dateKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const num = (v, max = 1e12) => (Number.isFinite(v) && v >= 0 ? Math.min(max, Math.floor(v)) : 0);
+
+/** Merapikan data tersimpan: nilai rusak/asing diganti bawaan, sisanya dipertahankan. */
+export function sanitize(raw) {
+  const s = fresh();
+  if (!raw || typeof raw !== 'object') return s;
+  s.money = num(raw.money);
+  for (const k in s.best) s.best[k] = num(raw.best?.[k]);
+  for (const k in s.stats) s.stats[k] = num(raw.stats?.[k]);
+  const own = (list, cat, base) => [...new Set([base, ...(Array.isArray(list) ? list : [])])].filter((id) => cat.some((c) => c.id === id));
+  s.outfits = own(raw.outfits, OUTFITS, 'hiu');
+  s.shoes = own(raw.shoes, SHOES, 'putih');
+  if (s.outfits.includes(raw.outfit)) s.outfit = raw.outfit;
+  if (s.shoes.includes(raw.shoe)) s.shoe = raw.shoe;
+  for (const u of UPGRADES) s.upgrades[u.id] = num(raw.upgrades?.[u.id], u.costs.length);
+  s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
+  if (Object.hasOwn(DIFFICULTY, raw.difficulty)) s.difficulty = raw.difficulty;
+  s.settings.sfx = raw.settings?.sfx !== false;
+  s.settings.music = raw.settings?.music !== false;
+  if (['auto', 'rendah', 'tinggi'].includes(raw.settings?.quality)) s.settings.quality = raw.settings.quality;
+  s.tutorial = raw.tutorial === true;
+  if (typeof raw.daily?.date === 'string' && Array.isArray(raw.daily.list)) {
+    s.daily = {
+      date: raw.daily.date,
+      list: raw.daily.list.filter((m) => MISSIONS.some((x) => x.id === m?.id))
+        .map((m) => ({ id: m.id, progress: num(m.progress), claimed: m.claimed === true })),
+    };
+  }
+  return s;
+}
+
+/** Tiga misi per tanggal lokal, dengan jenis yang berbeda-beda. */
+export function rollDaily(s, date = dateKey()) {
+  if (s.daily.date === date && s.daily.list.length) return s;
+  let h = 7;
+  for (const c of date) h = Math.imul(h, 31) + c.charCodeAt(0);
+  const rng = mulberry32(h);
+  const pool = [...MISSIONS];
+  const list = [];
+  while (list.length < 3) {
+    const [m] = pool.splice(Math.floor(rng() * pool.length), 1);
+    if (list.some((x) => x.key === m.key)) continue;
+    list.push(m);
+  }
+  return { ...s, daily: { date, list: list.map((m) => ({ id: m.id, progress: 0, claimed: false })) } };
+}
+
+export function applyRun(s0, r, date = dateKey()) {
+  const s = structuredClone(rollDaily(s0, date));
+  s.money += r.money;
+  const records = {};
+  for (const k in s.best) { records[k] = r[k] > s.best[k]; s.best[k] = Math.max(s.best[k], r[k]); }
+  s.stats.runs++;
+  for (const k of STAT_KEYS) {
+    if (k === 'runs') continue;
+    s.stats[k] = k === 'maxMult' ? Math.max(s.stats[k], r[k]) : s.stats[k] + r[k];
+  }
+  for (const m of s.daily.list) {
+    const def = MISSIONS.find((x) => x.id === m.id);
+    m.progress = Math.min(def.target, def.mode === 'sum' ? m.progress + r[def.key] : Math.max(m.progress, r[def.key]));
+  }
+  return { save: s, records };
+}
+
+export function buy(s0, type, id) {
+  const s = structuredClone(s0);
+  if (type === 'upgrade') {
+    const u = UPGRADES.find((x) => x.id === id);
+    const cost = u.costs[s.upgrades[id]];
+    if (cost === undefined || s.money < cost) return s0;
+    s.money -= cost; s.upgrades[id]++;
+    return s;
+  }
+  const [cat, own, slot] = type === 'outfit' ? [OUTFITS, 'outfits', 'outfit'] : [SHOES, 'shoes', 'shoe'];
+  const it = cat.find((x) => x.id === id);
+  if (!s[own].includes(id)) {
+    if (s.money < it.price) return s0;
+    s.money -= it.price; s[own].push(id);
+  }
+  s[slot] = id;
+  return s;
+}
+
+export function claimMission(s0, id) {
+  const s = structuredClone(s0);
+  const m = s.daily.list.find((x) => x.id === id);
+  const def = MISSIONS.find((x) => x.id === id);
+  if (!m || m.claimed || m.progress < def.target) return s0;
+  m.claimed = true; s.money += def.reward;
+  return s;
+}
+export function claimAchievement(s0, id) {
+  const a = ACHIEVEMENTS.find((x) => x.id === id);
+  if (s0.achieved.includes(id) || a.get(s0) < a.target) return s0;
+  return { ...s0, money: s0.money + a.reward, achieved: [...s0.achieved, id] };
+}
+export const claimable = (s) => ({
+  misi: s.daily.list.filter((m) => !m.claimed && m.progress >= MISSIONS.find((x) => x.id === m.id).target).length,
+  prestasi: ACHIEVEMENTS.filter((a) => !s.achieved.includes(a.id) && a.get(s) >= a.target).length,
+});
+
+/** Parameter lari yang berasal dari progres pemain. */
+export function runSetup(s) {
+  const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
+  return {
+    difficulty: s.difficulty,
+    power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
+    bonus: val('dompet') / 100 + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
+  };
+}
+
+export function load() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* penyimpanan diblokir atau rusak */ }
+  return rollDaily(sanitize(raw));
+}
+export function persist(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }
+}

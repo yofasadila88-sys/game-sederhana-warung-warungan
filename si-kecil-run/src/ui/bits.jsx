@@ -1,0 +1,24 @@
+export const num = (n) => n.toLocaleString('id-ID');
+export const rp = (n) => `Rp${num(n)}`;
+
+const P = {
+  coin: <><circle cx="12" cy="12" r="10" fill="#ffc021" stroke="#c97d06" strokeWidth="2" /><path d="M9.5 17V7h3.2a2.8 2.8 0 0 1 0 5.6H9.5m3.4 0L15.5 17" stroke="#8a5200" strokeWidth="2" /></>,
+  gear: <><circle cx="12" cy="12" r="3.4" /><path d="M12 2.5v3m0 13v3M2.5 12h3m13 0h3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1" /></>,
+  play: <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />,
+  pause: <path d="M8.5 5v14M15.5 5v14" strokeWidth="4" />,
+  shirt: <path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z" fill="currentColor" />,
+  list: <path d="m4 6 1.5 1.5L8 5m-4 7 1.5 1.5L8 11m-4 7 1.5 1.5L8 17M12 6.5h8m-8 6h8m-8 6h8" />,
+  cup: <path d="M7 4h10v6a5 5 0 0 1-10 0zm0 2H3.5c0 3 1.5 4.5 4 4.5M17 6h3.5c0 3-1.5 4.5-4 4.5M12 15v4m-4 1.5h8" />,
+  again: <path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5" />,
+  home: <path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  magnet: <path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4m4 0h4" />,
+  dobel: <path d="m4 9 6 7m0-7-6 7M14 9a3 3 0 1 1 5 2l-5 5h6" />,
+  perisai: <path d="M3.5 12a8.5 8.5 0 0 1 17 0zM12 12v6.5a2 2 0 0 0 4 0M12 3v1" />,
+  lr: <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18" />,
+  up: <path d="M12 21V4m-6 6 6-6 6 6" />,
+  down: <path d="M12 3v17m-6-6 6 6 6-6" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+};
+export const Icon = ({ n }) => <svg className="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>;
+export const Bar = ({ v, max }) => <div className="bar"><u style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></div>;

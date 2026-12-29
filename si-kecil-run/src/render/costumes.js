@@ -1,0 +1,103 @@
+import { canvasTexture } from './atlas.js';
+
+const INK = '#2c2a2a';
+const stripes = (base, line, n = 8, thick = 0.38) => (c, w, h) => {
+  c.fillStyle = base; c.fillRect(0, 0, w, h);
+  c.fillStyle = line;
+  for (let i = 0; i < n; i++) {
+    const y = (i + 0.45) * (h / n);
+    c.beginPath(); c.moveTo(0, y);
+    for (let x = 0; x <= w; x += 16) c.lineTo(x, y + Math.sin(x * 0.02 + i) * 2);
+    for (let x = w; x >= 0; x -= 16) c.lineTo(x, y + (h / n) * thick + Math.sin(x * 0.017 + i * 2) * 2);
+    c.fill();
+  }
+};
+
+// Hiu melompat dengan mulut terbuka, mengikuti kaos pada foto referensi.
+function shark(c, cx, cy, s) {
+  c.save(); c.translate(cx, cy); c.scale(s, s);
+  const path = (d) => new Path2D(d);
+  // cipratan air
+  c.fillStyle = '#3f77c4'; c.fill(path('M-30 88 Q20 60 60 84 Q92 60 118 78 Q104 108 40 112 Q-20 116 -30 88Z'));
+  c.fillStyle = '#ef7b45'; c.fill(path('M74 22 L112 8 L106 40 L120 62 L92 78 L72 60Z'));
+  // badan
+  const body = path('M-92 70 Q-88 -10 -48 -62 Q-26 -98 4 -98 Q34 -92 42 -58 Q58 -6 62 40 Q66 78 40 96 Q-30 112 -92 70Z');
+  c.lineWidth = 9; c.strokeStyle = '#e9e2cf'; c.stroke(body);
+  c.fillStyle = '#34363c'; c.fill(body);
+  c.fillStyle = '#7d8188'; c.fill(path('M20 -84 Q42 -60 50 0 Q58 60 40 92 Q30 40 22 4 Q14 -40 20 -84Z'));
+  // mulut
+  const mouth = path('M-90 66 Q-74 8 -36 -8 Q6 -14 28 30 Q36 66 18 90 Q-40 104 -90 66Z');
+  c.fillStyle = '#f7f3ea'; c.fill(mouth);
+  c.fillStyle = '#c91f2b'; c.fill(path('M-78 62 Q-62 18 -34 6 Q2 2 16 36 Q22 62 8 78 Q-40 90 -78 62Z'));
+  c.fillStyle = '#7d0f1c'; c.fill(path('M-54 52 Q-44 24 -26 20 Q-4 20 0 42 Q-8 62 -30 64 Q-46 64 -54 52Z'));
+  c.fillStyle = '#f0727a'; c.fill(path('M-62 66 Q-34 46 2 64 Q-10 84 -36 82 Q-54 78 -62 66Z'));
+  c.fillStyle = '#ffffff';
+  const teeth = [[-74, 44, 0.9], [-62, 24, 0.7], [-46, 8, 0.4], [-26, 2, 0], [-6, 6, -0.4], [10, 22, -0.8], [18, 42, -1.2]];
+  for (const [x, y, a] of teeth) { c.save(); c.translate(x, y); c.rotate(-a); c.beginPath(); c.moveTo(-9, -5); c.lineTo(9, -5); c.lineTo(0, 17); c.fill(); c.restore(); }
+  for (const [x, y] of [[-66, 74], [-46, 84], [-24, 88], [-2, 84]]) { c.beginPath(); c.moveTo(x - 9, y + 4); c.lineTo(x + 9, y + 4); c.lineTo(x, y - 15); c.fill(); }
+  // mata
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(-6, -54, 9, 0, 7); c.fill();
+  c.fillStyle = '#111'; c.beginPath(); c.arc(-8, -53, 5, 0, 7); c.fill();
+  c.restore();
+}
+const collar = (c, w, color) => { c.fillStyle = color; c.fillRect(0, 0, w, 26); };
+
+function batik(c, w, h, a, b, d) {
+  c.fillStyle = a; c.fillRect(0, 0, w, h);
+  for (let y = 0; y < h / 64 + 1; y++) for (let x = 0; x < w / 64 + 1; x++) {
+    const X = x * 64 + (y % 2) * 32; const Y = y * 64;
+    c.save(); c.translate(X, Y);
+    for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.fillStyle = b; c.beginPath(); c.ellipse(0, -15, 7, 14, 0, 0, 7); c.fill(); c.fillStyle = d; c.beginPath(); c.arc(0, -17, 3, 0, 7); c.fill(); }
+    c.fillStyle = d; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill();
+    c.restore();
+  }
+}
+
+const DEF = {
+  hiu: {
+    shorts: '#262f4c', shirt: (c, w, h) => { stripes('#f2cf5b', INK)(c, w, h); collar(c, w, '#f2cf5b'); shark(c, w * 0.5, h * 0.6, 1.35); },
+    sleeve: stripes('#f2cf5b', INK, 4),
+  },
+  merahputih: {
+    shorts: '#f4f2ee', shirt: (c, w, h) => {
+      c.fillStyle = '#d3262b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * 0.5, w, h * 0.2); collar(c, w, '#fff');
+      c.font = '150px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.strokeStyle = '#8c1418'; c.strokeText('17', w / 2, h * 0.58); c.fillStyle = '#fff'; c.fillText('17', w / 2, h * 0.58);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#d3262b'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * 0.72, w, h * 0.28); },
+  },
+  batik: {
+    shorts: '#2b2320', shirt: (c, w, h) => { batik(c, w, h, '#5b2a17', '#d99a3e', '#f8e4b4'); collar(c, w, '#2f1a10'); c.fillStyle = '#2f1a10'; c.fillRect(w / 2 - 9, 0, 18, h); c.fillStyle = '#f8e4b4'; for (let i = 1; i < 6; i++) { c.beginPath(); c.arc(w / 2, i * h / 6, 7, 0, 7); c.fill(); } },
+    sleeve: (c, w, h) => batik(c, w, h, '#5b2a17', '#d99a3e', '#f8e4b4'),
+  },
+  juragan: {
+    shorts: '#5a4632', shirt: (c, w, h) => {
+      c.fillStyle = '#f4f1e8'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#c23b2e'; c.fillRect(w * 0.31, h * 0.28, w * 0.38, h); c.fillRect(w * 0.34, 0, 26, h * 0.3); c.fillRect(w * 0.66 - 26, 0, 26, h * 0.3); c.fillRect(0, h * 0.62, w, 24);
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '62px "Lilita One", sans-serif'; c.fillText('JURAGAN', w / 2, h * 0.52, w * 0.33);
+      c.strokeStyle = '#fff'; c.lineWidth = 5; c.setLineDash([12, 8]); c.strokeRect(w * 0.4, h * 0.66, w * 0.2, h * 0.24);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#f4f1e8'; c.fillRect(0, 0, w, h); },
+  },
+  kapten: {
+    shorts: '#c5272d', cape: '#d42a30', shirt: (c, w, h) => {
+      c.fillStyle = '#2459b8'; c.fillRect(0, 0, w, h); collar(c, w, '#d42a30');
+      c.fillStyle = '#ffd23c'; c.beginPath(); c.arc(w / 2, h * 0.5, 104, 0, 7); c.fill(); c.lineWidth = 12; c.strokeStyle = '#d42a30'; c.stroke();
+      c.fillStyle = '#d42a30'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '118px "Lilita One", sans-serif'; c.fillText('Rp', w / 2, h * 0.51);
+      c.fillStyle = '#ffd23c'; c.fillRect(0, h * 0.9, w, h * 0.1);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#2459b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23c'; c.fillRect(0, h * 0.8, w, h); },
+  },
+  sultan: {
+    shorts: '#3a1f4d', metal: true, shirt: (c, w, h) => { batik(c, w, h, '#e0a526', '#fbe08a', '#8a5a0c'); collar(c, w, '#3a1f4d'); c.fillStyle = '#3a1f4d'; c.fillRect(w / 2 - 24, 0, 48, h); c.fillStyle = '#ffe9a6'; for (let i = 1; i < 6; i++) { c.beginPath(); c.arc(w / 2, i * h / 6, 11, 0, 7); c.fill(); } },
+    sleeve: (c, w, h) => batik(c, w, h, '#e0a526', '#fbe08a', '#8a5a0c'),
+  },
+};
+
+const cache = {};
+export function costume(id) {
+  const d = DEF[id];
+  return (cache[id] ??= {
+    shirt: canvasTexture(1024, 512, d.shirt), sleeve: canvasTexture(512, 128, d.sleeve),
+    shorts: d.shorts, cape: d.cape, metal: !!d.metal,
+  });
+}

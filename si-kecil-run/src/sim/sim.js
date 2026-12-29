@@ -1,0 +1,265 @@
+import {
+  PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
+  COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE,
+} from './config.js';
+import { Spawner, mulberry32 } from './spawner.js';
+
+const SUB = 1 / 120;
+export const VIEW_AHEAD = 175;
+
+/** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
+export class RunSim {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0 } = {}) {
+    this.diff = DIFFICULTY[difficulty];
+    this.power = power;
+    this.bonus = bonus;
+    this.spawner = new Spawner(mulberry32(seed), this.diff);
+    this.obstacles = [];
+    this.items = [];
+    this.events = [];
+    this.time = 0;
+    this.dist = 0;
+    this.speed = this.diff.v0;
+    this.money = 0;
+    this.score = 0;
+    this.combo = 0;
+    this.comboT = 0;
+    this.nextMilestone = MILESTONE;
+    this.active = { magnet: 0, dobel: 0, perisai: 0 };
+    this.count = { koin: 0, notes: 0, jumps: 0, slides: 0, powers: 0, maxMult: 1 };
+    this.over = false;
+    this.cause = null;
+    this.p = {
+      lane: 1, prevLane: 1, x: 0, y: 0, vy: 0, grounded: true,
+      slideT: 0, jumpBuf: 0, slideQueued: false, stumbleT: 0, safeT: 0,
+    };
+    this.populate();
+  }
+
+  speedAt = (s) => this.diff.v0 + (this.diff.v1 - this.diff.v0) * (1 - Math.exp(-Math.max(0, s) / 1500));
+
+  get comboMult() { return Math.min(COMBO_MAX, 1 + Math.floor(this.combo / COMBO_STEP)); }
+  get mult() { return this.comboMult * (this.active.dobel > 0 ? 2 : 1); }
+
+  emit(type, data) { this.events.push({ type, ...data }); }
+  drain() { const e = this.events; this.events = []; return e; }
+
+  // ---- kontrol ----
+  move(dir) {
+    const p = this.p;
+    if (this.over) return;
+    const to = p.lane + dir;
+    if (to < 0 || to > 2) return;
+    p.prevLane = p.lane;
+    p.lane = to;
+    this.emit('lane', { dir });
+  }
+  jump() { if (!this.over) this.p.jumpBuf = P.jumpBuffer; }
+  slide() {
+    const p = this.p;
+    if (this.over) return;
+    if (p.grounded) this.beginSlide();
+    else { p.vy = Math.min(p.vy, P.dropV); p.slideQueued = true; }
+  }
+  beginSlide() {
+    this.p.slideT = P.slideTime;
+    this.p.slideQueued = false;
+    this.count.slides++;
+    this.emit('slide');
+  }
+
+  step(dt) {
+    if (this.over) return;
+    const n = Math.max(1, Math.ceil(dt / SUB - 1e-6));
+    for (let i = 0; i < n && !this.over; i++) this.sub(dt / n);
+    this.populate();
+  }
+
+  sub(dt) {
+    const p = this.p;
+    this.time += dt;
+    this.speed = this.speedAt(this.dist) * (p.stumbleT > P.stumbleTime - 0.6 ? 0.7 : 1);
+    const ds = this.speed * dt;
+    this.dist += ds;
+    this.score += ds * this.mult * this.diff.reward;
+
+    p.stumbleT = Math.max(0, p.stumbleT - dt);
+    p.safeT = Math.max(0, p.safeT - dt);
+    for (const k in this.active) {
+      if (this.active[k] > 0 && (this.active[k] -= dt) <= 0) { this.active[k] = 0; this.emit('powerEnd', { power: k }); }
+    }
+    if (this.combo > 0 && (this.comboT -= dt) <= 0) {
+      this.combo = Math.max(0, (this.comboMult - 2) * COMBO_STEP);
+      this.comboT = COMBO_HOLD;
+    }
+    if (this.dist >= this.nextMilestone) {
+      const m = this.nextMilestone;
+      const value = this.pay(Math.min(25000, (m / MILESTONE) * 2500), false);
+      this.nextMilestone += MILESTONE;
+      this.emit('milestone', { dist: m, value });
+    }
+
+    // gerak samping
+    const prevX = p.x;
+    const tx = laneX(p.lane);
+    const dx = tx - p.x;
+    p.x += Math.sign(dx) * Math.min(Math.abs(dx), P.laneSpeed * dt);
+
+    // lompat / slide / gravitasi
+    if (p.jumpBuf > 0) {
+      p.jumpBuf -= dt;
+      if (p.grounded) {
+        p.vy = P.jumpV; p.grounded = false; p.slideT = 0; p.jumpBuf = 0; p.slideQueued = false;
+        this.count.jumps++;
+        this.emit('jump');
+      }
+    }
+    if (p.slideT > 0) p.slideT = Math.max(0, p.slideT - dt);
+    const prevY = p.y;
+    if (!p.grounded) { p.vy -= P.gravity * dt; p.y += p.vy * dt; }
+
+    this.moveObstacles();
+    const floor = this.collide(prevX, prevY);
+    if (this.over) return;
+
+    if (p.vy <= 0 && p.y <= floor) {
+      if (!p.grounded) {
+        this.emit('land');
+        if (p.slideQueued) this.beginSlide();
+      }
+      p.y = floor; p.vy = 0; p.grounded = true;
+    } else if (p.grounded && p.y > floor + 0.01) {
+      p.grounded = false; p.vy = 0; // berlari melewati tepi atap/tumpukan
+    }
+    this.collect(dt);
+  }
+
+  moveObstacles() {
+    for (const o of this.obstacles) {
+      const { approach, cross } = o.def;
+      if (!approach && !cross) continue;
+      // Posisi adalah fungsi jarak pemain: tepat di s0 saat pemain tiba, jadi selalu adil.
+      const rel = Math.min(MOVE_RANGE, o.s0 - this.dist);
+      if (approach) o.s = o.s0 + rel * approach;
+      if (cross) o.x = laneX(o.lane) + o.dir * rel * cross;
+    }
+  }
+
+  /** Mengembalikan tinggi pijakan; memicu crash/stumble/fall bila menabrak. */
+  collide(prevX, prevY) {
+    const p = this.p;
+    const h = p.slideT > 0 ? P.slideHeight : P.height;
+    let floor = 0;
+    for (const o of this.obstacles) {
+      if (o.dead) continue;
+      const d = o.def;
+      const dz = Math.abs(o.s - this.dist);
+      if (dz > d.d / 2 + P.halfD) continue;
+      const dx = Math.abs(o.x - p.x);
+      if (d.hole) {
+        if (p.y <= 0.02 && p.vy <= 0 && dz < d.d / 2 - 0.1 && dx < d.w / 2 - 0.05) this.hit(o, 'fall');
+        if (this.over) return 0;
+        continue;
+      }
+      if (dx >= d.w / 2 + P.halfW) continue;
+      if (d.y0 === 0 && p.vy <= 0 && prevY >= d.y1 - 0.14) { floor = Math.max(floor, d.y1); continue; }
+      if (p.y >= d.y1 || p.y + h <= d.y0) continue;
+      const side = Math.abs(p.x - laneX(p.lane)) > 0.02 && Math.abs(o.x - prevX) >= d.w / 2 + P.halfW;
+      this.hit(o, side ? 'side' : 'crash');
+      if (this.over) return 0;
+    }
+    return floor;
+  }
+
+  hit(o, how) {
+    const p = this.p;
+    if (p.safeT > 0) return;
+    if (this.active.perisai > 0) {
+      this.active.perisai = 0;
+      p.safeT = 1;
+      o.dead = !o.def.hole;
+      this.emit('shield', { x: o.x, kind: o.kind });
+      return;
+    }
+    if (how === 'side' && p.stumbleT <= 0) {
+      // senggolan samping pertama: terpental kembali, belum kalah
+      [p.lane, p.prevLane] = [p.prevLane, p.lane];
+      p.stumbleT = P.stumbleTime;
+      this.combo = 0;
+      this.emit('stumble');
+      return;
+    }
+    this.over = true;
+    this.cause = how === 'fall' ? 'fall' : 'crash';
+    this.emit('over', { cause: this.cause, kind: o.kind });
+  }
+
+  pay(base, multiplied = true) {
+    const v = Math.round((base * (multiplied ? this.mult : 1) * this.diff.reward * (1 + this.bonus)) / 5) * 5;
+    this.money += v;
+    return v;
+  }
+
+  collect(dt) {
+    const p = this.p;
+    const cy = p.y + (p.slideT > 0 ? 0.4 : 0.75);
+    const magnet = this.active.magnet > 0;
+    for (const it of this.items) {
+      if (it.taken) continue;
+      let ds = it.s - this.dist;
+      if (ds > 14) continue;
+      const isMoney = it.type in MONEY;
+      if (magnet && isMoney && ds > -1) {
+        const k = 1 - Math.exp(-11 * dt);
+        it.s += (this.dist + 0.3 - it.s) * k;
+        it.x += (p.x - it.x) * k;
+        it.y += (cy - it.y) * k;
+        ds = it.s - this.dist;
+      }
+      if (Math.abs(ds) > 0.6 || Math.abs(it.x - p.x) > 0.8 || Math.abs(it.y - cy) > 0.95) continue;
+      it.taken = true;
+      if (isMoney) {
+        this.combo++;
+        this.comboT = COMBO_HOLD;
+        this.count.maxMult = Math.max(this.count.maxMult, this.mult);
+        if (it.type === 'koin') this.count.koin++; else this.count.notes++;
+        const value = this.pay(MONEY[it.type].value);
+        this.score += 10 * this.mult;
+        this.emit('money', { item: it.type, value, x: it.x, y: it.y });
+      } else {
+        this.active[it.type] = this.power[it.type];
+        this.count.powers++;
+        this.emit('power', { power: it.type, x: it.x, y: it.y });
+      }
+    }
+  }
+
+  populate() {
+    this.spawner.fill(this.dist + VIEW_AHEAD, this.speedAt, this.obstacles, this.items);
+    const back = this.dist - 12;
+    if (this.obstacles.length && this.obstacles[0].s0 < back) this.obstacles = this.obstacles.filter((o) => o.s0 >= back);
+    if (this.items.length && (this.items[0].taken || this.items[0].s < back)) this.items = this.items.filter((i) => !i.taken && i.s >= back);
+    const rows = this.spawner.rows;
+    while (rows.length && rows[0].s < back) rows.shift();
+  }
+
+  result() {
+    return {
+      money: this.money, dist: Math.floor(this.dist), score: Math.floor(this.score),
+      ...this.count, cause: this.cause,
+    };
+  }
+}
+
+/** Pilot otomatis yang mengikuti jalur aman; dipakai untuk membuktikan lintasan selalu bisa dilewati. */
+export function autopilot(sim) {
+  const row = sim.spawner.rows.find((r) => r.s > sim.dist - 1.2);
+  if (!row) return;
+  const passed = sim.spawner.rows.filter((r) => r.s <= sim.dist - 1.2).pop();
+  const p = sim.p;
+  const busy = passed && sim.dist - passed.s < 2.6; // tunggu bodi kendaraan panjang lewat
+  if (!busy && p.lane !== row.lane) sim.move(Math.sign(row.lane - p.lane));
+  const t = (row.s - sim.dist) / sim.speed;
+  if (row.act === 'jump' && row.done !== 1 && t < 0.37) { sim.jump(); row.done = 1; }
+  if (row.act === 'slide' && row.done !== 1 && t < 0.3) { sim.slide(); row.done = 1; }
+}

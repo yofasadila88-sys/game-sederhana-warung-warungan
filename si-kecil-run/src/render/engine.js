@@ -1,0 +1,218 @@
+import './bend.js';
+import * as THREE from 'three';
+import { Character } from './character.js';
+import { World } from './world.js';
+import { RunView } from './runview.js';
+import { makeAtlas } from './atlas.js';
+import { RunSim, autopilot } from '../sim/sim.js';
+
+const V = THREE.Vector3;
+const damp = THREE.MathUtils.damp;
+
+/**
+ * Penghubung simulasi <-> tampilan. Fase: menu | run | paused | ending | over.
+ * React membaca keadaan lewat `on(event)`; engine tidak tahu apa pun tentang React.
+ */
+export class Engine {
+  constructor(canvas, audio, on) {
+    this.audio = audio; this.on = on;
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene();
+    this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
+    this.mat = new THREE.MeshLambertMaterial({ map: makeAtlas(), vertexColors: true, side: THREE.DoubleSide });
+    this.world = new World(this.scene, this.mat);
+    this.world.update(0, 0);
+    this.fill = new THREE.DirectionalLight('#ffe9cf', 2.1); // lampu wajah untuk menu dan layar hasil
+    this.fill.position.set(3, 4, -7); this.scene.add(this.fill);
+    this.view = new RunView(this.scene, this.mat);
+    this.envLight();
+    this.ch = new Character(); this.scene.add(this.ch.root);
+    const bt = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.32, depthWrite: false }));
+    bt.position.y = 0.02; this.blob = bt; this.scene.add(bt);
+    this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.0, 28, 20), new THREE.MeshStandardMaterial({ color: '#8fdcff', transparent: true, opacity: 0.24, roughness: 0.1, emissive: '#2aa5e8', emissiveIntensity: 0.5, depthWrite: false }));
+    this.scene.add(this.bubble); this.bubble.visible = false;
+
+    this.phase = 'menu'; this.sim = null; this.t = 0; this.shake = 0; this.focus = 'menu'; this.hudT = 0;
+    this.camPos = new V(1.6, 1.4, -5); this.look = new V(0, 0.9, 0); this.fov = 40;
+    this.quality = 'auto'; this.dpr = 1; this.slow = 0; this.fast = 0;
+    this.last = performance.now();
+    this.resize = this.resize.bind(this); this.frame = this.frame.bind(this);
+    addEventListener('resize', this.resize);
+    canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); this.on('lost'); });
+    this.setQuality('auto');
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  envLight() { // pantulan langit untuk material mengilap
+    const s = new THREE.Scene(); const add = (c, y, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(18, 0.2, 18), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.y = y; s.add(m); };
+    s.background = new THREE.Color('#a9cfe6'); add('#ffffff', 9, 1.3); add('#7d7a62', -6, 0.6);
+    const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(s, 0.04).texture; this.scene.environmentIntensity = 0.4; pm.dispose();
+  }
+
+  dispose() { cancelAnimationFrame(this.raf); removeEventListener('resize', this.resize); this.r.dispose(); }
+
+  setQuality(q) {
+    this.quality = q;
+    const cap = Math.min(devicePixelRatio || 1, 2);
+    this.dpr = q === 'rendah' ? Math.min(1, cap) : q === 'tinggi' ? cap : Math.min(cap, 1.6);
+    const sh = q !== 'rendah';
+    const size = q === 'tinggi' ? 2048 : 1024;
+    const L = this.world.sun;
+    L.castShadow = sh; this.blob.visible = !sh;
+    if (L.shadow.mapSize.x !== size) { L.shadow.mapSize.set(size, size); L.shadow.map?.dispose(); L.shadow.map = null; }
+    this.resize();
+  }
+  resize() {
+    const w = innerWidth; const h = innerHeight;
+    this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false);
+    this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  }
+  adapt(dt) { // mode auto: turunkan resolusi, lalu bayangan, bila HP kewalahan
+    if (this.quality !== 'auto' || document.hidden || this.phase !== 'run') return;
+    if (dt > 1 / 42) this.slow += dt; else this.slow = Math.max(0, this.slow - dt * 0.6);
+    if (this.slow > 1.6) {
+      this.slow = 0;
+      if (this.dpr > 0.8) { this.dpr = Math.max(0.75, this.dpr * 0.8); this.resize(); } else if (this.world.sun.castShadow) { this.world.sun.castShadow = false; this.blob.visible = true; }
+    }
+  }
+
+  dress(outfit, shoe) { this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
+
+  start(setup) {
+    this.sim = new RunSim({ seed: (Math.random() * 2 ** 31) | 0, ...setup });
+    this.view.clear(); this.world.reset();
+    this.phase = 'run'; this.t = 0; this.celebrate = 0; this.shake = 0;
+    this.ch.pose.y = 0; this.ch.play('run'); this.sendHud();
+  }
+  pause() { if (this.phase === 'run') { this.phase = 'paused'; return true; } return false; }
+  resume() { if (this.phase === 'paused') this.phase = 'run'; }
+  menu() { this.sim = null; this.view.clear(); this.world.reset(); this.phase = 'menu'; this.ch.play('sapa'); this.t = 0; }
+  input(a) {
+    if (this.phase !== 'run') return;
+    if (a === 'left') this.sim.move(-1); else if (a === 'right') this.sim.move(1); else if (a === 'up') this.sim.jump(); else this.sim.slide();
+  }
+  showcase(focus) { this.focus = focus; if (focus === 'toko') { this.ch.play('happy'); this.t = 0; } }
+  outcome(record) { this.record = record; }
+
+  /** Kosongkan ruang antara kamera hasil dan karakter supaya tidak terhalang mobil atau koin. */
+  clearStage() {
+    const near = (s) => s - this.sim.dist < 9;
+    for (const o of this.sim.obstacles) if (near(o.s)) o.dead = true;
+    for (const i of this.sim.items) if (near(i.s)) i.taken = true;
+  }
+
+  sendHud() {
+    const s = this.sim;
+    this.on('hud', { money: s.money, dist: Math.floor(s.dist), score: Math.floor(s.score), mult: s.mult, comboK: s.comboMult >= 5 ? 1 : (s.combo % 15) / 15, active: { ...s.active }, max: s.power, danger: s.p.stumbleT > 0 });
+  }
+
+  events() {
+    const { sim, view, audio, ch } = this;
+    for (const ev of sim.drain()) {
+      const pz = 0;
+      if (ev.type === 'money') {
+        audio.play(ev.item === 'koin' ? 'coin' : ev.item === 'celengan' ? 'bonus' : 'note', sim.combo);
+        view.burst(ev.x, ev.y, pz, ev.item === 'koin' ? ['#ffd23c', '#fff3b0'] : ['#b8ffb0', '#ffe07a', '#ffffff'], ev.item === 'koin' ? 5 : 14, 3);
+        if (ev.item !== 'koin') { ch.collect(); this.on('pop', { text: `+Rp${ev.value.toLocaleString('id-ID')}`, big: ev.item === 'celengan' }); }
+      } else if (ev.type === 'power') { audio.play('power'); ch.collect(); view.burst(ev.x, ev.y, pz, ['#8fdcff', '#ffffff', '#ffd23c'], 20, 4, 1.2); this.on('pop', { text: { magnet: 'Magnet Uang!', dobel: 'Dobel Cuan!', perisai: 'Payung Pelindung!' }[ev.power], big: true }); } else if (ev.type === 'milestone') { audio.play('bonus'); this.celebrate = 0.9; this.on('pop', { text: `${ev.dist.toLocaleString('id-ID')} m! +Rp${ev.value.toLocaleString('id-ID')}`, big: true }); } else if (ev.type === 'jump') { audio.play('jump'); view.burst(sim.p.x, 0.1, 0, ['#d8cbb0'], 5, 1.6, 1.2, 3); } else if (ev.type === 'slide') { audio.play('slide'); view.burst(sim.p.x, 0.1, -0.4, ['#d8cbb0', '#bfb297'], 10, 2, 1.3, 3); } else if (ev.type === 'land') view.burst(sim.p.x, sim.p.y + 0.08, 0, ['#d8cbb0'], 6, 1.6, 1.1, 3); else if (ev.type === 'lane') audio.play('lane'); else if (ev.type === 'stumble') { audio.play('bump'); this.shake = 0.35; this.on('pop', { text: 'Awas!', bad: true }); this.on('buzz', 60); } else if (ev.type === 'shield') { audio.play('shield'); this.shake = 0.3; view.burst(ev.x, 0.9, -0.6, ['#8fdcff', '#ffffff', '#2aa5e8'], 34, 6, 1.6); this.on('pop', { text: 'Payung menahan tabrakan!', big: true }); } else if (ev.type === 'over') {
+        this.phase = 'ending'; this.t = 0; this.shake = ev.cause === 'fall' ? 0.15 : 0.6;
+        audio.play(ev.cause === 'fall' ? 'fall' : 'crash'); ch.play(ev.cause === 'fall' ? 'hole' : 'crash'); this.on('buzz', 180);
+        if (ev.cause !== 'fall') view.burst(sim.p.x, 1, -0.3, ['#ffffff', '#ffd23c'], 22, 4.5, 1.3);
+      }
+    }
+  }
+
+  frame(now) {
+    this.raf = requestAnimationFrame(this.frame);
+    const raw = (now - this.last) / 1000; this.last = now;
+    const dt = Math.min(0.1, Math.max(0.0001, raw));
+    if (raw < 0.5) this.adapt(raw);
+    this.tick(dt);
+    this.r.render(this.scene, this.cam);
+  }
+
+  tick(dt) {
+    const { ch, sim } = this;
+    const paused = this.phase === 'paused';
+    const sdt = paused ? 0 : dt;
+    this.t += sdt;
+    const root = ch.root;
+    ch.override = null;
+
+    if (this.phase === 'run') {
+      if (this.auto) autopilot(sim); // hanya dipakai pengujian
+      sim.step(dt);
+      this.events();
+      if ((this.hudT -= dt) <= 0) { this.hudT = 0.07; this.sendHud(); }
+    }
+    const p = sim?.p;
+    if (this.phase === 'run') {
+      const st = p.stumbleT > 4.45;
+      ch.play(st ? 'stumble' : p.slideT > 0 ? 'slide' : !p.grounded ? (p.vy > -3.5 ? 'jump' : 'fall') : 'run');
+      if ((this.celebrate -= dt) > 0) ch.override = 'ketawa'; else if (p.stumbleT > 0) ch.override = 'kaget';
+    } else if (this.phase === 'ending') {
+      if (this.t > (sim.cause === 'fall' ? 1.05 : 1.5)) { this.phase = 'over'; this.t = 0; this.clearStage(); this.on('over', sim.result()); ch.play(this.record ? 'happy' : 'sad'); }
+    } else if (this.phase === 'menu' && ch.anim !== 'idle' && this.t > 2.6) ch.play('idle');
+    else if (this.phase === 'menu' && ch.anim === 'idle' && ch.t > 7) { ch.play('sapa'); this.t = 0; }
+
+    // posisi dan arah karakter
+    const behind = this.phase === 'run' || paused || this.phase === 'ending';
+    let y = p ? p.y : 0; let z = 0;
+    if (sim?.cause === 'fall') {
+      if (this.phase === 'ending') y = this.t < 0.18 ? 0 : -9 * (this.t - 0.18) ** 2;
+      else z = 2.6; // muncul lagi di belakang lubang
+    } else if (this.phase === 'ending') z = Math.min(0.9, this.t * 3.4); else if (this.phase === 'over') z = 0.9;
+    root.position.set(p ? p.x : 0, y, z);
+    const lean = this.phase === 'run' ? THREE.MathUtils.clamp(((p.lane - 1) * 2.3 - p.x) * 0.28, -0.4, 0.4) : 0;
+    const yaw = behind ? Math.PI - lean * 1.1 : Math.PI + (this.phase === 'over' ? -0.25 : 0);
+    root.rotation.y = damp(root.rotation.y, yaw, 14, dt);
+    root.rotation.z = damp(root.rotation.z, lean * 0.45, 14, dt);
+    if (this.phase === 'over' && this.t > 0.7 && this.record) ch.play('happy');
+    if (!paused) ch.update(dt, this.phase === 'run' ? sim.speed : 0);
+
+    this.blob.position.x = root.position.x; this.blob.position.z = z;
+    this.blob.scale.setScalar(Math.max(0.4, 1 - y * 0.25));
+    const sh = sim && sim.active.perisai > 0; this.bubble.visible = !!sh;
+    if (sh) { this.bubble.position.set(root.position.x, y + 0.8, z); this.bubble.scale.setScalar(1 + Math.sin(this.t * 6) * 0.03); this.bubble.material.opacity = sim.active.perisai < 2 ? 0.12 + 0.14 * Math.abs(Math.sin(this.t * 9)) : 0.24; }
+
+    this.world.update(sdt, sim ? sim.dist : 0, this.phase === 'run');
+    this.fill.intensity = damp(this.fill.intensity, behind ? 0 : 2.1, 4, dt);
+    this.view.update(sdt, sim);
+    this.camera(dt, root.position);
+    this.audio.tempo = this.phase === 'run' ? sim.speed / 12 : 1;
+  }
+
+  camera(dt, c) {
+    const a = this.cam.aspect; const tall = a < 0.8;
+    const pos = new V(); const look = new V(); let fov; let k = 4;
+    if (this.phase === 'run' || this.phase === 'paused' || this.phase === 'ending') {
+      const v = this.sim.speed;
+      pos.set(c.x * 0.72, 3.25 + Math.max(0, c.y) * 0.35, tall ? 5.6 : 4.7);
+      look.set(c.x * 0.82, tall ? 1.15 : 0.95 + Math.max(0, c.y) * 0.3, -5.5);
+      fov = (tall ? 62 : 56) + (v - 12) * 0.35; k = this.t < 1 && this.sim.dist < 20 ? 4.5 : 11;
+    } else {
+      // karakter menghadap -z; kamera di depannya
+      const over = this.phase === 'over'; const shop = this.focus === 'toko';
+      const wide = a > 1.05;
+      const d = over ? 4.6 : shop ? 4.1 : 3.9; const cy = over ? (this.record ? 0.95 : 0.55) : 0.86;
+      const s = Math.sin(this.t * 0.35) * 0.12;
+      pos.set(c.x + (over ? 0.9 : 0.5) + s, over ? 1.35 : 1.12, c.z - d);
+      look.set(c.x, cy, c.z);
+      // geser bingkai: layar lebar -> karakter di kiri panel, layar tegak -> karakter di atas panel
+      const off = over || this.focus !== 'menu';
+      if (wide) look.x += off ? -0.95 : 0; else look.y -= off ? 0.78 : 0.2;
+      if (wide && off) pos.x -= 0.95;
+      fov = tall ? 46 : off ? 38 : 31;
+    }
+    const f = 1 - Math.exp(-k * dt);
+    this.camPos.lerp(pos, f); this.look.lerp(look, f); this.fov += (fov - this.fov) * f;
+    // saat berpindah depan <-> belakang, memutar lewat samping agar tidak menembus karakter
+    const near = Math.max(0, 1 - Math.abs(this.camPos.z - c.z) / 3.2);
+    this.cam.position.copy(this.camPos); this.cam.position.x += near * 3.2;
+    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.4); const m = this.shake * 0.35; this.cam.position.x += (Math.random() - 0.5) * m; this.cam.position.y += (Math.random() - 0.5) * m; }
+    this.cam.lookAt(this.look);
+    if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
+  }
+}

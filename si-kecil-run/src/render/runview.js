@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import { obstacleGeometries, itemGeometries } from './props.js';
+import { noteTexture } from './atlas.js';
+
+const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const e = new THREE.Euler(); const v = new THREE.Vector3(); const s1 = new THREE.Vector3(1, 1, 1); const col = new THREE.Color();
+const CAP = 220;
+
+/** Menampilkan isi RunSim: rintangan (dipakai ulang dari kolam), uang (instanced), dan partikel. */
+export class RunView {
+  constructor(scene, mat) {
+    this.scene = scene; this.t = 0;
+    this.obs = obstacleGeometries();
+    // cat kendaraan mengilap; benda lain memakai material desa
+    this.gloss = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.34, metalness: 0.15 });
+    this.mat = mat;
+    this.live = new Map(); this.pool = {};
+    const items = itemGeometries();
+    const shine = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.28, metalness: 0.35, emissive: '#7a4a00', emissiveIntensity: 0.35 });
+    const note = new THREE.PlaneGeometry(0.78, 0.4, 6, 1); const p = note.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7) * 0.035); note.computeVertexNormals();
+    const noteMat = (...a) => new THREE.MeshLambertMaterial({ map: noteTexture(...a), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 });
+    const inst = (g, m, shadow = true) => { const x = new THREE.InstancedMesh(g, m, CAP); x.frustumCulled = false; x.castShadow = shadow; x.count = 0; scene.add(x); return x; };
+    this.items = {
+      koin: inst(items.koin, shine, false), celengan: inst(items.celengan, shine), magnet: inst(items.magnet, shine), dobel: inst(items.dobel, shine), perisai: inst(items.perisai, shine),
+      uang1: inst(note, noteMat('1.000', '#9fe08f', '#23702c')), uang2: inst(note, noteMat('2.000', '#9cc9f5', '#1f4f94')), uang5: inst(note, noteMat('5.000', '#ffb870', '#a3440f')),
+    };
+    // partikel
+    this.N = 140; this.sparks = Array.from({ length: this.N }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 1, max: 1, g: 0 })); this.next = 0;
+    this.pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ toneMapped: false }), this.N); this.pm.frustumCulled = false; scene.add(this.pm);
+    for (let i = 0; i < this.N; i++) this.pm.setColorAt(i, col.set('#fff'));
+  }
+
+  burst(x, y, z, colors, n = 8, speed = 3, size = 1, g = 7) {
+    for (let i = 0; i < n; i++) {
+      const k = this.next; this.next = (this.next + 1) % this.N; const s = this.sparks[k];
+      s.p.set(x, y, z); s.v.set(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).multiplyScalar(speed * (0.6 + Math.random() * 0.8)); s.life = s.max = 0.35 + Math.random() * 0.35; s.size = size * (0.6 + Math.random() * 0.7); s.g = g;
+      this.pm.setColorAt(k, col.set(colors[i % colors.length]));
+    }
+    this.pm.instanceColor.needsUpdate = true;
+  }
+
+  clear() { for (const [, m] of this.live) this.free(m); this.live.clear(); for (const k in this.items) this.items[k].count = 0; }
+  free(m) { m.visible = false; this.pool[m.userData.key].push(m); }
+  mesh(o) {
+    const list = this.obs[o.kind]; const i = o.id % list.length; const key = o.kind + i; this.pool[key] ??= [];
+    let m = this.pool[key].pop();
+    if (!m) { m = new THREE.Mesh(list[i], /^(motor|mobil)/.test(o.kind) ? this.gloss : this.mat); m.castShadow = m.receiveShadow = true; m.userData.key = key; this.scene.add(m); }
+    m.visible = true; m.rotation.set(0, 0, 0); return m;
+  }
+
+  update(dt, sim) {
+    const t = (this.t += dt);
+    if (sim) {
+      const seen = new Set();
+      for (const o of sim.obstacles) {
+        if (o.dead) continue;
+        seen.add(o.id);
+        let m = this.live.get(o.id); if (!m) { m = this.mesh(o); this.live.set(o.id, m); }
+        const moving = Math.abs(o.s0 - sim.dist) < 60 && !sim.over;
+        m.position.set(o.x, 0, sim.dist - o.s);
+        if (o.def.cross) { m.rotation.y = o.dir > 0 ? -Math.PI / 2 : Math.PI / 2; if (moving) { m.position.y = Math.abs(Math.sin(t * 9)) * 0.05; m.rotation.z = Math.sin(t * 9) * 0.05; } } else if (o.def.approach) { if (moving) m.position.y = Math.sin(t * 24) * 0.008; } else if (o.kind === 'npc') m.rotation.y = Math.sin(t + o.id) * 0.3; else if (o.kind === 'motor' || o.kind === 'mobil') m.rotation.y = Math.PI; // parkir searah jalan
+      }
+      for (const [id, m] of this.live) if (!seen.has(id)) { this.free(m); this.live.delete(id); }
+      const n = {}; for (const k in this.items) n[k] = 0;
+      for (const it of sim.items) {
+        if (it.taken || n[it.type] >= CAP) continue;
+        const spin = t * 3.2 + it.s * 0.18; const big = it.type.length > 5 || !/koin|uang/.test(it.type);
+        const note = it.type.startsWith('uang');
+        m4.compose(v.set(it.x, it.y + (big ? Math.sin(t * 3) * 0.1 : 0), sim.dist - it.s), q.setFromEuler(e.set(note ? -0.25 : 0, note ? Math.sin(spin) * 0.7 : spin, note ? Math.sin(spin * 1.3) * 0.12 : 0)), s1.setScalar(big && !note ? 1.25 : 1));
+        this.items[it.type].setMatrixAt(n[it.type]++, m4);
+      }
+      for (const k in n) { this.items[k].count = n[k]; this.items[k].instanceMatrix.needsUpdate = true; }
+    }
+    this.sparks.forEach((s, i) => {
+      if (s.life > 0) { s.life -= dt; s.v.y -= s.g * dt; s.p.addScaledVector(s.v, dt); }
+      m4.compose(s.p, q.setFromEuler(e.set(t * 6, i, 0)), s1.setScalar(Math.max(0.0001, (s.life / s.max) * s.size))); this.pm.setMatrixAt(i, m4);
+    });
+    this.pm.instanceMatrix.needsUpdate = true;
+  }
+}
