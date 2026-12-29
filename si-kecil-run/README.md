@@ -21,6 +21,7 @@ npm run build    # hasil siap hosting di dist/ (path relatif, bisa di subfolder)
 - `src/sim/`: logika murni (fisika, tabrakan, uang, pembuat rintangan), tanpa Three.js. Angka penyeimbang ada di `config.js`.
 - `src/render/`: tampilan. `character.js` (model + animasi), `face.js` (ekspresi), `costumes.js`, `props.js` (rintangan, uang), `village.js` (ruas desa), `world.js` (langit, cahaya, warga), `engine.js` (penghubung + kamera).
 - `src/state/`: `catalog.js` (kostum, sepatu, upgrade, misi, prestasi) dan `save.js` (LocalStorage).
+- `src/degung.js`: lagu dan instrumen degung Sunda; `src/audio.js`: efek suara dan penjadwal musik.
 - `src/ui/`: antarmuka React dan input.
 
 ## Menambah konten

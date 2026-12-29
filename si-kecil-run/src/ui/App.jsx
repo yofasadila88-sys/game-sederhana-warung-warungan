@@ -92,7 +92,7 @@ export default function App() {
   const start = useCallback(() => {
     if (!eng.current) return;
     update(rollDaily(saveRef.current));
-    audio.current.unlock(); audio.current.play('click'); audio.current.playing = true;
+    audio.current.unlock(); audio.current.play('click'); audio.current.setMode('run');
     setPanel(null); setPops([]); setResult(null);
     setHint(!saveRef.current.tutorial);
     eng.current.start(runSetup(saveRef.current));
@@ -115,7 +115,7 @@ export default function App() {
 
   /** Berhenti di tengah lari: uang yang sudah didapat tetap masuk. */
   const bank = () => { const s = eng.current.sim; if (s && !s.over) update(applyRun(saveRef.current, s.result()).save); };
-  const quit = () => { audio.current.play('click'); if (phase !== 'over') bank(); audio.current.playing = false; eng.current.menu(); setPhase('menu'); };
+  const quit = () => { audio.current.play('click'); if (phase !== 'over') bank(); audio.current.setMode('menu'); eng.current.menu(); setPhase('menu'); };
   const restart = () => { bank(); start(); };
 
   useEffect(() => bindInput(layer.current, {
