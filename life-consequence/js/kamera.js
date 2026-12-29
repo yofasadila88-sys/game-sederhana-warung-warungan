@@ -10,8 +10,14 @@ const PANDANG = {
 };
 
 export class KameraSajian {
-  constructor(kamera) { this.k = kamera; this.s = { ...PANDANG.depan, yaw: -0.9 }; this.t = { ...PANDANG.depan }; this.putar = false; this.zoom = 1; }
-  pilih(n) { const p = PANDANG[n]; this.t = { ...p, yaw: this.s.yaw + selisihSudut(p.yaw, this.s.yaw) }; this.zoom = 1; this.putar = false; }
+  constructor(kamera) { this.k = kamera; this.s = { ...PANDANG.depan, yaw: -0.9 }; this.t = { ...PANDANG.depan }; this.putar = false; this.zoom = 1; this.nama = 'depan'; this.ukuran = { tinggi: 1.79 }; }
+  /** sesuaikan bingkai dengan tinggi badan dan letak wajah tokoh */
+  untuk(ukuran) { this.ukuran = ukuran; const { yaw, pitch } = this.t, putar = this.putar; this.pilih(this.nama); Object.assign(this.t, { yaw, pitch }); this.putar = putar; }
+  pilih(n) {
+    const { tinggi, mata = 1.665, muka = 0.46 } = this.ukuran, f = tinggi / 1.79, p = { ...PANDANG[n] }; this.nama = n;
+    if (n === 'wajah') { p.y = mata; p.tinggi = muka; } else { p.y *= f; p.tinggi *= f; }
+    this.t = { ...p, yaw: this.s.yaw + selisihSudut(p.yaw, this.s.yaw) }; this.zoom = 1; this.putar = false;
+  }
   update(dt, masuk, lebar, tinggi) {
     if (masuk.dx || masuk.dy) { this.t.yaw -= masuk.dx * 0.0085; this.t.pitch = clamp(this.t.pitch + masuk.dy * 0.004, -0.12, 0.7); }
     this.zoom = clamp(this.zoom * Math.exp(masuk.zoom), 0.35, 1.5);
@@ -40,9 +46,9 @@ export class KameraIkut {
     if (this.reset) { this.yaw += beda * (1 - Math.exp(-7 * dt)); this.pitch = damp(this.pitch, 0.2, 7, dt); if (Math.abs(beda) < 0.02) this.reset = 0; }
     else if (this.diam > 1.4 && karakter.laju > 0.6 && Math.abs(beda) < 2.2) this.yaw += beda * (1 - Math.exp(-0.9 * dt));
     this.jarak = damp(this.jarak, this.jT, 8, dt);
-    const p = karakter.akar.position, duduk = ['duduk', 'turun'].includes(karakter.keadaan) ? 0.38 : 0;
+    const p = karakter.akar.position, duduk = ['duduk', 'turun'].includes(karakter.keadaan) ? 0.38 : 0, f = karakter.skala;
     const dekat = clamp((this.jarak - 1.3) / 2.2, 0, 1);
-    this.pusat.x = damp(this.pusat.x, p.x, 14, dt); this.pusat.z = damp(this.pusat.z, p.z, 14, dt); this.pusat.y = damp(this.pusat.y, p.y * 0.7 + 1.58 - 0.26 * dekat - duduk, 7, dt);
+    this.pusat.x = damp(this.pusat.x, p.x, 14, dt); this.pusat.z = damp(this.pusat.z, p.z, 14, dt); this.pusat.y = damp(this.pusat.y, p.y * 0.7 + (1.58 - 0.26 * dekat - duduk) * f, 7, dt);
     const c = Math.cos(this.pitch), d = this.jarak * (tegak ? 1.22 : 1);
     k.fov = damp(k.fov, 46 + clamp((karakter.laju - 1.6) / 2.4, 0, 1) * 6, 4, dt);
     k.position.set(this.pusat.x + Math.sin(this.yaw) * c * d, Math.max(0.14, this.pusat.y + Math.sin(this.pitch) * d), this.pusat.z + Math.cos(this.yaw) * c * d);

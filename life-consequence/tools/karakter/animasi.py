@@ -8,6 +8,7 @@ unit = lambda a: np.asarray(a, float) / max(np.linalg.norm(a), 1e-12)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 KEC_JALAN, KEC_LARI = 1.3, 3.6      # m/dtk
 T_JALAN, T_LARI = 1.02, .68
+TINGGI_BANGKU = .46                 # m
 T_PUTAR, SUDUT_PUTAR = .9, 90.       # 90 derajat per siklus
 
 
@@ -21,7 +22,7 @@ def bingkai(d, h): d = unit(d); h = unit(h - d * (h @ d)); return np.stack([d, h
 
 class Rig:
     def __init__(s, H, skala):
-        s.H, s.k = H, skala; s.maks = 0
+        s.H, s.k = H, skala; s.maks = 0; s.sikap = {}                # sikap: tunduk tambahan per tulang (derajat)
         s.lentur = {}
         for q in 'LR':
             A = []
@@ -40,7 +41,7 @@ class Rig:
             if Dg is None: Dg = Dp @ (np.eye(3) if q is None else q)
             D[i] = Dg; Q[i] = Dp.T @ Dg
             return X[i]
-        for b in ('hips', 'spine1', 'spine2', 'spine3', 'neck', 'head'): setel(b, q=E(*p.get(b, (0, 0, 0))))
+        for b in ('hips', 'spine1', 'spine2', 'spine3', 'neck', 'head'): r_ = p.get(b, (0, 0, 0)); setel(b, q=E(r_[0] + s.sikap.get(b, 0), r_[1], r_[2]))
         for q in 'LR':
             m = 1 if q == 'L' else -1; setel(f'eye_{q}', q=E(*p.get('mata', (0, 0, 0))))
             # --- kaki ---
@@ -170,7 +171,7 @@ def klip(rig):
         r.update(lenganL=L(1, 0), lenganR=L(-1, 2.6), spine3=(-1 + 1.4 * g(2, 0), 3.5 * g(1, .6), 0), spine2=(0, 2 * g(1, .6), 0), neck=(1 + 1.5 * g(3, .4), 3 * g(1, 1.2), 1 * g(2, 0)), head=(-1 + 3. * g(4, 0) + 1.6 * g(7, 1), 5 * g(1, 1.6) + 2 * g(3, 0), 2.2 * g(2, .8))); return r
 
     # duduk di bangku setinggi 0.46 m
-    TD = AY - 1.02 + .46 / k; yd = TD + 1.02 - H[IDX['thigh_L']][1]
+    TD = AY - 1.02 + TINGGI_BANGKU / k; yd = TD + 1.02 - H[IDX['thigh_L']][1]
     def duduk(t, T=4.):
         w = 2 * pi * t / T; n = np.sin(w); m_ = lambda a: dict(target=(1.55, TD + 2.12 + .015 * n, .05), dunia=True, siku=(1., -.35, -.7), kepal=16, pilin=8, tangan=(12, 0))
         return dict(duduk=1., geser=(0, yd, -3.45), hips=(-5, 0, 0), spine1=(5, 0, 0), spine2=(2 - .5 * n, 0, 0), spine3=(1 - 1. * n, 0, 0), neck=(1, 1.2 * np.sin(w), 0), head=(-2 + .8 * n, 3.5 * np.sin(w + .6), 0), kakiL=kaki('L', 1.35, .75, 10), kakiR=kaki('R', 1.35, .75, 10), lutut=np.array([.12, 0, 0]), lenganL=m_(0), lenganR=m_(1))

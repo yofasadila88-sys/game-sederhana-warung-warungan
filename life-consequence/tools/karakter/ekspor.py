@@ -7,13 +7,14 @@ from rangka import NAMA, IDX, INDUK
 
 K = os.environ.get('KERJA', 'kerja'); KELUAR = sys.argv[1]
 D = pickle.load(open(f'{K}/bagian.pkl', 'rb')); BAG, H, T, LT = D['BAG'], D['H'], D['T'], D['LANTAI']
-S = 1.79 / (10.2562 - LT)                                                      # tinggi 179 cm bersepatu
+S = D.get('TINGGI', 1.79) / (D.get('PUNCAK', 10.2562) - LT)                    # tinggi badan bersepatu, meter
+NAMA_TOKOH = D.get('NAMA', 'Egi')
 P = lambda a: np.c_[a[:, 0], -a[:, 2], a[:, 1] - LT] * S                         # ke ruang Blender (z atas)
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = animasi.FPS
 
 # --- armature ---
-ar = bpy.data.armatures.new('Rangka'); ob = bpy.data.objects.new('Egi', ar); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT')
+ar = bpy.data.armatures.new('Rangka'); ob = bpy.data.objects.new(NAMA_TOKOH, ar); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT')
 HH, TT = P(H), P(T)
 for i, n in enumerate(NAMA):
     b = ar.edit_bones.new(n); b.head = HH[i]; t = TT[i]
@@ -45,10 +46,13 @@ if D.get('KEL'):  # busana kasual
     M |= {'jaket': mat('jaket', nrm='kain_n', warna=(.070, .082, .040), kasar=.78, spek=.3, dua=True), 'rib': mat('rib', nrm='rib_n', warna=(.040, .047, .023), kasar=.85, spek=.25, dua=True), 'kaos': mat('kaos', nrm='kain_n', warna=(.74, .73, .70), kasar=.88, spek=.25, dua=True), 'kaos_rib': mat('kaos_rib', nrm='rib_n', warna=(.70, .69, .66), kasar=.88, spek=.25, dua=True),
           'celana_pendek': mat('celana_pendek', nrm='kain_n', warna=(.40, .30, .185), kasar=.84, spek=.3, dua=True), 'jahit': mat('jahit', warna=(.24, .17, .10), kasar=.9), 'kaki': mat('kaki', 'kaki', kasar=.58, spek=.35), 'kulit_sepatu': mat('kulit_sepatu', warna=(.74, .73, .71), kasar=.42, dua=True), 'sol': mat('sol', warna=(.62, .58, .50), kasar=.7), 'aksen': mat('aksen', warna=(.055, .066, .032), kasar=.6, dua=True)}
 
+M |= {n: mat(n, **k) for n, k in D.get('BAHAN', {}).items()}                 # bahan khusus tokoh
+
 # --- morph wajah dari target ekspresi MakeHuman (CC0) ---
 U = 'expression/units/asian/'
 MORPH = {'kedip': [('eye-left-closure', 1.), ('eye-right-closure', 1.)], 'mulutBuka': [('mouth-open', .62)], 'senyum': [('mouth-corner-puller', .6)], 'monyong': [('mouth-pursing', .7)], 'mulutLebar': [('mouth-retraction', .5)], 'alisNaik': [('eyebrows-left-up', .8), ('eyebrows-right-up', .8)]}
 def delta(k, asal):
+    if 'MORPH' in D: return D['MORPH'][k][asal]
     d = np.zeros((len(D['V']), 3))
     for n, w in MORPH[k]:
         i, x = mh.target(U + n); d[i] += x * w
@@ -74,7 +78,7 @@ for nk, isi in KEL.items():
     for q in range(3): np.add.at(nn, inv[t[:, q]], fn)
     n = nn[inv]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     if nk == 'Rambut':  # normal rambut mengikuti kepala supaya cahaya lembut
-        nh = v - [0, 9.3, .28]; n = nh / np.linalg.norm(nh, axis=1, keepdims=True)
+        nh = v - D.get('PUSAT_KEPALA', [0, 9.3, .28]); n = nh / np.linalg.norm(nh, axis=1, keepdims=True)
     me.normals_split_custom_set_from_vertices((n @ C.T).tolist())
     if nk == 'Wajah':
         o_.shape_key_add(name='Basis')
@@ -82,16 +86,18 @@ for nk, isi in KEL.items():
 print('jala selesai')
 
 # --- animasi ---
-rig = animasi.Rig(H, S); bpy.context.view_layer.objects.active = ob; ad = ob.animation_data_create(); RB = [np.array(ar.bones[n].matrix_local)[:3, :3] for n in NAMA]
+# tubuh kecil: gerak dihitung pada kerangka yang diperbesar ke ukuran dewasa, lalu geserannya dikecilkan lagi
+BS = D.get('BESAR', 1.); KEC = D.get('LAJU', 1.); animasi.KEC_JALAN *= KEC; animasi.KEC_LARI *= KEC; animasi.TINGGI_BANGKU = D.get('BANGKU', animasi.TINGGI_BANGKU)
+rig = animasi.Rig(H * BS, S / BS); bk = D.get('BUNGKUK', 0.); rig.sikap = dict(spine2=bk * .5, spine3=bk * .5, neck=bk * .3, head=-bk * .9) if bk else {}; bpy.context.view_layer.objects.active = ob; ad = ob.animation_data_create(); RB = [np.array(ar.bones[n].matrix_local)[:3, :3] for n in NAMA]
 for pb in ob.pose.bones: pb.rotation_mode = 'QUATERNION'
 for nama, (f, T_, ulang) in animasi.klip(rig).items():
     rig.maks = 0; nf = max(2, round(T_ * animasi.FPS)); ts = np.linspace(0, T_, nf + 1); qs = np.zeros((nf + 1, len(NAMA), 4)); ps = np.zeros((nf + 1, 3))
     for a, t in enumerate(ts):
         if ulang and a == nf: qs[a] = qs[0]; ps[a] = ps[0]; break
-        Q, g = rig.pose(f(t)); ps[a] = RB[0].T @ (C @ g) * S
+        Q, g = rig.pose(f(t)); ps[a] = RB[0].T @ (C @ g) * S / BS
         for i in range(len(NAMA)): qs[a, i] = Matrix((RB[i].T @ C @ Q[i] @ C.T @ RB[i]).tolist()).to_quaternion()
     for a in range(1, nf + 1): s_ = (qs[a] * qs[a - 1]).sum(1) < 0; qs[a, s_] *= -1
-    act = bpy.data.actions.new(nama); sl = act.slots.new(id_type='OBJECT', name='Egi'); bg = act.layers.new('l').strips.new(type='KEYFRAME').channelbag(sl, ensure=True); fr = np.arange(nf + 1) * (T_ / nf * animasi.FPS)
+    act = bpy.data.actions.new(nama); sl = act.slots.new(id_type='OBJECT', name=NAMA_TOKOH); bg = act.layers.new('l').strips.new(type='KEYFRAME').channelbag(sl, ensure=True); fr = np.arange(nf + 1) * (T_ / nf * animasi.FPS)
     def kurva(dp, ix, y):
         c = bg.fcurves.new(dp, index=ix); c.keyframe_points.add(len(y)); c.keyframe_points.foreach_set('co', np.c_[fr, y].ravel()); c.keyframe_points.foreach_set('interpolation', np.ones(len(y), int)); c.update()
     for i, n in enumerate(NAMA):
@@ -102,3 +108,6 @@ for nama, (f, T_, ulang) in animasi.klip(rig).items():
 
 bpy.ops.export_scene.gltf(filepath=KELUAR, export_format='GLB', export_image_format='WEBP', export_image_quality=88, export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=False, export_optimize_animation_size=True, export_morph=True, export_morph_normal=True, export_skins=True, export_yup=True, export_apply=False, export_tangents=False)
 print('GLB', os.path.getsize(KELUAR) / 1e6, 'MB')
+if len(sys.argv) > 2:                                                          # berkas .blend dengan tekstur tertanam
+    for t_ in ad.nla_tracks: t_.mute = t_.name != 'Idle'
+    sc.frame_end = 120; bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[2]), compress=True); print('BLEND', os.path.getsize(sys.argv[2]) / 1e6, 'MB')

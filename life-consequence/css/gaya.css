@@ -36,6 +36,11 @@ dt{color:var(--redup)}dd{margin:0;font-weight:600;text-align:right}
 .sudut button{min-height:46px;padding:0 0 0 22px;color:var(--redup);font-weight:600;position:relative;transition:color .15s}
 .sudut button::after{content:"";display:inline-block;width:18px;height:2px;margin-left:12px;vertical-align:middle;background:currentColor;opacity:.4;transition:width .2s,opacity .2s}
 .sudut button:hover{color:var(--gading)}.sudut [aria-pressed=true]{color:var(--benang-terang)}.sudut [aria-pressed=true]::after{width:38px;opacity:1}
+.tokoh{position:absolute;left:calc(40px + var(--al));top:calc(76px + var(--at));display:grid;justify-items:start}
+.tokoh button{min-height:44px;padding:0 22px 0 0;color:var(--redup);font-weight:600;transition:color .15s}
+.tokoh button::before{content:"";display:inline-block;width:10px;height:2px;margin-right:12px;vertical-align:middle;background:currentColor;opacity:.4;transition:width .2s,opacity .2s}
+.tokoh button:hover{color:var(--gading)}.tokoh [aria-pressed=true]{color:var(--benang-terang)}.tokoh [aria-pressed=true]::before{width:26px;opacity:1}
+.tokoh [aria-busy=true]{opacity:.55;cursor:progress}
 .gerak{position:absolute;right:calc(40px + var(--ar));bottom:calc(40px + var(--ab));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:min(520px,46vw)}
 .gerak button,.aksi button,#kembali{min-height:44px;padding:0 15px;border:1px solid var(--garis);border-radius:4px;background:rgba(11,12,17,.62);font-weight:600;font-size:14px;transition:border-color .15s,background .15s,color .15s}
 .gerak button:hover,.aksi button:hover,#kembali:hover{border-color:var(--benang)}
@@ -43,6 +48,7 @@ dt{color:var(--redup)}dd{margin:0;font-weight:600;text-align:right}
 
 dl div:has(.busana){align-items:center}
 .busana{display:flex;gap:6px}
+.busana[hidden]{display:none}#busana-teks:not([hidden]){min-height:44px;display:flex;align-items:center}
 .busana button{min-height:44px;padding:0 13px;border:1px solid var(--garis);border-radius:4px;background:rgba(11,12,17,.62);font-weight:600;font-size:14px;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
 .busana button:hover{border-color:var(--benang)}
 .busana [aria-pressed=true]{background:var(--benang);border-color:var(--benang);color:#1b1206}
@@ -68,9 +74,10 @@ body.sentuhan #stik{display:block}body.sentuhan .sentuh{display:flex}body.sentuh
   .identitas{left:18px;right:18px;bottom:calc(16px + var(--ab));max-width:none}
   .peran{display:none}h1{font-size:34px;margin:0 0 10px}
   dl{display:grid;grid-template-columns:auto auto 1fr;gap:0 18px;margin-bottom:14px;padding:8px 0;border-bottom:1px solid var(--garis)}
-  dl div{display:block;padding:0;border:0}dt{font-size:12px}dd{text-align:left;font-size:14px}.busana{margin-top:2px}.busana button{padding:0 11px}
+  dl div{display:block;padding:0;border:0}dt{font-size:12px}dd{text-align:left;font-size:14px}.busana{margin-top:2px}#busana-teks:not([hidden]){min-height:0}.busana button{padding:0 11px}
   .gerak{left:0;right:0;bottom:calc(238px + var(--ab));max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 18px;scrollbar-width:none;pointer-events:auto}
   .gerak button{flex:none}.gerak::-webkit-scrollbar{display:none}
+  .tokoh{left:calc(18px + var(--al));top:calc(62px + var(--at))}
   .sudut{right:calc(14px + var(--ar));top:calc(62px + var(--at));transform:none}
   .sudut button{min-height:44px}
   .aksi{flex-direction:column;align-items:stretch}
@@ -80,6 +87,7 @@ body.sentuhan #stik{display:block}body.sentuhan .sentuh{display:flex}body.sentuh
   h1{font-size:34px;margin-bottom:6px}.peran{display:none}
   .identitas{left:calc(24px + var(--al));bottom:calc(16px + var(--ab));max-width:270px}dl{margin-bottom:12px}dl div{padding:4px 0}.utama{min-height:46px}
   #sajian .judul-game{left:calc(24px + var(--al));top:calc(16px + var(--at))}
+  .tokoh{left:calc(24px + var(--al));top:calc(40px + var(--at));display:flex}.tokoh button{padding-right:16px}.tokoh button::before{display:none}
   .sudut{right:calc(20px + var(--ar));top:calc(12px + var(--at));transform:none}.sudut button{min-height:44px}
   .gerak{right:calc(20px + var(--ar));bottom:calc(12px + var(--ab));flex-wrap:nowrap;overflow-x:auto;max-width:44vw;justify-content:flex-start;scrollbar-width:none;pointer-events:auto}.gerak button{flex:none}
 }

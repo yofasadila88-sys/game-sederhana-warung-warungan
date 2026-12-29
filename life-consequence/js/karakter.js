@@ -1,4 +1,4 @@
-// Karakter Egi Yofasadila: memuat GLB, mesin keadaan animasi, gerak fisika sederhana, mimik wajah.
+// Karakter (Egi dan keluarganya): memuat GLB, mesin keadaan animasi, gerak fisika sederhana, mimik wajah.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -10,7 +10,8 @@ const GRAVITASI = 12, DORONGAN = 4.1;
 const jepit = THREE.MathUtils.clamp;
 export const selisihSudut = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
-export async function muatKarakter(url, kemajuan) {
+/** ukuran: { nama, tinggi (m), laju (pengali kecepatan), bangku (m) }, bawaan untuk Egi. */
+export async function muatKarakter(url, kemajuan, ukuran) {
   const pemuat = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // sebagian penampil melarang fetch(blob:); tekstur dimuat lewat <img> sebagai gantinya
   const u = URL.createObjectURL(new Blob(['x']));
@@ -23,13 +24,16 @@ export async function muatKarakter(url, kemajuan) {
     if (!url.includes('.web.glb')) throw e;
     gltf = await muat(url.replace('.web.glb', '.glb'));
   }
-  return new Karakter(gltf);
+  return new Karakter(gltf, ukuran);
 }
 
 export class Karakter {
-  constructor(gltf) {
+  constructor(gltf, { nama = 'Egi Yofasadila', tinggi = 1.79, laju = 1, bangku = 0.46 } = {}) {
     this.akar = new THREE.Group();
-    this.akar.name = 'Egi Yofasadila';
+    this.akar.name = nama;
+    this.skala = tinggi / 1.79; this.lj = laju;
+    this.kec = { jalan: KECEPATAN.jalan * laju, lari: KECEPATAN.lari * laju };
+    this.acuan = { jalan: ACUAN.jalan * laju, lari: ACUAN.lari * laju };
     this.model = gltf.scene;
     this.akar.add(this.model);
     this.wajah = [];
@@ -60,7 +64,7 @@ export class Karakter {
     this.vy = 0;
     this.diTanah = true;
     this.arahPutar = 1;
-    this.bangku = buatBangku();
+    this.bangku = buatBangku(); this.skalaBangku = bangku / 0.46; this.bangku.position.z *= this.skalaBangku;
     this.akar.add(this.bangku);
 
     this.kedip = { t: 1.5, p: -1 };
@@ -119,7 +123,7 @@ export class Karakter {
         this.arahPutar = Math.sign(beda) || this.arahPutar;
         if (Math.abs(beda) < 0.6) this.ganti('darat');
       } else {
-        target = lari ? KECEPATAN.lari : KECEPATAN.jalan * jepit(daya * 1.1, 0.45, 1);
+        target = lari ? this.kec.lari : this.kec.jalan * jepit(daya * 1.1, 0.45, 1);
         if (this.keadaan === 'mendarat') target *= 0.75;
         this.akar.rotation.y += beda * (1 - Math.exp(-dt * (this.diTanah ? 9 : 3)));
         target *= jepit(Math.cos(beda) * 0.75 + 0.35, 0.15, 1);
@@ -152,7 +156,7 @@ export class Karakter {
     const selesai = n => K[n].t >= K[n].T - 1e-3;
     let pudar = 9;                                       // makin besar makin cepat berpindah
     const langkah = () => {
-      const v = this.laju, l = jepit((v - KECEPATAN.jalan) / (KECEPATAN.lari - KECEPATAN.jalan), 0, 1), d = jepit(v / 0.9, 0, 1);
+      const v = this.laju, l = jepit((v - this.kec.jalan) / (this.kec.lari - this.kec.jalan), 0, 1), d = jepit(v / (0.9 * this.lj), 0, 1);
       sasaran.Idle = 1 - d; sasaran.Walk = d * (1 - l); sasaran.Run = d * l;
     };
     switch (k) {
@@ -173,7 +177,7 @@ export class Karakter {
 
     // fase jalan & lari disatukan supaya tapak kiri/kanan selalu cocok saat berpindah
     const wj = K.Walk.w, wl = K.Run.w, s = wj + wl > 1e-3 ? wl / (wj + wl) : 0;
-    const panjang = (1 - s) * ACUAN.jalan * K.Walk.T + s * ACUAN.lari * K.Run.T;
+    const panjang = (1 - s) * this.acuan.jalan * K.Walk.T + s * this.acuan.lari * K.Run.T;
     this.fase = (this.fase + this.laju * dt / panjang) % 1;
     const tarik = 1 - Math.exp(-pudar * dt); let jumlah = 0;
     for (const n in K) { const c = K[n]; c.w += ((sasaran[n] || 0) - c.w) * tarik; if (c.w < 0.002 && !sasaran[n]) c.w = 0; jumlah += c.w; }
@@ -189,7 +193,7 @@ export class Karakter {
 
     const b = this.bangku, mau = ['turun', 'duduk', 'berdiri'].includes(k) && !(k === 'berdiri' && this.umur > 0.8) ? 1 : 0;
     b.userData.s = (b.userData.s ?? 0) + (mau - (b.userData.s ?? 0)) * (1 - Math.exp(-14 * dt));
-    b.visible = b.userData.s > 0.02; b.scale.setScalar(Math.max(0.001, b.userData.s));
+    b.visible = b.userData.s > 0.02; b.scale.setScalar(Math.max(0.001, b.userData.s * this.skalaBangku));
     this.#gerakWajah(dt);
   }
 

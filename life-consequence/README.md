@@ -1,6 +1,6 @@
-# LIFE CONSEQUENCE V1.0 — Fase 1: Karakter Utama
+# LIFE CONSEQUENCE V1.0 — Fase 1: Karakter
 
-Karakter 3D **Egi Yofasadila** dengan dua busana (kasual dan adat Sunda), halaman Character Showcase, dan kontrol third-person untuk PC dan HP. Fase ini sengaja belum berisi map, NPC, pekerjaan, atau ekonomi; mode bermain memakai lantai uji polos.
+Karakter 3D **Egi Yofasadila** dengan dua busana (kasual dan adat Sunda), halaman Character Showcase, dan kontrol third-person untuk PC dan HP, ditambah tiga anggota keluarganya. Fase ini sengaja belum berisi map, NPC, pekerjaan, atau ekonomi; mode bermain memakai lantai uji polos.
 
 ## Menjalankan
 
@@ -37,6 +37,18 @@ Ganti lewat tombol **Kasual / Adat Sunda** di Character Showcase; pilihan diinga
 
 Keduanya memakai rangka, wajah, dan animasi yang sama. Busana baru cukup ditambahkan ke `BUSANA` di `js/main.js` dan tombol di `index.html`.
 
+## Keluarga Egi
+
+Pilih tokoh di kiri atas halaman showcase; semuanya bisa dimainkan.
+
+| Tokoh | Peran | Tinggi | Busana |
+|---|---|---|---|
+| Zaskia | istri | 160 cm | hijab krem, tunik merah muda bertepi batik |
+| Syereyansh | anak | 106 cm | kaos dino, celana pendek, sepatu kets |
+| Pak Yayan | ayah | 167 cm | peci, kacamata, kemeja batik |
+
+**Wajah ketiganya karangan**, dibentuk dari parameter tubuh MakeHuman tanpa foto siapa pun. Rangka, nama klip, dan morph sama dengan Egi. Teruskan `{ nama, tinggi, laju, bangku }` (lihat `TOKOH` di `js/main.js`) sebagai argumen ketiga `muatKarakter`.
+
 ## Struktur folder
 
 ```
@@ -52,6 +64,7 @@ life-consequence/
 ├── assets/models/
 │   ├── egi_kasual.glb, egi_yofasadila.glb           versi standar (kasual, Sunda), tekstur WebP: Blender, Godot, Three.js
 │   └── egi_kasual.web.glb, egi_yofasadila.web.glb   versi terkompresi (meshopt) yang dipakai website
+│   └── zaskia, syereyansh, yayan (.glb dan .web.glb)               keluarga Egi
 ├── vendor/three/            Three.js r188 lokal, tanpa CDN
 └── tools/karakter/          pipeline Python + Blender pembuat karakter
 ```
@@ -93,6 +106,17 @@ MH_DATA=$PWD/makehuman/makehuman/data FACE_TASK=$PWD/face_landmarker.task \
 Empat angka terakhir adalah kotak wajah (x y lebar tinggi) di foto. Foto referensi tidak disimpan di repo.
 
 Titik ubah yang paling sering: `cocok.py` (bentuk tubuh), `bangun.py` (tubuh, busana Sunda, rambut), `kasual.py` (busana kasual; warna kainnya di `ekspor.py`), `tekstur.py` (bordir, batik), `animasi.py` (gerak).
+
+Tokoh keluarga dibuat terpisah dan tidak butuh foto (`MH_DATA` dan `FACE_TASK` seperti di atas):
+
+```bash
+export KERJA=$PWD/kerja; cd tools/karakter
+python tokoh.py jahit                       # sekali saja: menjahit busana di badan acuan
+python tokoh.py zaskia && python rupa.py zaskia
+KERJA=$KERJA/zaskia python ekspor.py zaskia.glb zaskia.blend
+```
+
+Bentuk badan dan wajah ada di `tubuh.py`, busana dan rambut di `tokoh.py`, warna kulit dan motif kain di `rupa.py`.
 
 ## Lisensi bahan
 
