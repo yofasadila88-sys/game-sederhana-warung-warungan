@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BBFS Hongkong Lotto</title>
-<meta name="claude:search" content="Alat BBFS 5 angka untuk Hongkong Lotto 4D, 3D dan 2D. Pengguna memasukkan result terakhir, membuat 5 digit, menyalin daftar kombinasi, lalu melihat peluang asli dan rekam jejak kena atau meleset. Tampilan merah dengan bola undian putih besar. Juga dikenal sebagai generator angka togel atau number wheel.">
+<title>BBFS Toto Macau</title>
+<meta name="claude:search" content="Alat BBFS 5 angka untuk Toto Macau 4D, 3D dan 2D. Sudah berisi result 30 November sampai 29 Desember 2026. Pengguna menambah result, membuat 5 digit, menyalin daftar kombinasi, lalu melihat peluang asli dan rekam jejak kena atau meleset. Tampilan merah dengan bola undian putih besar. Juga dikenal sebagai generator angka togel atau number wheel.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
 <style>
 :root{color-scheme:light;--red:#c4122f;--deep:#8f0a20;--sun:#ffd23f;--ink:#22070c;--soft:#fdeef0;--line:#e7c5cb}
@@ -36,7 +36,7 @@ summary{cursor:pointer;font-weight:700;padding:12px 0}a{color:inherit;font-weigh
 @media(max-width:600px){table{font-size:14px}th,td{padding-inline:3px}}
 </style></head><body>
 <header class="band top">
-<h1>BBFS Hongkong Lotto</h1>
+<h1>BBFS Toto Macau</h1>
 <div class="balls" id="balls" aria-live="polite"></div>
 <p id="why"></p>
 <div class="row">
@@ -46,17 +46,18 @@ summary{cursor:pointer;font-weight:700;padding:12px 0}a{color:inherit;font-weigh
 <main>
 <section class="band"><div class="cols">
 <div><h2>Masukkan result</h2>
-<p>Ketik 4 angka terakhir prize 1. <a href="https://www.google.com/search?q=result+hongkong+lotto+hari+ini" target="_blank" rel="noopener">Cari result di Google</a>, lalu cocokkan dari dua sumber sebelum disimpan.</p>
+<p>Ada enam putaran sehari. Biarkan tanggal dan jam kosong untuk mengisi putaran berikutnya. <a href="https://www.google.com/search?q=result+toto+macau+hari+ini" target="_blank" rel="noopener">Cari result di Google</a>, lalu cocokkan dari dua sumber sebelum disimpan.</p>
 <form class="row" id="f"><label>Result 4D<input id="num" inputmode="numeric" maxlength="4" size="7" placeholder="4 angka" autocomplete="off"></label>
-<label>Tanggal (kosong = hari ini)<input id="date" type="date"></label><button class="go">Simpan</button></form>
+<label>Tanggal<input id="date" type="date"></label>
+<label>Jam<select id="slot"><option value="">Berikutnya</option></select></label><button class="go">Simpan</button></form>
 <p class="msg" id="msg" role="status"></p></div>
 <div><details><summary>Tempel banyak result sekaligus</summary>
-<label>Satu baris per result, tanggal lalu angka<textarea id="bulk" placeholder="tttt-bb-hh 4 angka&#10;hh/bb/tttt 4 angka"></textarea></label>
+<label>Satu baris per tanggal, lalu angkanya urut jam 00:01 sampai 23:00<textarea id="bulk" placeholder="30 Dec 4 angka 4 angka ..."></textarea></label>
 <p></p><button id="add">Tambahkan semua</button></details></div></div></section>
 
 <section class="band sun"><div class="cols"><div><h2>Peluang asli 5 angka ini</h2>
 <p>Dihitung dari 10.000 kemungkinan 4D. Cara memilih angka apa pun memberi peluang yang sama, dan tidak ada yang bisa menjamin tembus.</p>
-<label class="check"><input type="checkbox" id="twin">Ikutkan angka kembar (misalnya 11, 122)</label></div>
+<label class="check"><input type="checkbox" id="twin" checked>Ikutkan angka kembar (misalnya 11, 122)</label></div>
 <div id="odds"></div></div></section>
 
 <section class="band soft"><h2>Daftar kombinasi</h2>
@@ -67,19 +68,54 @@ summary{cursor:pointer;font-weight:700;padding:12px 0}a{color:inherit;font-weigh
 <label>Hadiah 4D<input id="p4" type="number" min="0" value="3000"></label><label>Hadiah 3D<input id="p3" type="number" min="0" value="400"></label><label>Hadiah 2D<input id="p2" type="number" min="0" value="70"></label></div></div>
 <div><table><thead><tr><th>Jenis</th><th>Modal</th><th>Jika kena</th><th>Rata-rata kembali</th></tr></thead><tbody id="cost"></tbody></table></div></div></section>
 
-<section class="band"><h2>Rekam jejak</h2><p id="sum"></p>
-<table><thead><tr><th>Tanggal</th><th>Result</th><th>BBFS</th><th>Kena</th><th></th></tr></thead><tbody id="hist"></tbody></table>
-<p></p><button id="undo" hidden>Batalkan hapus</button></section>
+<section class="band"><h2>Rekam jejak</h2><p>Setiap cara diuji pada result yang tersimpan, hanya memakai data sebelum putaran itu. Selisih beberapa persen dari teori masih wajar sebagai kebetulan, bukan tanda rumusnya lebih jitu.</p>
+<table><thead><tr><th>Cara</th><th>4D kena</th><th>3D kena</th><th>2D kena</th></tr></thead><tbody id="cmp"></tbody></table><p></p><p id="sum"></p>
+<table><thead><tr><th>Putaran</th><th>Result</th><th>BBFS</th><th>Kena</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+<p></p><button id="more">Tampilkan semua</button> <button id="undo" hidden>Batalkan hapus</button></section>
 </main>
 <footer class="band top"><p>Khusus 18+. Perjudian dilarang oleh hukum di Indonesia. Halaman ini hanya alat hitung peluang: tidak menerima taruhan dan tidak terhubung ke situs lotere mana pun. Data tersimpan di browser ini saja.</p></footer>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='bbfs-hk-1',FIELDS=['mode','num','date','bulk','stake','p4','p3','p2'];
-let s={h:[],k:'2',digits:null,gone:null,f:{},twin:false};
+const $=i=>document.getElementById(i),KEY='bbfs-macau-1',SLOTS=['00:01','13:00','16:00','19:00','22:00','23:00'],FIELDS=['mode','num','date','slot','bulk','stake','p4','p3','p2'];
+const SEED=`2026-12-29 7977 8717
+2026-12-28 6549 1778 7908 6689 9456 6215
+2026-12-27 2831 1386 8462 1111 8494 7110
+2026-12-26 4052 9420 6712 3170 9072 9698
+2026-12-25 2662 5095 8655 4837 7480 6513
+2026-12-24 1821 7045 3827 8913 6921 2560
+2026-12-23 3230 2890 2932 9844 3552 7266
+2026-12-22 7041 9706 0179 1770 6743 6910
+2026-12-21 9261 6876 0752 8695 2099 5648
+2026-12-20 1203 4682 2317 3894 4883 6241
+2026-12-19 7394 4083 7932 3010 1055 0828
+2026-12-18 8057 7634 6587 7787 9932 3954
+2026-12-17 2931 6660 9240 7529 5694 6115
+2026-12-16 8510 3236 0064 0849 0447 4221
+2026-12-15 7444 0038 7788 0776 7299 0319
+2026-12-14 3962 1783 5695 9621 9250 6956
+2026-12-13 4475 9062 6358 3463 8072 7252
+2026-12-12 3624 0034 9906 6601 8823 1882
+2026-12-11 9733 5620 0139 0117 2748 9688
+2026-12-10 4108 4326 8990 7997 6380 9364
+2026-12-09 8817 1471 9888 9534 0009 9802
+2026-12-08 3994 7371 5630 8657 3342 1376
+2026-12-07 4662 5181 3069 7998 7957 0957
+2026-12-06 4454 1894 8548 7487 6921 5337
+2026-12-05 4070 0974 1466 9912 0507 3694
+2026-12-04 3875 5693 9970 9697 3594 6481
+2026-12-03 2307 3309 5324 9230 5942 5944
+2026-12-02 3657 4647 2048 1202 4572 4027
+2026-12-01 2596 3300 7117 4524 3728 1422
+2026-11-30 8088 7495 5125 0502 6438 4932`;
+let full=false,s={h:SEED.split('\n').flatMap(l=>{const[d,...n]=l.split(' ');return n.map((n,i)=>({d:d+' '+SLOTS[i],n}))}).sort((a,b)=>a.d<b.d?-1:1),k:'2',digits:null,gone:null,f:{},twin:true};
+for(const x of SLOTS)$('slot').add(new Option(x,x));
 try{Object.assign(s,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{for(const i of FIELDS)s.f[i]=$(i).value;s.twin=$('twin').checked;try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
 const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID'),pc=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2})+'%';
-const show=d=>d.split('-').reverse().join('/');
+const show=d=>{const[a,b]=d.split(' ');return a.split('-').reverse().join('/')+' '+b};
+const iso=t=>[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
+function next(){const L=s.h[s.h.length-1];if(!L)return iso(new Date())+' '+SLOTS[0];
+  const[d,j]=L.d.split(' '),i=SLOTS.indexOf(j)+1;if(i<6)return d+' '+SLOTS[i];const[y,m,x]=d.split('-');return iso(new Date(+y,m-1,+x+1))+' '+SLOTS[0]}
 // h: urut lama ke baru. Hanya memakai result yang diberikan, tidak mengintip hasil berikutnya.
 function pick(mode,h){
   if(mode==='rand'||!h.length){const a=[...'0123456789'];for(let i=9;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,5)}
@@ -94,43 +130,54 @@ function pick(mode,h){
 }
 function combos(ds,k,twin){let o=[''];while(k--)o=o.flatMap(x=>ds.filter(d=>twin||!x.includes(d)).map(d=>x+d));return o.sort()}
 const hit=(ds,n,k,twin)=>{const t=[...n.slice(-k)];return t.every(d=>ds.includes(d))&&(twin||new Set(t).size===k)};
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,mei:5,jun:6,jul:7,aug:8,agu:8,sep:9,oct:10,okt:10,nov:11,dec:12,des:12};
 function parse(line){
-  let m=line.match(/(\d{4})-(\d{1,2})-(\d{1,2})/),y,mo,d;
-  if(m)[,y,mo,d]=m;else{m=line.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(!m)return null;[,d,mo,y]=m}
+  let m,y,mo,d;
+  if(m=line.match(/^\s*(\d{4})-(\d{1,2})-(\d{1,2})/))[,y,mo,d]=m;
+  else if(m=line.match(/^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))[,d,mo,y]=m;
+  else if(m=line.match(/^\s*(\d{1,2})\s+([a-z]{3})[a-z]*/i)){d=m[1];mo=MON[m[2].toLowerCase()];if(!mo)return null;
+    const now=new Date();y=now.getFullYear();if(new Date(y,mo-1,+d)>new Date(y,now.getMonth(),now.getDate()+1))y--}
+  else return null;
   const t=new Date(+y,mo-1,+d);if(t.getMonth()!==mo-1||t.getDate()!==+d)return null;
-  const n=line.replace(m[0],' ').match(/(?<!\d)\d{4}(?!\d)/);
-  return n&&{d:`${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`,n:n[0]};
+  const n=line.slice(m[0].length).trim().split(/\s+/);
+  return n.length<=6&&n.every(x=>/^\d{4}$/.test(x))?n.map((n,i)=>({d:iso(t)+' '+SLOTS[i],n})):null;
 }
 const put=r=>{s.h=s.h.filter(x=>x.d!==r.d);s.h.push(r);s.h.sort((a,b)=>a.d<b.d?-1:1)};
 function draw(){
   const ds=s.digits,mode=$('mode').value,tw=$('twin').checked,L=s.h[s.h.length-1];
   $('balls').innerHTML=ds.map(d=>`<div class="ball">${d}</div>`).join('');
-  $('why').textContent=L?`Result terakhir tersimpan: ${L.n} (${show(L.d)}).`:'Belum ada result, jadi 5 angka ini acak. Masukkan result terakhir di bawah.';
+  $('why').textContent=L?`Untuk putaran ${show(next())}. Result terakhir: ${L.n} (${show(L.d)}).`:'Belum ada result, jadi 5 angka ini acak. Masukkan result terakhir di bawah.';
   const all={4:combos(ds,4,tw),3:combos(ds,3,tw),2:combos(ds,2,tw)},ks=[4,3,2];
   $('odds').innerHTML=ks.map(k=>{const n=all[k].length,p=n/10**k*100;return`<div class="odd"><b>${k}D</b><div class="bar"><i style="width:${p}%"></i></div><span class="big">${pc(p)}</span><small>${n} baris, meleset ${pc(100-p)}</small></div>`}).join('');
   document.querySelectorAll('#tabs [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===s.k));
   $('list').innerHTML=all[s.k].map(x=>`<span>${x}</span>`).join('');$('cnt').textContent=`${all[s.k].length} baris ${s.k}D`;
   const st=Math.max(0,+$('stake').value||0);
   $('cost').innerHTML=ks.map(k=>{const n=all[k].length,w=Math.max(0,+$('p'+k).value||0)*st;return`<tr><td><b>${k}D</b></td><td>${rp(n*st)}</td><td>${rp(w)}</td><td>${rp(w*n/10**k)}</td></tr>`}).join('');
-  const c={4:0,3:0,2:0};let t=0;
-  const rows=s.h.map((r,i)=>{let b='-',k='-';
-    if(i&&mode!=='rand'){const g=pick(mode,s.h.slice(0,i));t++;const w=ks.filter(k=>hit(g,r.n,k,tw)&&++c[k]);b=g.join('');k=w.length?`<span class="hit">${w.map(k=>k+'D').join(', ')}</span>`:'Meleset'}
-    return`<tr><td>${show(r.d)}</td><td><b>${r.n}</b></td><td>${b}</td><td>${k}</td><td><button data-x="${r.d}" aria-label="Hapus ${show(r.d)}">Hapus</button></td></tr>`});
-  $('hist').innerHTML=rows.reverse().join('')||'<tr><td colspan="5">Belum ada result tersimpan.</td></tr>';
-  $('sum').textContent=mode==='rand'?'Mode acak tidak punya rekam jejak. Pilih cara lain untuk mengujinya.':t?`Diuji pada ${t} result, memakai data sebelum tanggalnya saja: `+ks.map(k=>`${k}D kena ${c[k]} kali (${pc(c[k]/t*100)}, teori ${pc(all[k].length/10**k*100)})`).join('; ')+'.':'Simpan minimal dua result. Setiap result akan diuji dengan BBFS yang dibuat dari result sebelumnya.';
+  const names={last:'Result terakhir',hot:'Paling sering',cold:'Paling lama'},c={},N=Math.max(0,s.h.length-1),rows=[];
+  for(const m in names){c[m]={4:0,3:0,2:0}}
+  s.h.forEach((r,i)=>{let b='-',k='-';
+    if(i)for(const m in names){const g=pick(m,s.h.slice(0,i)),w=ks.filter(k=>hit(g,r.n,k,tw));w.forEach(k=>c[m][k]++);
+      if(m===mode){b=g.join('');k=w.length?`<span class="hit">${w.map(k=>k+'D').join(', ')}</span>`:'Meleset'}}
+    rows.push(`<tr><td>${show(r.d)}</td><td><b>${r.n}</b></td><td>${b}</td><td>${k}</td><td><button data-x="${r.d}" aria-label="Hapus ${show(r.d)}">Hapus</button></td></tr>`)});
+  rows.reverse();$('hist').innerHTML=(full?rows:rows.slice(0,12)).join('')||'<tr><td colspan="5">Belum ada result tersimpan.</td></tr>';
+  $('more').hidden=rows.length<=12;$('more').textContent=full?'Tampilkan 12 terbaru':`Tampilkan semua ${rows.length} result`;
+  $('cmp').innerHTML=Object.keys(names).map(m=>`<tr><td><b>${names[m]}</b></td>${ks.map(k=>`<td>${N?c[m][k]+' ('+pc(Math.round(c[m][k]/N*1000)/10)+')':'-'}</td>`).join('')}</tr>`).join('')+`<tr><td><b>Teori</b></td>${ks.map(k=>`<td>${pc(all[k].length/10**k*100)}</td>`).join('')}</tr>`;
+  $('sum').textContent=`Diuji pada ${N} putaran.`+(mode==='rand'?' Mode acak tidak punya rekam jejak per putaran.':` Tabel di bawah memakai cara: ${names[mode].toLowerCase()}.`);
   $('undo').hidden=!s.gone;save();
 }
 const gen=()=>{s.digits=pick($('mode').value,s.h);draw()};
 for(const i of FIELDS)if(s.f[i]!=null)$(i).value=s.f[i];$('twin').checked=s.twin;
 $('gen').onclick=gen;$('mode').onchange=gen;$('twin').onchange=draw;
-for(const i of['stake','p4','p3','p2'])$(i).oninput=draw;for(const i of['num','date','bulk'])$(i).oninput=save;
+for(const i of['stake','p4','p3','p2'])$(i).oninput=draw;for(const i of['num','date','slot','bulk'])$(i).oninput=save;
 $('f').onsubmit=e=>{e.preventDefault();const n=$('num').value.trim();
   if(!/^\d{4}$/.test(n)){$('msg').textContent='Result harus tepat 4 angka.';$('num').focus();return}
-  const t=new Date(),d=$('date').value||[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
-  put({d,n});$('num').value=$('date').value='';$('msg').textContent=`${n} tersimpan untuk ${show(d)}. 5 angka sudah diperbarui.`;gen()};
-$('add').onclick=()=>{const bad=[];let ok=0;for(const l of $('bulk').value.split('\n'))if(l.trim()){const r=parse(l);r?(put(r),ok++):bad.push(l)}
+  const x=$('date').value,j=$('slot').value;if(!x!==!j){$('msg').textContent='Isi tanggal dan jam, atau kosongkan keduanya.';return}
+  const d=x?x+' '+j:next();
+  put({d,n});$('num').value=$('date').value=$('slot').value='';$('msg').textContent=`${n} tersimpan untuk ${show(d)}. 5 angka sudah diperbarui.`;gen()};
+$('add').onclick=()=>{const bad=[];let ok=0;for(const l of $('bulk').value.split('\n'))if(l.trim()&&!/^\s*(tanggal|hasil)/i.test(l)){const r=parse(l);r?r.forEach(q=>{put(q);ok++}):bad.push(l)}
   $('bulk').value=bad.join('\n');$('msg').textContent=`${ok} result ditambahkan.`+(bad.length?` ${bad.length} baris tidak terbaca dan masih ada di kotak.`:'');if(ok)gen();else save()};
 $('hist').onclick=e=>{const d=e.target.dataset.x;if(d){s.gone=s.h.find(r=>r.d===d);s.h=s.h.filter(r=>r.d!==d);gen()}};
+$('more').onclick=()=>{full=!full;draw()};
 $('undo').onclick=()=>{if(!s.h.some(r=>r.d===s.gone.d))put(s.gone);s.gone=null;gen()};
 $('tabs').onclick=e=>{const k=e.target.dataset.k;if(k){s.k=k;draw()}};
 $('copy').onclick=async()=>{const t=combos(s.digits,+s.k,$('twin').checked).join('*');
