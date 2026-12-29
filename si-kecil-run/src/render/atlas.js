@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const SIZE = 1024;
+const SIZE = 1024; const WIDE = 2048; // separuh kanan: papan untuk pantai, kota, dan pasar malam
 const DISPLAY = '"Lilita One", "Arial Black", sans-serif';
 const BODY = '"Nunito Variable", Arial, sans-serif';
 
@@ -70,6 +70,35 @@ const CELLS = {
   teh: [256, 928, 256, 96, board('#2e7d32', '#fff', [['KEBUN TEH', 42]], { border: '#fff' })],
   balik: [512, 928, 256, 96, board('#3a2f28', '#ff6a4a', [['PUTAR BALIK!', 40]], { border: '#ff6a4a' })],
   makam: [768, 928, 256, 96, board('#3b4038', '#d9d2c0', [['MAKAM TUA', 42]], { border: '#d9d2c0' })],
+  pantai: [1024, 0, 512, 160, board('#1c86b8', '#fff', [['SELAMAT DATANG', 42, '#ffe14d'], ['PANTAI PASIR EMAS', 56]], { border: '#fff' })],
+  kota: [1536, 0, 512, 160, board('#2b3f55', '#fff', [['SELAMAT DATANG', 42, '#ffb02a'], ['KOTA RAYA', 66]], { border: '#ffb02a' })],
+  pasar: [1024, 160, 512, 160, board('#6a2f86', '#fff', [['PASAR MALAM', 70, '#ffe14d'], ['Ramai Terus', 40]], { border: '#ff7ad0' })],
+  iklan1: [1024, 320, 512, 192, board('#ff7a2a', '#fff', [['ES TEH JUMBO', 72], ['Segar Sampai Rumah', 42, '#fff0a0']], { border: '#fff' })],
+  iklan2: [1024, 512, 512, 192, board('#2f9e6b', '#fff', [['LARI ITU SEHAT', 66, '#ffe14d'], ['Ayo Bergerak!', 48]], { border: '#fff' })],
+  kaca: [1536, 160, 256, 256, (c, w, h) => { // gedung kaca
+    c.fillStyle = '#6f8494'; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { const g = c.createLinearGradient(0, y * 64, 0, y * 64 + 56); const l = (x * 7 + y * 5) % 9 === 0; g.addColorStop(0, l ? '#fff0b8' : '#a8d8ec'); g.addColorStop(1, l ? '#f0c060' : '#3f7f9e'); c.fillStyle = g; c.fillRect(x * 42.6 + 2, y * 64 + 4, 38, 54); }
+  }],
+  kantor: [1792, 160, 256, 256, (c, w, h) => {
+    c.fillStyle = '#d9cdb8'; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { c.fillStyle = '#b8a98f'; c.fillRect(x * 64 + 8, y * 64 + 50, 48, 6); c.fillStyle = (x * 3 + y * 7) % 8 === 0 ? '#ffe09a' : '#456478'; c.fillRect(x * 64 + 11, y * 64 + 12, 42, 38); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x * 64 + 11, y * 64 + 12, 42, 9); }
+  }],
+  kelapa: [1536, 416, 256, 96, board('#35925a', '#fff', [['KELAPA MUDA', 38, '#ffe14d']], { border: '#fff' })],
+  ikan: [1792, 416, 256, 96, board('#c62828', '#fff', [['IKAN BAKAR', 42]], { border: '#ffe14d' })],
+  losmen: [1536, 512, 256, 96, board('#fff', '#1c86b8', [['LOSMEN OMBAK', 34]], { border: '#1c86b8' })],
+  suar: [1792, 512, 256, 96, board('#1c86b8', '#fff', [['MERCUSUAR', 40]], { border: '#fff' })],
+  renang: [1536, 608, 256, 96, board('#ffcf24', '#1c1c1c', [['HATI-HATI OMBAK', 30]], { border: '#1c1c1c' })],
+  voli: [1792, 608, 256, 96, board('#ff8a3c', '#fff', [['VOLI PANTAI', 42]], { border: '#fff' })],
+  kopi: [1024, 704, 512, 128, board('#5a3c28', '#fff', [['KOPI SENJA', 62, '#ffe9b8'], ['Panas • Dingin', 32]], { border: '#e8c98f' })],
+  pulsa: [1024, 832, 512, 128, board('#6a35b0', '#fff', [['RAJA FOTOKOPI', 56, '#ffe14d'], ['Cetak • Jilid • Pulsa', 32]], { border: '#fff' })],
+  halte: [1536, 704, 256, 96, board('#2563b8', '#fff', [['HALTE KOTA', 42]], { border: '#fff' })],
+  stasiun: [1792, 704, 256, 96, board('#1f6e43', '#fff', [['STASIUN', 46]], { border: '#fff' })],
+  proyek: [1536, 800, 256, 96, board('#ffcf24', '#1c1c1c', [['ADA PROYEK!', 42]], { border: '#1c1c1c' })],
+  gulali: [1792, 800, 256, 96, board('#ff5a9a', '#fff', [['GULALI MANIS', 38]], { border: '#fff' })],
+  gelang: [1536, 896, 256, 96, board('#2f6fd0', '#ffe14d', [['LEMPAR GELANG', 34]], { border: '#ffe14d' })],
+  tiket: [1792, 896, 256, 96, board('#8a4ad0', '#fff', [['RUMAH KACA', 40]], { border: '#ffe14d' })],
+  loket: [1024, 960, 256, 64, board('#d8325a', '#fff', [['LOKET TIKET', 36]], { border: '#ffe14d' })],
+  jagung: [1280, 960, 256, 64, board('#35a86a', '#ffe14d', [['JAGUNG BAKAR', 34]])],
   angkot: [768, 576, 256, 96, board('#ffe14d', '#1c1c1c', [['PASAR - DESA', 36]])],
 };
 
@@ -77,8 +106,8 @@ export function cellUV(name = 'white') {
   const [x, y, w, h] = CELLS[name];
   const p = name === 'white' ? 40 : 1;
   return {
-    u0: (x + p) / SIZE, u1: (x + w - p) / SIZE, v0: 1 - (y + h - p) / SIZE, v1: 1 - (y + p) / SIZE,
-    uc: (x + w / 2) / SIZE, vc: 1 - (y + h / 2) / SIZE,
+    u0: (x + p) / WIDE, u1: (x + w - p) / WIDE, v0: 1 - (y + h - p) / SIZE, v1: 1 - (y + p) / SIZE,
+    uc: (x + w / 2) / WIDE, vc: 1 - (y + h / 2) / SIZE,
   };
 }
 
@@ -97,8 +126,8 @@ export function canvasTexture(w, h, draw, repeat) {
 }
 
 export function makeAtlas() {
-  return canvasTexture(SIZE, SIZE, (c) => {
-    c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE);
+  return canvasTexture(WIDE, SIZE, (c) => {
+    c.fillStyle = '#fff'; c.fillRect(0, 0, WIDE, SIZE);
     for (const [x, y, w, h, draw] of Object.values(CELLS)) {
       c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); draw(c, w, h); c.restore();
     }

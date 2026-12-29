@@ -26,12 +26,12 @@ function kunti(b, lengan = true) {
   b.cyl(0.15, 0.2, 0.85, '#0f0d12', [0, 1.02, -0.11], [0, 0, 0], { seg: 12, scale: [1.05, 1, 0.55] }); for (const s of [-1, 1]) b.rod([s * 0.13, 1.45, 0.05], [s * 0.17, 0.95, 0.1], 0.045, '#0f0d12');
   if (lengan) for (const s of [-1, 1]) { b.rod([s * 0.18, 1.18, 0], [s * 0.17, 1.12, 0.36], 0.055, '#e9ecf5', { glow: 1.5 }); b.ball(0.045, '#d5dcd6', [s * 0.17, 1.11, 0.42]); }
 }
-function tuyul(b) {
+export function tuyul(b, ramah = false) {
   for (const s of [-1, 1]) b.cyl(0.05, 0.045, 0.34, '#a9b89c', [s * 0.08, 0.2, 0]);
   b.ball(0.17, '#f2efe4', [0, 0.42, 0], [1, 0.75, 0.9]); b.ball(0.18, '#a9b89c', [0, 0.62, 0], [0.95, 1.15, 0.85], { glow: 1.3 });
   b.ball(0.24, '#b7c6a8', [0, 0.98, 0], [1, 0.98, 1], { seg: 16, glow: 1.4 });
   for (const s of [-1, 1]) { b.add(new THREE.ConeGeometry(0.06, 0.2, 6), '#a9b89c', [s * 0.27, 1.0, 0], [0, 0, -s * 1.2]); b.ball(0.06, '#fff6d0', [s * 0.09, 1.01, 0.2], [1, 1, 0.5], { glow: 2.5 }); b.ball(0.026, '#1a0f0a', [s * 0.09, 1.01, 0.235]); b.rod([s * 0.17, 0.7, 0], [s * 0.3, 0.52, 0.12], 0.04, '#a9b89c'); }
-  b.box(0.16, 0.03, 0.02, '#3a1a16', [0, 0.87, 0.225]);
+  if (!ramah) b.box(0.16, 0.03, 0.02, '#3a1a16', [0, 0.87, 0.225]);
 }
 /** Penghuni pinggir jalan; `arm` kosong berarti tanpa lengan bergerak. */
 export function ghostParts() {

@@ -53,6 +53,12 @@ function batik(c, w, h, a, b, d) {
   }
 }
 
+function galaksi(c, w, h) {
+  const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#1a1440'); g.addColorStop(0.5, '#4a2a86'); g.addColorStop(1, '#161a4a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9; i++) { const x = (i * 197) % w; const y = (i * 131) % h; const r = c.createRadialGradient(x, y, 0, x, y, 90); r.addColorStop(0, i % 2 ? 'rgba(255,120,210,.4)' : 'rgba(90,190,255,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r; c.fillRect(x - 90, y - 90, 180, 180); }
+  c.fillStyle = '#ffffff'; for (let i = 0; i < 120; i++) { c.beginPath(); c.arc((i * 173) % w, (i * 101 + i * i) % h, i % 9 ? 1.8 : 4, 0, 7); c.fill(); }
+}
+
 // Kebaya kantor ungu bermotif daun dan sulur
 const UNGU = '#4d2042';
 const leaf = (c, x, y, s, a) => {
@@ -71,6 +77,26 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  macan: {
+    shorts: '#d9781f', shirt: (c, w, h) => {
+      c.fillStyle = '#f39a32'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff1d8'; c.beginPath(); c.ellipse(w / 2, h * 0.62, w * 0.12, h * 0.4, 0, 0, 7); c.fill();
+      c.fillStyle = '#2a1c14'; for (let y = 0; y < 9; y++) for (const s of [-1, 1]) for (const o of [0.13, 0.36]) { const X = w / 2 + s * w * o; const Y = h * (0.08 + y * 0.115) + (o > 0.2 ? 18 : 0); c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo(X + s * w * 0.09, Y - 14, X + s * w * 0.15, Y + 9); c.quadraticCurveTo(X + s * w * 0.08, Y + 6, X, Y + 13); c.fill(); }
+      collar(c, w, '#2a1c14');
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#f39a32'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1c14'; for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) { const X = x * w / 3 + (y % 2) * w / 6; const Y = h * (0.1 + y * 0.19); c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo(X + w * 0.12, Y - 10, X + w * 0.24, Y + 6); c.quadraticCurveTo(X + w * 0.12, Y + 6, X, Y + 9); c.fill(); } },
+  },
+  galaksi: {
+    shorts: '#241a52', shirt: (c, w, h) => { galaksi(c, w, h); const m = w / 2; const y = h * 0.42; c.fillStyle = '#ffc86a'; c.beginPath(); c.arc(m, y, 58, 0, 7); c.fill(); c.fillStyle = '#f0a040'; c.fillRect(m - 54, y - 14, 108, 11); c.fillRect(m - 48, y + 18, 96, 9); c.save(); c.translate(m, y); c.rotate(-0.35); c.strokeStyle = '#ffe9c0'; c.lineWidth = 10; c.beginPath(); c.ellipse(0, 0, 100, 24, 0, -0.35, Math.PI + 0.35); c.stroke(); c.restore(); collar(c, w, '#7a5ae0'); },
+    sleeve: (c, w, h) => { galaksi(c, w, h); c.fillStyle = '#7a5ae0'; c.fillRect(0, h * 0.9, w, h); },
+  },
+  astronot: {
+    shorts: '#dfe5ec', shirt: (c, w, h) => {
+      const m = w / 2; c.fillStyle = '#f2f5f8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c3ccd6'; c.lineWidth = 4; for (const y of [0.3, 0.72, 0.9]) { c.beginPath(); c.moveTo(0, h * y); c.lineTo(w, h * y); c.stroke(); }
+      c.fillStyle = '#ff7a2a'; c.fillRect(m - 150, 0, 26, h); c.fillRect(m + 124, 0, 26, h); c.fillStyle = '#3a4656'; c.fillRect(m - 88, h * 0.36, 176, 100); c.fillStyle = '#7fe0ff'; c.fillRect(m - 74, h * 0.36 + 14, 84, 44);
+      ['#ff4a4a', '#ffd23c', '#49e06b'].forEach((k, i) => { c.fillStyle = k; c.beginPath(); c.arc(m + 32 + i * 21, h * 0.36 + 34, 9, 0, 7); c.fill(); }); c.fillStyle = '#d8322f'; c.fillRect(m - 74, h * 0.36 + 72, 54, 9); c.fillStyle = '#ffffff'; c.fillRect(m - 74, h * 0.36 + 81, 54, 9); collar(c, w, '#8d9aa8');
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#f2f5f8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff7a2a'; c.fillRect(0, h * 0.45, w, h * 0.1); c.fillStyle = '#8d9aa8'; c.fillRect(0, h * 0.88, w, h); },
+  },
   alya: {
     shorts: '#e3d9cc', shirt: (c, w, h) => {
       const m = w / 2; const U = '#7d5c85'; const U2 = '#664870';

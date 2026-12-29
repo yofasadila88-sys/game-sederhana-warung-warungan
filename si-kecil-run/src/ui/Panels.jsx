@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY } from '../state/catalog.js';
-import { ABILITIES } from '../sim/config.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, PETS, CHEST } from '../state/catalog.js';
+import { ABILITIES, PET_SKILLS } from '../sim/config.js';
 import { loginDay } from '../state/save.js';
 import { Icon, Bar, rp, num } from './bits.jsx';
 
@@ -13,6 +13,7 @@ const Panel = ({ title, onClose, children, tabs }) => (
 );
 
 const SWATCH = {
+  macan: 'repeating-linear-gradient(105deg,#f39a32 0 13px,#2a1c14 13px 18px)', galaksi: 'radial-gradient(circle at 50% 50%,#ffc86a 0 11px,transparent 12px),linear-gradient(120deg,#1a1440,#5a2f96,#161a4a)', astronot: 'linear-gradient(90deg,#f2f5f8 20%,#ff7a2a 20% 28%,#f2f5f8 28% 38%,#3a4656 38% 62%,#f2f5f8 62% 72%,#ff7a2a 72% 80%,#f2f5f8 80%)',
   tulang: 'repeating-linear-gradient(#15161c 0 8px,#eafff0 8px 12px)',
   mutia2: 'linear-gradient(90deg,#f3f0f6 40%,#626a78 40% 60%,#f3f0f6 60%)',
   'Batik Ungu': 'radial-gradient(circle,#ad95b3 0 3px,#4d2042 4px) 0 0/18px 18px',
@@ -27,27 +28,27 @@ const SWATCH = {
   kapten: 'radial-gradient(circle,#ffd23c 0 10px,#d42a30 10px 13px,#2459b8 13px)', sultan: 'linear-gradient(90deg,#e0a526 40%,#3a1f4d 40% 60%,#e0a526 60%)',
 };
 
-const KIND = { char: [CHARACTERS, 'chars'], outfit: [OUTFITS, 'outfits'], shoe: [SHOES, 'shoes'] };
+const KIND = { char: [CHARACTERS, 'chars'], outfit: [OUTFITS, 'outfits'], shoe: [SHOES, 'shoes'], pet: [PETS, 'pets'] };
 
-export function Shop({ save, portrait, onBuy, onClose }) {
-  const [tab, setTab] = useState('char');
+export function Shop({ save, portrait, petPortrait, first = 'char', onBuy, onClose }) {
+  const [tab, setTab] = useState(first);
   const [faces, setFaces] = useState({});
   useEffect(() => { // satu potret per jeda supaya panel langsung terbuka
-    const left = CHARACTERS.find((c) => !faces[c.id]);
+    const left = [...(tab === 'pet' ? PETS : CHARACTERS)].find((c) => !faces[c.id]);
     if (!left) return undefined;
-    const t = setTimeout(() => { const img = portrait(left.id); setFaces((f) => ({ ...f, [left.id]: img })); }, 60);
+    const t = setTimeout(() => { const img = (tab === 'pet' ? petPortrait : portrait)(left.id); setFaces((f) => ({ ...f, [left.id]: img })); }, 60);
     return () => clearTimeout(t);
   });
   const me = CHARACTERS.find((c) => c.id === save.char);
   const tabs = (
     <div className="seg tabs" role="tablist">
-      {[['char', 'Karakter'], ['outfit', 'Kostum'], ['shoe', 'Sepatu'], ['upgrade', 'Skill']].map(([id, t]) => <button key={id} role="tab" aria-selected={tab === id} aria-checked={tab === id} onClick={() => setTab(id)}>{t}</button>)}
+      {[['char', 'Karakter'], ['outfit', 'Kostum'], ['shoe', 'Sepatu'], ['pet', 'Hewan'], ['upgrade', 'Skill']].map(([id, t]) => <button key={id} role="tab" aria-selected={tab === id} aria-checked={tab === id} onClick={() => setTab(id)}>{t}</button>)}
     </div>
   );
   const [goods, ownKey] = KIND[tab] ?? [];
   const own = save[ownKey];
   const cur = save[tab];
-  const sample = (g) => (tab === 'char' ? { backgroundImage: `url(${faces[g.id] ?? ''})` }
+  const sample = (g) => (tab === 'char' || tab === 'pet' ? { backgroundImage: `url(${faces[g.id] ?? ''})` }
     : tab === 'shoe' ? { background: `linear-gradient(115deg,${g.color} 62%,${g.accent} 62%)` } : { background: SWATCH[g.id === 'hiu' ? me.outfit : g.id] });
   return (
     <Panel title="Toko" onClose={onClose} tabs={tabs}>
@@ -60,18 +61,42 @@ export function Shop({ save, portrait, onBuy, onClose }) {
             {cost === undefined ? <span className="done">Maksimal</span> : <button className="btn price" disabled={save.money < cost} onClick={() => onBuy('upgrade', u.id)}>{rp(cost)}</button>}
           </article>
         );
-      }) : <>{tab === 'char' && <p className="note">Kemampuanmu: <b>{ABILITIES[me.id].name}</b>. {ABILITIES[me.id].text}.</p>}<div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.filter((g) => !g.only || g.only === save.char).map((g) => {
+      }) : <>{tab === 'char' && <p className="note">Kemampuanmu: <b>{ABILITIES[me.id].name}</b>. {ABILITIES[me.id].text}.</p>}{tab === 'pet' && <p className="note">Hewan ikut lari dan mencari uang. Satu hewan tiap lari.</p>}<div className={tab === 'char' ? 'goods cast' : 'goods'}>{goods.filter((g) => !g.only || g.only === save.char).map((g) => {
         const has = own.includes(g.id); const on = cur === g.id;
         return (
           <article key={g.id} className={on ? 'on' : ''}>
-            <div className={tab === 'char' ? 'sw face' : 'sw'} style={sample(g)} />
-            <h3>{tab !== 'char' && !g.price && !g.gift ? me[tab] : g.name}</h3>{tab === 'char' ? <p>{ABILITIES[g.id].name}</p> : g.text && <p>{g.text}</p>}<p>{g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
-            {on ? <span className="done"><Icon n="check" />Dipakai</span>
-              : g.gift && !has ? <span className="done lock">Hari ke-7</span>
-              : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? 'Pakai' : rp(g.price)}</button>}
+            <div className={tab === 'char' || tab === 'pet' ? 'sw face' : 'sw'} style={sample(g)} />
+            <h3>{tab !== 'char' && tab !== 'pet' && !g.price && !g.gift ? me[tab] : g.name}</h3>{tab === 'char' ? <p>{ABILITIES[g.id].name}</p> : tab === 'pet' ? <p>{PET_SKILLS[g.id].text}</p> : g.text && <p>{g.text}</p>}<p>{tab === 'pet' ? g.kind : g.bonus ? `Uang +${Math.round(g.bonus * 100)}%` : tab === 'char' ? 'Karakter awal' : 'Bawaan karakter'}</p>
+            {on && tab === 'pet' ? <button className="btn" onClick={() => onBuy(tab, g.id)}>Istirahatkan</button> : on ? <span className="done"><Icon n="check" />Dipakai</span>
+              : g.gift && !has ? <span className="done lock">{g.chest ? 'Dari peti' : 'Hari ke-7'}</span>
+              : <button className={`btn ${has ? '' : 'price'}`} disabled={!has && save.money < g.price} onClick={() => onBuy(tab, g.id)}>{has ? (tab === 'pet' ? 'Ajak lari' : 'Pakai') : rp(g.price)}</button>}
           </article>
         );
       })}</div>{tab === 'char' && <ul className="skills" aria-label="Kemampuan karakter">{CHARACTERS.map((c) => <li key={c.id} className={save.chars.includes(c.id) ? 'own' : ''}><h3>{c.name}</h3><p><b>{ABILITIES[c.id].name}</b>{ABILITIES[c.id].text}</p></li>)}</ul>}</>}
+    </Panel>
+  );
+}
+
+export function Chest({ save, onOpen, onWear, onClose }) {
+  const [prize, setPrize] = useState(null); const [n, setN] = useState(0);
+  const rare = OUTFITS.filter((o) => o.chest); const have = rare.filter((o) => save.outfits.includes(o.id)).length;
+  const open = () => { const p = onOpen(); if (p) { setPrize(p); setN(n + 1); } };
+  return (
+    <Panel title="Peti kejutan" onClose={onClose}>
+      <div className={`chest ${prize ? 'open' : ''} ${prize?.id ?? ''}`} key={n}>
+        <svg viewBox="0 0 160 120" aria-hidden="true">
+          <g className="rays" fill="#ffe14d">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M80 62 74 2h12z" transform={`rotate(${i * 36} 80 62)`} />)}</g>
+          <path d="M28 62h104v46a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6z" fill="#a85a2a" stroke="#262f4c" strokeWidth="5" /><path d="M28 78h104M50 62v52M110 62v52" stroke="#ffc21f" strokeWidth="8" />
+          <g className="lid"><path d="M28 64V48a26 26 0 0 1 26-26h52a26 26 0 0 1 26 26v16z" fill="#c4703a" stroke="#262f4c" strokeWidth="5" /><path d="M50 62V24M110 62V24" stroke="#ffc21f" strokeWidth="8" /></g>
+          <rect x="69" y="54" width="22" height="24" rx="5" fill="#ffe14d" stroke="#262f4c" strokeWidth="4" />
+        </svg>
+        <p role="status">{!prize ? 'Isinya uang atau kostum langka!' : prize.outfit ? <><b>{prize.name}!</b>Kostum langka jadi milikmu</> : <><b>+{rp(prize.money)}</b>{prize.id === 'kostum' ? 'Kostum langka sudah lengkap, diganti uang' : prize.id === 'jackpot' ? 'JACKPOT!' : 'Uang masuk ke saldo'}</>}</p>
+        {prize?.outfit && <button className="btn" disabled={save.outfit === prize.outfit} onClick={() => onWear(prize.outfit)}><Icon n="shirt" />{save.outfit === prize.outfit ? 'Sudah dipakai' : 'Pakai sekarang'}</button>}
+      </div>
+      <button className="btn main" disabled={save.money < CHEST.price} onClick={open}><Icon n="chest" />{prize ? 'Buka lagi' : 'Buka'} {rp(CHEST.price)}</button>
+      <p className="note">Kostum langka terkumpul {have} dari {rare.length}. {have < rare.length ? `Pasti dapat paling lambat ${CHEST.pity - save.chest.dry} peti lagi.` : `Kalau dapat lagi, diganti ${rp(CHEST.duplicate)}.`}</p>
+      <ul className="odds" aria-label="Peluang isi peti">{CHEST.odds.map((o) => <li key={o.id}><span>{o.name}</span><b>{o.chance}%</b></li>)}</ul>
+      <p className="note">Rata-rata isinya lebih kecil dari harganya. Peti hanya bisa dibeli dengan uang game, bukan uang asli.</p>
     </Panel>
   );
 }

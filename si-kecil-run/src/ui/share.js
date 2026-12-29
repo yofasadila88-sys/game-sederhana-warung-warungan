@@ -1,7 +1,7 @@
 import { AREA_IDS, DIFFICULTY, ABILITY_IDS } from '../sim/config.js';
 import { cleanName } from '../state/save.js';
 
-const VERSI = '2'; // naikkan bila pembuat rintangan berubah, supaya link lama tidak menghasilkan lintasan berbeda
+const VERSI = '3'; // naikkan bila pembuat rintangan berubah, supaya link lama tidak menghasilkan lintasan berbeda
 const LEVELS = Object.keys(DIFFICULTY);
 
 /** Tantangan = benih lintasan + area + kesulitan + kemampuan (dipinjamkan ke penantang supaya adil) + jarak yang harus dilewati. Tanpa server: semuanya ada di link. */

@@ -5,6 +5,7 @@ import { World } from './world.js';
 import { RunView } from './runview.js';
 import { chaserGeometry } from './spooky.js';
 import { BossView, Rain, RIDE_LOOK, rideGeometries } from './specials.js';
+import { PetView } from './pets.js';
 import { makeAtlas } from './atlas.js';
 import { RunSim, autopilot } from '../sim/sim.js';
 import { AREAS, BOSS, RIDES, SURPRISE, ABILITIES } from '../sim/config.js';
@@ -39,6 +40,7 @@ export class Engine {
 
     this.ghost = new THREE.Mesh(chaserGeometry(), this.mat); this.ghost.castShadow = true; this.ghost.visible = false; this.ghost.rotation.order = 'YXZ'; this.scene.add(this.ghost);
 
+    this.pet = new PetView(this.scene, this.mat);
     this.boss = new BossView(this.scene, this.mat); this.rain = new Rain(this.scene);
     const rg = rideGeometries(); this.rides = Object.fromEntries(Object.keys(rg).map((k) => { const m = new THREE.Mesh(rg[k], this.mat); m.castShadow = true; m.visible = false; this.scene.add(m); return [k, m]; }));
 
@@ -95,6 +97,7 @@ export class Engine {
     if (old) { this.scene.remove(old.root); c.root.position.copy(old.root.position); c.root.rotation.copy(old.root.rotation); c.play(old.anim); }
     this.scene.add(c.root);
   }
+  setPet(id) { this.pet.set(id || null); }
   dress(char, outfit, shoe) { this.wear = outfit; this.setCharacter(char); this.ch.setOutfit(outfit); this.ch.setShoes(shoe); }
 
   /** Foto karakter dengan baju khasnya untuk kartu toko. */
@@ -116,6 +119,21 @@ export class Engine {
     c.root.position.copy(keep.p); c.root.rotation.copy(keep.q); s.remove(c.root); if (parent) parent.add(c.root);
     if (live) c.setOutfit(this.wear);
     r.render(this.scene, this.cam); // cegah satu frame kosong
+    return cv.toDataURL('image/jpeg', 0.9);
+  }
+
+  /** Foto hewan untuk kartu toko. */
+  petPortrait(id, S = 224) {
+    const { r } = this; const g = this.pet.model(id); const s = new THREE.Scene(); s.background = new THREE.Color('#bfe3d0');
+    const sun = new THREE.DirectionalLight('#fff0dc', 2.6); sun.position.set(1.5, 2.5, 4); s.add(sun, new THREE.HemisphereLight('#ffffff', '#a88a5c', 1.6));
+    const keep = [g.position.clone(), g.rotation.clone(), g.visible]; g.position.set(0, 0, 0); g.rotation.set(0, 0.5, 0); g.visible = true; s.add(g);
+    const box = new THREE.Box3().setFromObject(g); const c = box.getCenter(new V()); const h = box.getSize(new V()).length();
+    const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20); cam.position.set(c.x, c.y + h * 0.35, c.z + h * 2.15); cam.lookAt(c);
+    const size = r.getSize(new THREE.Vector2()); const dpr = r.getPixelRatio();
+    r.setPixelRatio(1); r.setSize(S, S, false); r.render(s, cam);
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').drawImage(r.domElement, 0, 0);
+    r.setPixelRatio(dpr); r.setSize(size.x, size.y, false);
+    g.position.copy(keep[0]); g.rotation.copy(keep[1]); g.visible = keep[2]; this.scene.add(g); r.render(this.scene, this.cam);
     return cv.toDataURL('image/jpeg', 0.9);
   }
 
@@ -153,11 +171,12 @@ export class Engine {
   /** Kejutan, bos, kendaraan, dan kemampuan. Mengembalikan true bila kejadiannya sudah ditangani. */
   special(ev) {
     const { sim, view, audio } = this; const uang = (v) => `Rp${v.toLocaleString('id-ID')}`;
-    if (ev.type === 'zone') {
+    if (ev.type === 'fetch') this.pet.dash(ev.x, ev.ahead);
+    else if (ev.type === 'egg') { audio.play('telur'); this.pet.hop(); view.burst(this.pet.x, 0.5, 0.2, ['#ffd23c', '#fff3b0', '#ffffff'], 16, 3.5, 1.2); this.on('pop', { text: `Telur emas! +${uang(ev.value)}` }); } else if (ev.type === 'zone') {
       audio.hujan = ev.zone === 'licin';
       if (!ev.zone) return true;
       const z = SURPRISE[ev.zone]; audio.play(ev.zone === 'licin' ? 'petir' : ev.zone === 'gelap' ? 'padam' : ev.zone === 'ayam' ? 'petok' : 'bonus');
-      this.on('pop', { text: (ev.area === 'horor' && z.popHoror) || (ev.area === 'bukit' && z.popBukit) || z.pop, big: !z.bad, bad: z.bad });
+      this.on('pop', { text: z.pops?.[ev.area] ?? z.pop, big: !z.bad, bad: z.bad });
     } else if (ev.type === 'boss') { audio.play(`bos-${ev.area}`); this.shake = 0.5; this.on('buzz', 90); this.on('pop', { text: `Awas, ${BOSS[ev.area].name}!`, bad: true }); this.on('pop', { text: 'Hindari semua lemparannya' }); } else if (ev.type === 'bossWin') { audio.play('record'); this.celebrate = 1.4; view.burst(sim.p.x, 1.6, -1, ['#ffd23c', '#ff5a8a', '#49e06b', '#3ab6ff'], 50, 7, 1.7); this.on('pop', { text: `${BOSS[ev.area].name} kabur! +${uang(ev.value)}`, big: true }); } else if (ev.type === 'ride') { audio.play('naik'); view.burst(sim.p.x, 0.8, 0, ['#ffd23c', '#ffffff', '#ff5a8a'], 26, 5, 1.4); this.on('pop', { text: `Naik ${RIDES[ev.ride].name}!`, big: true }); } else if (ev.type === 'rideEnd') { audio.play('slide'); view.burst(sim.p.x, 0.5, 0, ['#d8cbb0', '#ffffff'], 18, 4, 1.4); } else if (ev.type === 'ram') {
       audio.play('seruduk'); this.shake = Math.max(this.shake, 0.3); view.fling(ev.id, ev.x < sim.p.x - 0.2 ? -1 : ev.x > sim.p.x + 0.2 ? 1 : Math.random() < 0.5 ? -1 : 1);
       view.burst(ev.x, 0.9, -1.4, ['#ffd23c', '#ffffff', '#ff8a1f'], 18, 6, 1.4); this.on('pop', { text: `Seruduk! +${uang(ev.value)}` }); this.on('buzz', 30);
@@ -244,7 +263,7 @@ export class Engine {
     this.rain.update(sdt, w.hujan, this.phase === 'run' ? sim.speed : 0); if (this.phase !== 'run' && !paused) this.audio.hujan = false;
     this.world.update(sdt, sim ? sim.dist : 0, this.phase === 'run');
     this.fill.intensity = damp(this.fill.intensity, behind ? 0 : 2.1, 4, dt);
-    this.view.update(sdt, sim);
+    this.view.update(sdt, sim); this.pet.update(sdt, { phase: this.phase, root, sim, tall: this.cam.aspect < 0.8 });
     this.camera(dt, root.position);
     this.audio.tempo = this.phase === 'run' ? sim.speed / 12 : 1;
   }

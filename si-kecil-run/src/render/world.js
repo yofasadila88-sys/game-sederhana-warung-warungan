@@ -3,6 +3,9 @@ import { canvasTexture } from './atlas.js';
 import { buildChunks, CHUNK } from './village.js';
 import { buildHills } from './hills.js';
 import { buildHaunted, ghostParts } from './spooky.js';
+import { buildCoast } from './coast.js';
+import { buildCity } from './city.js';
+import { buildFair, ferrisParts } from './fair.js';
 import { hill, hillY, HILL_K } from './bend.js';
 import { areaAt, AREA_LEN } from '../sim/config.js';
 import { villagerParts } from './props.js';
@@ -14,6 +17,9 @@ const LAND = {
   desa: { build: buildChunks, awal: [3, 1, 0, 3], gerbang: 5 },
   bukit: { build: buildHills, awal: [0, 1, 0, 3], gerbang: 5 },
   horor: { build: buildHaunted, awal: [0, 2, 0, 1], gerbang: 5 },
+  pantai: { build: buildCoast, awal: [0, 1, 0, 3], gerbang: 5 },
+  kota: { build: buildCity, awal: [2, 0, 1, 3], gerbang: 5 },
+  pasar: { build: buildFair, awal: [1, 2, 0, 3], gerbang: 5 },
 };
 // Suasana berganti di dalam tiap area, lalu melebur ke area berikutnya.
 // malam: bintang, bulan, dan makhluk halus; bukit/belok: bentuk jalan; dekat/jauh: kabut
@@ -30,6 +36,18 @@ const MOODS = Object.fromEntries(Object.entries({
   horor: [
     { top: '#080b22', low: '#3a4272', fog: '#2b3158', sun: '#aebcff', si: 2.3, hemi: '#a3aee6', gnd: '#3c3a52', hi: 1.9, far: '#151936', grass: '#8d9a86', road: '#d9dbf0', malam: 1, bukit: 0.7, belok: 3, dekat: 26, jauh: 140, kabut: 0.32 },
     { top: '#0a0f1a', low: '#3f5f4a', fog: '#2c4438', sun: '#bfe8c4', si: 2.2, hemi: '#a2cbb0', gnd: '#3a4438', hi: 1.9, far: '#121f1a', grass: '#8d9a86', road: '#dbe8de', malam: 1, bukit: 0.7, belok: 3, dekat: 26, jauh: 140, kabut: 0.4 },
+  ],
+  pantai: [
+    { top: '#2f9fe0', low: '#d8f4fa', fog: '#cdeef4', sun: '#fff6dc', si: 3.1, hemi: '#e6f8ff', gnd: '#d8c08a', hi: 1.5, far: '#7fc0cc', road: '#fff8ea' },
+    { top: '#5a5fb0', low: '#ffb27a', fog: '#f4bf98', sun: '#ffb46b', si: 2.8, hemi: '#ffe0d0', gnd: '#b8906a', hi: 1.3, far: '#b08aa0', road: '#fff0e0' },
+  ],
+  kota: [
+    { top: '#5aa0d8', low: '#dfeaf0', fog: '#cfdce4', sun: '#fff4e0', si: 2.9, hemi: '#e8f1fa', gnd: '#96938c', hi: 1.45, far: '#9fb0be', jauh: 165 },
+    { top: '#34407c', low: '#ffa56b', fog: '#d9a08c', sun: '#ffb070', si: 2.3, hemi: '#e0cce0', gnd: '#7d7280', hi: 1.45, far: '#7a7296', jauh: 160 },
+  ],
+  pasar: [
+    { top: '#130f38', low: '#5a3a7c', fog: '#45306a', sun: '#ffc9a0', si: 2.0, hemi: '#d8b8f0', gnd: '#6a4a50', hi: 2.1, far: '#251c4a', grass: '#a89aa8', road: '#f0e0f0', malam: 1, dekat: 34, jauh: 160 },
+    { top: '#0c1434', low: '#7a3a68', fog: '#4c2c58', sun: '#ffb890', si: 2.0, hemi: '#f0b8d0', gnd: '#6a4a40', hi: 2.1, far: '#241a40', grass: '#a89aa8', road: '#f4e0e8', malam: 1, dekat: 34, jauh: 160 },
   ],
 }).map(([id, list]) => [id, list.map((m) => Object.fromEntries(Object.entries(mood(m)).map(([k, v]) => [k, typeof v === 'string' ? new THREE.Color(v) : v])))]));
 const blend = (out, a, b, k) => { for (const n in a) { if (typeof a[n] === 'number') out[n] = a[n] + (b[n] - a[n]) * k; else (out[n] ??= new THREE.Color()).lerpColors(a[n], b[n], k); } return out; };
@@ -55,6 +73,18 @@ export class World {
       const m = new THREE.Mesh(this.land('desa')[0], mat); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
     });
     this.reset();
+  }
+
+  /** Bianglala berputar di kejauhan, hanya di pasar malam. */
+  ferris(dist, t) {
+    const s = Math.ceil((dist - 6) / 125) * 125 - 40; const on = areaAt(this.start, Math.max(0, s)) === 'pasar' && s > dist - 25;
+    if (!on) { if (this.fw) this.fw.visible = false; return; }
+    if (!this.fw) {
+      const p = ferrisParts(); const m = (g) => new THREE.Mesh(g, this.mat); this.fw = new THREE.Group(); this.fw.add(m(p.rangka), (this.fr = m(p.roda)));
+      this.kabin = Array.from({ length: 12 }, () => { const k = m(p.kabin); this.fw.add(k); return k; }); this.scene.add(this.fw);
+    }
+    this.fw.visible = true; this.fw.position.set(25, 10.4, dist - s); this.fw.rotation.y = -0.5; this.fr.rotation.z = t * 0.22;
+    this.kabin.forEach((k, i) => { const a = t * 0.22 + i * PI / 6; k.position.set(Math.cos(a) * 8.6, Math.sin(a) * 8.6, 0); });
   }
 
   land(id) { return (this.geos[id] ??= LAND[id].build()); }
@@ -189,7 +219,7 @@ export class World {
     m.geometry = geos[k]; m.userData.i = index;
   }
 
-  /** Hujan mendung; gelap = kabut tebal di bukit, mati lampu di area horor. */
+  /** Hujan mendung; gelap = kabut tebal di bukit, mati lampu di area horor dan pasar malam. */
   weather(m) {
     const h = this.hujan; const g = this.gelap; const { lerp } = THREE.MathUtils;
     if (h > 0.01) {
@@ -247,6 +277,7 @@ export class World {
       s.position.set(x + Math.sin(t * 0.2 + o) * 1.5, 1 + hillY(z), z); s.visible = m.kabut > 0.01;
       s.material.color.copy(m.fog).lerp(m.sun, 0.25); s.material.opacity = m.kabut * smoothstep(5 - z, 0, 8) * (1 - smoothstep(5 - z, 55, 72));
     }
+    this.ferris(dist, t); this.fly.material.color.set(areaAt(this.start, dist) === 'horor' ? '#c6ff9a' : '#ffd98a');
     this.fly.visible = m.malam > 0.05; this.fly.material.opacity = m.malam * (0.65 + 0.3 * Math.sin(t * 3));
     if (this.fly.visible) {
       const p = this.fly.geometry.attributes.position;

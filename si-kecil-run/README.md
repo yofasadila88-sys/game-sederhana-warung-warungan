@@ -1,6 +1,6 @@
 # Si Kecil Run: Lari Cari Cuan
 
-Endless runner 3D tiga jalur melewati tiga area: desa Indonesia, perbukitan, dan kampung horor. React + Vite + Three.js, tanpa aset luar: semua model, tekstur, dan suara dibuat lewat kode.
+Endless runner 3D tiga jalur melewati enam area: desa Indonesia, perbukitan, kampung horor, pantai, kota, dan pasar malam. React + Vite + Three.js, tanpa aset luar: semua model, tekstur, dan suara dibuat lewat kode.
 
 ```bash
 npm install
@@ -21,8 +21,8 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 ## Struktur
 
 - `src/sim/`: logika murni (fisika, tabrakan, uang, pembuat rintangan), tanpa Three.js. Angka penyeimbang ada di `config.js`.
-- `src/render/`: tampilan. `character.js` (model + animasi), `face.js` (ekspresi), `costumes.js`, `props.js` (rintangan, uang), `village.js`, `hills.js`, `spooky.js` (ruas jalan dan wujud rintangan tiap area), `world.js` (langit, cahaya, warga, pergantian area), `bend.js` (jalan melengkung dan naik-turun), `engine.js` (penghubung + kamera).
-- `src/state/`: `catalog.js` (kostum, sepatu, upgrade, misi, prestasi) dan `save.js` (LocalStorage).
+- `src/render/`: tampilan. `character.js` (model + animasi), `face.js` (ekspresi), `costumes.js`, `props.js` (rintangan, uang), `village.js`, `hills.js`, `spooky.js`, `coast.js`, `city.js`, `fair.js` (ruas jalan dan wujud rintangan tiap area), `world.js` (langit, cahaya, warga, pergantian area), `bend.js` (jalan melengkung dan naik-turun), `engine.js` (penghubung + kamera).
+- `src/state/`: `catalog.js` (kostum, sepatu, hewan, peti, upgrade, misi, prestasi) dan `save.js` (LocalStorage).
 - `src/lagu.js`: musik latar tipis tiap area; `src/audio.js`: efek suara, suara khas tiap area, dan penjadwal musik.
 - `src/ui/`: antarmuka React dan input.
 
@@ -37,11 +37,16 @@ Tombol layar penuh ada di menu utama (Android dan PC). Di iPhone: Bagikan → Ta
 - **Angka** (`config.js`): `SURPRISE`, `RIDES`, `BOSS`, dan `ABILITIES` (kuncinya id karakter). Kemampuan dibaca di `sim.js` dan tidak boleh mengubah lintasan; ada tes yang menjaganya.
 - **Tampilan** (`src/render/specials.js`): model bos, benda lemparan, kendaraan, dan hujan.
 
+## Hewan peliharaan dan peti kejutan
+
+- **Hewan**: harga di `PETS` (`catalog.js`), kebiasaan di `PET_SKILLS` (`config.js`), model di `LOOK` (`src/render/pets.js`). Hanya menambah uang, tidak memengaruhi jarak atau keselamatan, supaya tantangan antar teman adil.
+- **Peti** (`CHEST` di `catalog.js`, `openChest` di `save.js`): dibayar uang game saja. Peluangnya ditampilkan di layar langsung dari data yang sama; ada jaminan kostum langka dan tes bahwa rata-rata isinya di bawah harga. Kostum langka: `chest: true` di `OUTFITS`.
+
 ## Menambah konten
 
 - **Karakter**: satu baris di `CHARACTERS` (`catalog.js`), ciri wajah di `LOOKS` (`face.js`), bentuk badan di `BODIES` (`character.js`), baju khas di `DEF` (`costumes.js`), dan kemampuan di `ABILITIES` (`config.js`, urutannya sama; tambahkan di akhir).
 - **Kostum**: satu baris di `OUTFITS` (`catalog.js`), satu gambar di `DEF` (`costumes.js`), satu warna di `SWATCH` (`Panels.jsx`). Skin khusus satu karakter: tambahkan `only: '<id karakter>'`, dan bila rambut atau badannya berubah, isi `skins` di `BODIES` (`character.js`).
 - **Rintangan**: ukuran di `OBSTACLES` (`config.js`), model di `obstacleGeometries` (`props.js`), lalu masukkan ke daftar di `spawner.js`. Tes akan memastikan lintasan tetap bisa dilewati.
-- **Area baru**: satu baris di `AREAS` (`config.js`), pembuat ruas di `LAND` dan suasana di `MOODS` (`world.js`), lagu di `LAGU` (`lagu.js`), suara alam di `ambience` (`audio.js`). Wujud rintangan khusus opsional di `obstacleVariants` (`spooky.js`).
+- **Area baru**: satu baris di `AREAS` (`config.js`), pembuat ruas di `LAND` dan suasana di `MOODS` (`world.js`), lagu di `LAGU` (`lagu.js`), suara alam di `ambience` (`audio.js`). Bos di `BOSS` (`config.js`) dan `BOS` (`specials.js`), benda lemparannya di `thrownBaru`. Wujud rintangan khusus: lihat `coastObstacles` (`coast.js`).
 
 Alamat `?debug` membuka `window.__game` untuk pengujian.

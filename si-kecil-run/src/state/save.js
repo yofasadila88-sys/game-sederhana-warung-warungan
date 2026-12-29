@@ -1,4 +1,4 @@
-import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT } from './catalog.js';
+import { CHARACTERS, OUTFITS, SHOES, UPGRADES, MISSIONS, ACHIEVEMENTS, DAILY, DAILY_OUTFIT, PETS, CHEST } from './catalog.js';
 import { DIFFICULTY, AREAS } from '../sim/config.js';
 import { mulberry32 } from '../sim/spawner.js';
 
@@ -12,6 +12,7 @@ export const fresh = () => ({
   chars: ['syereyansh'], char: 'syereyansh',
   outfits: ['hiu'], shoes: ['putih'], outfit: 'hiu', shoe: 'putih',
   upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
+  pets: [], pet: '', chest: { opened: 0, dry: 0 }, // dry: peti berturut-turut tanpa kostum langka
   daily: { date: '', list: [] },
   login: { date: '', day: 0 },
   achieved: [],
@@ -47,6 +48,9 @@ export function sanitize(raw) {
   fitOutfit(s);
   if (s.shoes.includes(raw.shoe)) s.shoe = raw.shoe;
   for (const u of UPGRADES) s.upgrades[u.id] = num(raw.upgrades?.[u.id], u.costs.length);
+  s.pets = own(raw.pets, PETS, '');
+  if (s.pets.includes(raw.pet)) s.pet = raw.pet;
+  s.chest = { opened: num(raw.chest?.opened), dry: num(raw.chest?.dry, CHEST.pity - 1) };
   s.achieved = own(raw.achieved, ACHIEVEMENTS, '');
   if (Object.hasOwn(DIFFICULTY, raw.difficulty)) s.difficulty = raw.difficulty;
   if (Object.hasOwn(AREAS, raw.area)) s.area = raw.area;
@@ -123,6 +127,15 @@ export function buy(s0, type, id) {
     s.money -= cost; s.upgrades[id]++;
     return s;
   }
+  if (type === 'pet') {
+    const pet = PETS.find((x) => x.id === id);
+    if (!s.pets.includes(id)) {
+      if (s.money < pet.price) return s0;
+      s.money -= pet.price; s.pets.push(id);
+    } else if (s.pet === id) { s.pet = ''; return s; } // ditekan lagi: istirahat di rumah
+    s.pet = id;
+    return s;
+  }
   const [cat, own, slot] = type === 'char' ? [CHARACTERS, 'chars', 'char'] : type === 'outfit' ? [OUTFITS, 'outfits', 'outfit'] : [SHOES, 'shoes', 'shoe'];
   const it = cat.find((x) => x.id === id);
   if (it.only && it.only !== s.char) return s0;
@@ -134,6 +147,30 @@ export function buy(s0, type, id) {
   s[slot] = id;
   fitOutfit(s);
   return s;
+}
+
+/** Membuka satu peti kejutan. Mengembalikan { save, prize }, atau null bila uang kurang. */
+export function openChest(s0, rng = Math.random) {
+  if (s0.money < CHEST.price) return null;
+  const s = structuredClone(s0);
+  s.money -= CHEST.price; s.chest.opened++;
+  let roll = rng() * 100;
+  let o = CHEST.odds.find((x) => (roll -= x.chance) < 0) ?? CHEST.odds[0];
+  if (s.chest.dry >= CHEST.pity - 1) o = CHEST.odds.find((x) => x.id === 'kostum');
+  s.chest.dry = o.id === 'kostum' ? 0 : s.chest.dry + 1;
+  if (o.id === 'kostum') {
+    const left = OUTFITS.filter((x) => x.chest && !s.outfits.includes(x.id));
+    if (left.length) {
+      const { id, name } = left[Math.floor(rng() * left.length)];
+      s.outfits.push(id);
+      return { save: s, prize: { id: 'kostum', outfit: id, name } };
+    }
+    s.money += CHEST.duplicate;
+    return { save: s, prize: { id: 'kostum', money: CHEST.duplicate } };
+  }
+  const money = Math.round((o.min + rng() * (o.max - o.min)) / 1000) * 1000;
+  s.money += money;
+  return { save: s, prize: { id: o.id, money } };
 }
 
 export function claimMission(s0, id) {
@@ -158,7 +195,7 @@ export const claimable = (s) => ({
 export function runSetup(s) {
   const val = (id) => UPGRADES.find((u) => u.id === id).values[s.upgrades[id]];
   return {
-    difficulty: s.difficulty, area: s.area, ability: s.char,
+    difficulty: s.difficulty, area: s.area, ability: s.char, pet: s.pet || null,
     power: { magnet: val('magnet'), dobel: val('dobel'), perisai: val('perisai') },
     bonus: val('dompet') / 100 + CHARACTERS.find((c) => c.id === s.char).bonus + OUTFITS.find((o) => o.id === s.outfit).bonus + SHOES.find((o) => o.id === s.shoe).bonus,
   };

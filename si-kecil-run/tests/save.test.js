@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin } from '../src/state/save.js';
+import { fresh, sanitize, rollDaily, applyRun, buy, claimMission, claimAchievement, runSetup, loginDay, claimLogin, openChest } from '../src/state/save.js';
 import { encodeDuel, decodeDuel } from '../src/ui/share.js';
-import { ABILITY_IDS } from '../src/sim/config.js';
-import { MISSIONS, CHARACTERS, OUTFITS, SHOES } from '../src/state/catalog.js';
+import { ABILITY_IDS, PET_SKILLS } from '../src/sim/config.js';
+import { MISSIONS, CHARACTERS, OUTFITS, SHOES, PETS, CHEST } from '../src/state/catalog.js';
 
 const RUN = { money: 200000, dist: 900, score: 5000, koin: 500, notes: 20, jumps: 50, slides: 30, powers: 6, maxMult: 5 };
 
@@ -126,7 +126,7 @@ test('link tantangan: bolak-balik utuh, yang rusak ditolak', () => {
   assert.deepEqual(decodeDuel(encodeDuel(d)), d);
   assert.equal(decodeDuel(encodeDuel({ ...d, name: '' })).name, 'Temanmu');
   assert.ok(!decodeDuel(encodeDuel({ ...d, name: '<b>x</b>' })).name.includes('<'));
-  for (const bad of [null, '', 'x', '1.a.0.0.a.', '3.a.0.0.0.a.', '2.a.9.0.0.a.', '2.a.0.9.0.a.', '2.a.0.0.9.a.', '2.zzzzzzzzz.0.0.0.a.', '2.a.0.0.0.0.', '2.a.0.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
+  for (const bad of [null, '', 'x', '1.a.0.0.a.', '9.a.0.0.0.a.', '3.a.9.0.0.a.', '3.a.0.9.0.a.', '3.a.0.0.9.a.', '3.zzzzzzzzz.0.0.0.a.', '3.a.0.0.0.0.', '3.a.0.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
 });
 test('setiap karakter punya kemampuan, dan kemampuannya ikut terpakai saat lari', () => {
   assert.deepEqual(CHARACTERS.map((c) => c.id), ABILITY_IDS);
@@ -134,4 +134,28 @@ test('setiap karakter punya kemampuan, dan kemampuannya ikut terpakai saat lari'
   const s = applyRun(fresh(), { ...RUN, bosses: 2, rams: 7 }).save;
   assert.equal(s.stats.bosses, 2); assert.equal(s.stats.rams, 7);
   assert.equal(applyRun(s, RUN).save.stats.bosses, 2);
+});
+test('hewan: dibeli sekali, dipakai, diistirahatkan; simpanan lama tetap terbaca', () => {
+  assert.deepEqual(PETS.map((p) => p.id), Object.keys(PET_SKILLS));
+  let s = { ...fresh(), money: 300000 };
+  assert.equal(buy(s, 'pet', 'tuyul'), s);
+  s = buy(s, 'pet', 'kucing'); assert.equal(s.money, 50000); assert.equal(s.pet, 'kucing'); assert.equal(runSetup(s).pet, 'kucing');
+  assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+  s = buy(s, 'pet', 'kucing'); assert.equal(s.pet, ''); assert.equal(s.money, 50000);
+  assert.equal(buy(s, 'pet', 'kucing').pet, 'kucing');
+  const { pets, pet, chest, ...lama } = fresh(); assert.deepEqual(sanitize(lama), fresh());
+});
+test('peti: peluang pas 100, tidak bisa jadi mesin uang, kostum langka terjamin', () => {
+  assert.equal(CHEST.odds.reduce((a, o) => a + o.chance, 0), 100);
+  const rata = CHEST.odds.reduce((a, o) => a + o.chance / 100 * (o.id === 'kostum' ? CHEST.duplicate : (o.min + o.max) / 2), 0);
+  assert.ok(rata < CHEST.price * 0.85 && rata > CHEST.price * 0.6, `rata-rata ${rata}`);
+  assert.equal(openChest({ ...fresh(), money: CHEST.price - 1 }), null);
+  let s = { ...fresh(), money: 1e9 }; const rare = OUTFITS.filter((o) => o.chest).map((o) => o.id);
+  for (let k = 0; k < 3; k++) for (let i = 1; i <= CHEST.pity; i++) { const r = openChest(s, () => 0); s = r.save; assert.equal(r.prize.id, i === CHEST.pity ? 'kostum' : 'kecil'); }
+  assert.ok(rare.every((id) => s.outfits.includes(id)));
+  assert.equal(new Set(s.outfits).size, s.outfits.length);
+  assert.equal(s.chest.opened, 30); assert.deepEqual(sanitize(JSON.parse(JSON.stringify(s))), s);
+  const hit = {}; for (let i = 0; i < 20000; i++) { const r = openChest({ ...s, chest: { opened: 0, dry: 0 } }); hit[r.prize.id] = (hit[r.prize.id] ?? 0) + 1; }
+  for (const o of CHEST.odds) assert.ok(Math.abs(hit[o.id] / 200 - o.chance) < 1.6, `${o.id} ${hit[o.id] / 200}%`);
+  assert.equal(buy({ ...fresh(), money: 1e9 }, 'outfit', 'macan').outfit, 'hiu', 'tidak bisa dibeli langsung');
 });

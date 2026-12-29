@@ -64,12 +64,13 @@ export const RIDE = { time: 8, ram: 500, safe: 1.6 };
 export const SURPRISE = {
   uang: { pop: 'Hujan uang!', len: 110 },
   licin: { pop: 'Hujan deras, jalan licin!', len: 140, bad: true },
-  ayam: { pop: 'Ayam sekampung lepas!', popHoror: 'Kucing hitam di mana-mana!', len: 110, bad: true },
-  gelap: { pop: 'Mati lampu!', popBukit: 'Kabut tebal turun!', len: 130, bad: true, only: ['bukit', 'horor'] },
+  ayam: { pop: 'Ayam sekampung lepas!', pops: { horor: 'Kucing hitam di mana-mana!', pantai: 'Kepiting menyerbu jalan!' }, len: 110, bad: true },
+  gelap: { pop: 'Mati lampu!', pops: { bukit: 'Kabut tebal turun!' }, len: 130, bad: true, only: ['bukit', 'horor', 'pasar'] },
 };
 export const SLIPPERY = 8.5; // kecepatan pindah jalur saat jalan licin (biasanya laneSpeed)
 export const BOSS = {
   desa: { name: 'Truk Ugal-ugalan' }, bukit: { name: 'Batu Raksasa' }, horor: { name: 'Genderuwo' },
+  pantai: { name: 'Kepiting Raksasa' }, kota: { name: 'Robot Rongsok' }, pasar: { name: 'Ondel-ondel Raksasa' },
 };
 export const BOSS_PRIZE = 30000;
 
@@ -83,6 +84,14 @@ export const ABILITIES = {
   sriyanto: { name: 'Siaga', text: 'Dapat payung saat mulai dan tiap masuk area baru', umbrella: true },
   muntolip: { name: 'Raja Jalanan', text: 'Naik kendaraan 1,6× lebih lama', ride: 1.6 },
   alya: { name: 'Tenang', text: 'Multiplier tidak pernah turun', calm: true },
+};
+
+// Kebiasaan hewan peliharaan. Hanya menambah uang, tidak pernah membantu bertahan, supaya tantangan antar teman adil.
+export const PET_SKILLS = {
+  kucing: { fetch: ['koin', 'uang1'], every: 0.35, text: 'Menyambar koin dan uang kecil di jalur lain' },
+  ayam: { egg: 200, value: 1000, text: 'Bertelur emas tiap 200 m' },
+  monyet: { hold: 2.5, text: 'Multiplier bertahan 2,5× lebih lama' },
+  tuyul: { fetch: ['uang1', 'uang2', 'uang5', 'celengan', 'koin'], every: 0.18, near: 8, text: 'Mengambil semua uang di semua jalur' },
 };
 export const ABILITY_IDS = Object.keys(ABILITIES);
 
@@ -98,6 +107,9 @@ export const AREAS = {
   desa: { name: 'Desa', pop: 'Area Desa', reward: 1 },
   bukit: { name: 'Bukit', pop: 'Area Perbukitan', reward: 1.15 },
   horor: { name: 'Horor', pop: 'Area Horor... hiii!', reward: 1.3 },
+  pantai: { name: 'Pantai', pop: 'Area Pantai', reward: 1.2 },
+  kota: { name: 'Kota', pop: 'Area Kota', reward: 1.25 },
+  pasar: { name: 'Pasar Malam', pop: 'Area Pasar Malam', reward: 1.35 },
 };
 export const AREA_IDS = Object.keys(AREAS);
 export const AREA_LEN = 1000; // meter per area

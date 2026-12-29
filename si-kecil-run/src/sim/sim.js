@@ -1,7 +1,7 @@
 import {
   PLAYER as P, DIFFICULTY, OBSTACLES, MONEY, MOVE_RANGE, laneX,
   COMBO_STEP, COMBO_MAX, COMBO_HOLD, MILESTONE, AREAS, areaAt, RISE, CHASE, DROP,
-  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES,
+  RIDES, RIDE, SLIPPERY, BOSS_PRIZE, ABILITIES, PET_SKILLS,
 } from './config.js';
 import { Spawner } from './spawner.js';
 import { mulberry32 } from './rng.js';
@@ -12,7 +12,11 @@ export const VIEW_AHEAD = 175;
 
 /** Logika murni satu kali lari: tanpa Three.js/DOM sehingga bisa dites di Node. */
 export class RunSim {
-  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null } = {}) {
+  constructor({ seed = 1, difficulty = 'normal', power = { magnet: 6, dobel: 8, perisai: 8 }, bonus = 0, area = 'desa', ability = null, pet = null } = {}) {
+    this.pet = PET_SKILLS[pet] ?? {}; // hanya memengaruhi uang
+    this.petT = 0;
+    this.nextEgg = this.pet.egg ?? Infinity;
+    this.hold = COMBO_HOLD * (this.pet.hold ?? 1);
     this.can = ABILITIES[ability] ?? {}; // kemampuan karakter; tidak pernah mengubah lintasan
     this.startArea = area;
     this.area = area;
@@ -106,7 +110,11 @@ export class RunSim {
     if (this.ride && (this.ride.t -= dt) <= 0) { this.ride = null; p.safeT = RIDE.safe; this.emit('rideEnd'); }
     if (this.combo > 0 && !this.can.calm && (this.comboT -= dt) <= 0) {
       this.combo = Math.max(0, (this.comboMult - 2) * COMBO_STEP);
-      this.comboT = COMBO_HOLD;
+      this.comboT = this.hold;
+    }
+    if (this.dist >= this.nextEgg) {
+      this.nextEgg += this.pet.egg;
+      this.emit('egg', { value: this.pay(this.pet.value) });
     }
     if (this.dist >= this.nextMilestone) {
       const m = this.nextMilestone;
@@ -297,17 +305,28 @@ export class RunSim {
     return v;
   }
 
+  /** Hewan mengejar satu uang yang tidak akan terambil sendiri oleh pemain. */
+  fetch(dt) {
+    if (!this.pet.fetch || (this.petT -= dt) > 0) return;
+    const it = this.items.find((i) => !i.taken && !i.pull && this.pet.fetch.includes(i.type) && i.s - this.dist > 0 && i.s - this.dist < (this.pet.near ?? 5) && Math.abs(i.x - laneX(this.p.lane)) > 0.8);
+    if (!it) return;
+    it.pull = true;
+    this.petT = this.pet.every;
+    this.emit('fetch', { x: it.x, ahead: it.s - this.dist });
+  }
+
   collect(dt) {
     const p = this.p;
     const cy = p.y + (p.slideT > 0 ? 0.4 : 0.75);
     const magnet = this.active.magnet > 0;
     const reach = this.ride ? 1.3 : 0.8;
+    this.fetch(dt);
     for (const it of this.items) {
       if (it.taken) continue;
       let ds = it.s - this.dist;
       if (ds > 14) continue;
       const isMoney = it.type in MONEY;
-      if (magnet && isMoney && ds > -1) {
+      if ((it.pull || (magnet && isMoney)) && ds > -1) {
         const k = 1 - Math.exp(-11 * dt);
         it.s += (this.dist + 0.3 - it.s) * k;
         it.x += (p.x - it.x) * k;
@@ -318,8 +337,8 @@ export class RunSim {
       it.taken = true;
       if (isMoney) {
         this.combo++;
-        this.repel(CHASE.money);
-        this.comboT = COMBO_HOLD;
+        if (!it.pull) this.repel(CHASE.money);
+        this.comboT = this.hold;
         this.count.maxMult = Math.max(this.count.maxMult, this.mult);
         if (it.type === 'koin') this.count.koin++; else this.count.notes++;
         const value = this.pay(MONEY[it.type].value * (it.type === 'koin' ? 1 : this.can.notes ?? 1));

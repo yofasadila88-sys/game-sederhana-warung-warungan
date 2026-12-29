@@ -14,6 +14,9 @@ export const OUTFITS = [
   { id: 'hiu', name: 'Kaos Hiu', price: 0, bonus: 0 },
   { id: 'mutia2', name: 'Kemeja Dasi Abu', price: 250000, bonus: 0.05, only: 'mutia', text: 'Skin khusus Mutia' }, // only: hanya untuk karakter ini
   { id: 'tulang', name: 'Kostum Tulang', price: 0, bonus: 0.15, gift: true, text: 'Hadiah masuk 7 hari' }, // gift: tidak dijual
+  { id: 'macan', name: 'Macan Loreng', price: 0, bonus: 0.2, gift: true, chest: true, text: 'Langka' }, // chest: hanya dari peti kejutan
+  { id: 'galaksi', name: 'Galaksi Malam', price: 0, bonus: 0.23, gift: true, chest: true, text: 'Langka' },
+  { id: 'astronot', name: 'Astronot Cilik', price: 0, bonus: 0.26, gift: true, chest: true, text: 'Langka' },
   { id: 'merahputih', name: 'Merah Putih', price: 150000, bonus: 0.04 },
   { id: 'batik', name: 'Batik Lebaran', price: 350000, bonus: 0.08 },
   { id: 'juragan', name: 'Juragan Warung', price: 800000, bonus: 0.12 },
@@ -23,6 +26,27 @@ export const OUTFITS = [
 // Hadiah masuk harian; hari ke-7 juga memberi kostum. Bolos sehari = mulai lagi dari hari pertama.
 export const DAILY = [15000, 25000, 40000, 60000, 90000, 130000, 200000];
 export const DAILY_OUTFIT = 'tulang';
+// Hewan peliharaan; kebiasaannya ada di PET_SKILLS (sim/config.js)
+export const PETS = [
+  { id: 'kucing', name: 'Si Oyen', kind: 'Kucing', price: 250000 },
+  { id: 'ayam', name: 'Jago', kind: 'Ayam jago', price: 600000 },
+  { id: 'monyet', name: 'Kiki', kind: 'Monyet', price: 1100000 },
+  { id: 'tuyul', name: 'Ucil', kind: 'Tuyul jinak', price: 2000000 },
+];
+// Peti kejutan: dibeli dengan uang game saja. Peluang (persen) ditampilkan apa adanya di toko.
+// Rata-rata isi uangnya sengaja di bawah harga, supaya peti tidak menjadi mesin uang; ada tes yang menjaganya.
+export const CHEST = {
+  price: 150000,
+  pity: 10, // paling lambat di peti ke-10 pasti dapat kostum langka
+  duplicate: 100000, // pengganti bila semua kostum langka sudah dimiliki
+  odds: [
+    { id: 'kecil', name: 'Uang Rp40.000 - Rp80.000', chance: 50, min: 40000, max: 80000 },
+    { id: 'sedang', name: 'Uang Rp100.000 - Rp150.000', chance: 25, min: 100000, max: 150000 },
+    { id: 'kostum', name: 'Kostum langka', chance: 13 },
+    { id: 'besar', name: 'Uang Rp200.000 - Rp300.000', chance: 10, min: 200000, max: 300000 },
+    { id: 'jackpot', name: 'Jackpot Rp1.000.000', chance: 2, min: 1000000, max: 1000000 },
+  ],
+};
 export const SHOES = [
   { id: 'putih', name: 'Putih Klasik', price: 0, bonus: 0, color: '#f4f4f2', accent: '#23252e' },
   { id: 'merah', name: 'Merah Kilat', price: 100000, bonus: 0.03, color: '#dd3636', accent: '#ffffff' },
@@ -67,4 +91,6 @@ export const ACHIEVEMENTS = [
   { id: 'a11', name: 'Penakluk Bos', text: 'Kalahkan 10 bos area', get: (s) => s.stats.bosses, target: 10, reward: 250000 },
   { id: 'a12', name: 'Tukang Seruduk', text: 'Seruduk 100 rintangan', get: (s) => s.stats.rams, target: 100, reward: 120000 },
   { id: 'a13', name: 'Kolektor', text: 'Miliki 5 karakter', get: (s) => s.chars.length, target: 5, reward: 300000 },
+  { id: 'a14', name: 'Penyayang Hewan', text: 'Miliki 4 hewan peliharaan', get: (s) => s.pets.length, target: 4, reward: 400000 },
+  { id: 'a15', name: 'Keliling Negeri', text: 'Capai 6.000 m dalam satu lari', get: (s) => s.best.dist, target: 6000, reward: 750000 },
 ];

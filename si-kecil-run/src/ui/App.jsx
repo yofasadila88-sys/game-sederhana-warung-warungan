@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Engine } from '../render/engine.js';
 import { Audio } from '../audio.js';
-import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily, loginDay, claimLogin } from '../state/save.js';
+import { load, persist, applyRun, buy, claimMission, claimAchievement, claimable, runSetup, rollDaily, loginDay, claimLogin, openChest } from '../state/save.js';
 import { DIFFICULTY, AREAS, ABILITIES } from '../sim/config.js';
 import { bindInput } from './input.js';
 import { Icon, rp, num } from './bits.jsx';
 import { Share } from './Share.jsx';
 import { readDuel, clearDuelUrl } from './share.js';
-import { Shop, Daily, Missions, Achievements, Settings } from './Panels.jsx';
+import { Shop, Chest, Daily, Missions, Achievements, Settings } from './Panels.jsx';
 
 // Layar penuh; tombolnya hanya muncul di browser yang mendukung (iPhone: pakai "Tambahkan ke Layar Utama").
 const doc = document;
@@ -100,7 +100,7 @@ export default function App() {
     }
     if (new URLSearchParams(location.search).has('debug')) window.__game = eng.current;
     const s = saveRef.current;
-    eng.current.dress(s.char, s.outfit, s.shoe);
+    eng.current.dress(s.char, s.outfit, s.shoe); eng.current.setPet(s.pet);
     eng.current.menu();
     const unlock = () => a.unlock();
     addEventListener('pointerdown', unlock); addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
@@ -117,6 +117,7 @@ export default function App() {
   }, [save.settings.sfx, save.settings.music]);
   useEffect(() => { eng.current?.setQuality(save.settings.quality); }, [save.settings.quality]);
   useEffect(() => { eng.current?.dress(save.char, save.outfit, save.shoe); }, [save.char, save.outfit, save.shoe]);
+  useEffect(() => { eng.current?.setPet(save.pet); }, [save.pet]);
   useEffect(() => { eng.current?.setArea(save.area); }, [save.area]);
   useEffect(() => { eng.current?.showcase(panel ?? 'menu'); }, [panel]);
 
@@ -182,6 +183,8 @@ export default function App() {
 
   const portraits = useRef({});
   const portrait = (id) => (portraits.current[id] ??= eng.current.portrait(id));
+  const petPortrait = (id) => (portraits.current[`pet-${id}`] ??= eng.current.petPortrait(id));
+  const chest = () => { const r = openChest(saveRef.current); if (!r) return null; update(r.save); audio.current.play(r.prize.outfit || r.prize.id === 'jackpot' ? 'langka' : 'peti'); eng.current.showcase('toko'); return r.prize; };
   const act = (next, sound = 'buy') => { audio.current.play(update(next) ? sound : 'click'); };
   const open = (p) => { audio.current.play('click'); setPanel(p); };
   const badge = claimable(save);
@@ -226,6 +229,7 @@ export default function App() {
                 <button className="btn main play" onClick={() => start()}><Icon n="play" />Mulai Lari</button>
                 <nav>
                   <button className="btn" onClick={() => open('toko')}><Icon n="shirt" />Toko</button>
+                  <button className="btn" onClick={() => open('peti')}><Icon n="chest" />Peti</button>
                   <button className="btn" onClick={() => open('misi')}><Icon n="list" />Misi{badge.misi > 0 && <i>{badge.misi}</i>}</button>
                   <button className="btn" onClick={() => open('prestasi')}><Icon n="cup" />Prestasi{badge.prestasi > 0 && <i>{badge.prestasi}</i>}</button>
                 </nav>
@@ -233,7 +237,8 @@ export default function App() {
               </div>
             </>
           )}
-          {panel === 'toko' && <Shop save={save} portrait={portrait} onBuy={(t, id) => act(buy(save, t, id))} onClose={() => open(null)} />}
+          {panel === 'toko' && <Shop save={save} portrait={portrait} petPortrait={petPortrait} onBuy={(t, id) => { const next = buy(save, t, id); act(next, t === 'pet' && next.pet ? `pet-${id}` : 'buy'); }} onClose={() => open(null)} />}
+          {panel === 'peti' && <Chest save={save} onOpen={chest} onWear={(id) => act(buy(save, 'outfit', id))} onClose={() => open(null)} />}
           {panel === 'harian' && <Daily save={save} onClaim={() => act(claimLogin(save), 'bonus')} onClose={() => open(null)} />}
           {panel === 'misi' && <Missions save={save} onClaim={(id) => act(claimMission(save, id), 'bonus')} onClose={() => open(null)} />}
           {panel === 'prestasi' && <Achievements save={save} onClaim={(id) => act(claimAchievement(save, id), 'bonus')} onClose={() => open(null)} />}

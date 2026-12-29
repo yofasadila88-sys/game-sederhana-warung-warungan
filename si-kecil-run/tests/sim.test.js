@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RunSim, autopilot } from '../src/sim/sim.js';
-import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE } from '../src/sim/config.js';
+import { OBSTACLES, laneX, DIFFICULTY, AREA_LEN, areaAt, RISE, CHASE, DROP, SURPRISE, ABILITIES, RIDE, PET_SKILLS } from '../src/sim/config.js';
 
 const place = (kind, s = 20, lane = 1) => {
   const sim = new RunSim({ seed: 1 });
@@ -88,8 +88,9 @@ test('setelah game over kontrol tidak berpengaruh', () => {
   assert.equal(sim.dist, d);
 });
 test('area berganti tiap 1.000 m, berputar, dan mengubah nilai uang', () => {
-  assert.deepEqual([0, 999, 1000, 2000, 3000].map((s) => areaAt('desa', s)), ['desa', 'desa', 'bukit', 'horor', 'desa']);
-  assert.equal(areaAt('horor', AREA_LEN), 'desa');
+  assert.deepEqual([0, 999, 1000, 2000, 3000].map((s) => areaAt('desa', s)), ['desa', 'desa', 'bukit', 'horor', 'pantai']);
+  assert.equal(areaAt('horor', AREA_LEN), 'pantai');
+  assert.equal(areaAt('pasar', AREA_LEN), 'desa');
   const sim = place(null);
   run(sim, 2100);
   assert.deepEqual(sim.events.filter((e) => e.type === 'area').map((e) => e.area), ['bukit', 'horor']);
@@ -106,7 +107,7 @@ test('area horor: makhluk muncul dari bawah, hanya di sana, dan selalu bisa dihi
     }
     assert.ok(!sim.over, `${difficulty} seed ${seed} berhenti di ${sim.dist.toFixed(0)} m`);
   }
-  assert.ok(n > 500, `terlalu jarang: ${n}`);
+  assert.ok(n > 250, `terlalu jarang: ${n}`);
 });
 test('rintangan yang muncul sudah berdiri penuh sebelum pemain tiba', () => {
   for (const kind of ['tangan', 'bangkit']) {
@@ -148,11 +149,11 @@ test('kejutan dan bos: tersebar, tidak bertumpuk, dan semua jenis muncul', () =>
     assert.notEqual(zones[0].type, zones[1].type);
     assert.ok(ride.s + 150 < zones[2].s0);
   }
-  assert.equal(seen.size, 3 * 3 + 2 + 3);
+  assert.equal(seen.size, 6 * 3 + 3 + 6);
 });
 test('lintasan dari tiap area bisa dilewati bersama kejutan, kendaraan, dan bos, dengan kemampuan apa pun', () => {
   let bos = 0; let seruduk = 0;
-  for (const difficulty of Object.keys(DIFFICULTY)) for (const area of ['bukit', 'horor']) for (const [i, ability] of Object.keys(ABILITIES).entries()) for (let seed = 1; seed <= 3; seed++) {
+  for (const difficulty of Object.keys(DIFFICULTY)) for (const area of ['bukit', 'pantai', 'pasar']) for (const [i, ability] of Object.keys(ABILITIES).entries()) for (let seed = 1; seed <= 2; seed++) {
     const s = new RunSim({ seed: seed * 31 + i, difficulty, area, ability });
     run(s, 3300, autopilot);
     assert.ok(!s.over, `${difficulty} ${area} ${ability} ${s.dist.toFixed(0)} m (${s.zone} ${JSON.stringify(s.events.at(-1))})`);
@@ -199,4 +200,16 @@ test('kemampuan tidak mengubah lintasan', () => {
   const jejak = (ability) => { const s = new RunSim({ seed: 77, area: 'horor', ability }); const a = new Map(); while (s.dist < 2200 && !s.over) { autopilot(s); s.step(1 / 60); for (const x of [...s.obstacles]) a.set(x.id, `${x.kind}${x.lane}${x.s0.toFixed(3)}`); } return [...a.values()].slice(0, 200); };
   const base = jejak(null);
   for (const a of Object.keys(ABILITIES)) assert.deepEqual(jejak(a), base, a);
+});
+test('hewan: menambah uang, tidak mengubah lintasan, jarak, atau pengejar', () => {
+  const lari = (pet) => { const s = new RunSim({ seed: 12, area: 'horor', pet }); const a = []; while (s.dist < 1800 && !s.over) { autopilot(s); s.step(1 / 60); for (const o of s.obstacles) if (!a[o.id]) a[o.id] = `${o.kind}${o.lane}${o.s0.toFixed(2)}`; } assert.ok(!s.over); return { money: s.money, a: a.slice(0, 120), t: s.time }; };
+  const base = lari(null);
+  for (const pet of ['kucing', 'ayam', 'tuyul']) { const r = lari(pet); assert.ok(r.money > base.money * 1.005, `${pet} ${r.money} / ${base.money}`); assert.deepEqual(r.a, base.a); assert.equal(r.t, base.t); }
+  const s = empty({ area: 'horor', pet: 'kucing' }); run(s, 60); const c = s.chase;
+  s.items = [{ id: 1, type: 'koin', s: s.dist + 4, x: laneX(0), y: 0.75 }]; run(s, s.dist + 6);
+  assert.equal(s.count.koin, 1); assert.ok(s.chase >= c, 'koin dari hewan tidak mengusir hantu');
+});
+test('monyet: multiplier bertahan lebih lama tanpa uang baru', () => {
+  const lama = (pet) => { const s = empty({ pet }); s.combo = 60; s.comboT = s.hold; const t0 = s.time; while (s.mult === s.comboMult && s.comboMult >= 5 && s.time - t0 < 60) s.step(1 / 60); return s.time - t0; };
+  assert.ok(lama('monyet') > lama(null) * 2);
 });

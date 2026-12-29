@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { obstacleGeometries, itemGeometries } from './props.js';
+import { coastObstacles } from './coast.js';
+import { cityObstacles } from './city.js';
+import { fairObstacles } from './fair.js';
 import { crackGeometry, obstacleVariants } from './spooky.js';
-import { thrownVariants, rideGeometries } from './specials.js';
+import { thrownBaru, thrownVariants, rideGeometries } from './specials.js';
 import { noteTexture } from './atlas.js';
 import { areaAt } from '../sim/config.js';
 
@@ -12,8 +15,8 @@ const CAP = 220;
 export class RunView {
   constructor(scene, mat) {
     this.scene = scene; this.t = 0;
-    this.obs = { desa: obstacleGeometries(), ...obstacleVariants() }; // wujud rintangan per area; ukuran tabrakannya sama
-    const thrown = thrownVariants(); for (const k in thrown) Object.assign(this.obs[k], thrown[k]);
+    this.obs = { desa: obstacleGeometries(), ...obstacleVariants(), pantai: coastObstacles(), kota: cityObstacles(), pasar: fairObstacles() }; // wujud rintangan per area; ukuran tabrakannya sama
+    const thrown = { ...thrownVariants(), ...thrownBaru() }; for (const k in thrown) Object.assign(this.obs[k], thrown[k]);
     this.fly = []; // rintangan yang terpental diseruduk
     // cat kendaraan mengilap; benda lain memakai material desa
     this.gloss = new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: 0.34, metalness: 0.15 });
