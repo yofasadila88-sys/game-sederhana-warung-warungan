@@ -155,14 +155,18 @@ dt { font-size: 13px; color: #565260; } dt mark { display: block; width: max-con
 }
 @media (prefers-reduced-motion: reduce) { .play, .panel, .card { animation: none; } }
 /* semua karakter terlihat sekaligus, juga di HP */
-.goods.cast { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.goods.cast .face { width: 76px; margin: 0 auto; }
-@media (max-width: 480px) { /* enam kartu muat tanpa digeser */
-  .goods.cast { gap: 6px; }
-  .goods.cast article { padding: 5px; gap: 1px; text-align: center; }
-  .goods.cast .face { width: 50px; margin: 0 auto; }
-  .goods.cast h3 { font-size: 14.5px; line-height: 1.15; }
-  .goods.cast p { font-size: 12px; line-height: 1.2; }
+.goods.cast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.goods.cast article { padding: 7px 5px; gap: 2px; text-align: center; }
+.goods.cast .face { width: 72px; margin: 0 auto; }
+.goods.cast h3 { font-size: 15px; line-height: 1.15; }
+.goods.cast p { font-size: 12.5px; line-height: 1.2; }
+.goods.cast .btn, .goods.cast .done { font-size: 14px; padding: 4px 2px; justify-content: center; }
+@media (max-width: 480px) { /* delapan kartu muat tanpa digeser */
+  .goods.cast { gap: 4px; }
+  .goods.cast article { padding: 4px 1px; gap: 1px; border-width: 2px; border-radius: 13px; }
+  .goods.cast .face { width: 46px; }
+  .goods.cast h3 { font-size: 12.5px; }
+  .goods.cast p { font-size: 11px; }
   .goods.cast .face ~ p:not(:last-of-type) { display: none; }
-  .goods.cast .btn, .goods.cast .done { font-size: 14px; padding: 4px 2px; min-height: 40px; justify-content: center; }
+  .goods.cast .btn, .goods.cast .done { font-size: 12.5px; padding: 4px 0; min-height: 40px; }
 }

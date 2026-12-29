@@ -35,6 +35,10 @@ const BODIES = {
     tall: 1.16, scale: 1.12, head: 0.87, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.5, neck: 1.5, armX: 0.196, legX: 0.1, arm: 1.32, leg: 1.2, sleeve: [1.38, 1.2], pant: 1.34, foot: 1.22, armOut: 0.19, hip: 1.3, capeZ: -0.21,
     torso: [[0.224, -0.085], [0.236, -0.01], [0.242, 0.08], [0.236, 0.17], [0.22, 0.26], [0.2, 0.335], [0.162, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.07,
   },
+  muntolip: {
+    outfit: 'muntolip', hair: 'sisir', native: 'kets', pants: true, cargo: true, bag: true, sportWatch: true, tall: 1.18, scale: 1.11, head: 0.84, headY: 0.18, legLen: 1.34, armY: 0.346, hairRough: 0.5, neck: 1.34, armX: 0.178, legX: 0.082, arm: 1.2, leg: 1.1, sleeve: [1.22, 1.12], pant: 1.12, foot: 1.2, armOut: 0.12, hip: 0.98, capeZ: -0.19,
+    torso: [[0.186, -0.08], [0.187, 0.0], [0.188, 0.09], [0.19, 0.18], [0.191, 0.27], [0.176, 0.34], [0.142, 0.395], [0.095, 0.425], [0.071, 0.437]], depth: 0.85, belly: 0.015,
+  },
   manto: {
     outfit: 'manto', hair: 'ikal', native: 'sandal', bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
     torso: [[0.222, -0.075], [0.23, 0.0], [0.234, 0.09], [0.228, 0.18], [0.214, 0.27], [0.196, 0.335], [0.16, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.05,
@@ -54,6 +58,7 @@ function headPoint(d, out = V(), hair) {
   if (hair === 'panjang') return womanHead(d, out, 0.08);
   if (hair === 'topi') return youngHead(d, out);
   if (hair === 'rapi') return manHead(d, out, 0.05);
+  if (hair === 'sisir') return manHead(d, out);
   let r = 1;
   r += 0.085 * (bump(d, 0.62, -0.42, 0.68, 0.42) + bump(d, -0.62, -0.42, 0.68, 0.42)); // pipi
   r += 0.045 * bump(d, 0, -0.86, 0.6, 0.3); // dagu
@@ -104,6 +109,7 @@ const hairline = (d, hair) => {
   if (hair === 'panjang') return 0.84 - 0.72 * s(a, 0.6, 1.35) - 0.5 * s(a, 1.6, 2.4);
   if (hair === 'topi') return 0.62 - 0.62 * s(a, 0.95, 1.25) - 0.05 * s(a, 1.5, 1.75) - 0.5 * s(a, 1.75, 2.3);
   if (hair === 'rapi') return 0.58 + 0.1 * Math.exp(-(((a - 0.62) / 0.2) ** 2)) - 0.55 * s(a, 0.85, 1.2) - 0.08 * s(a, 1.5, 1.8) - 0.42 * s(a, 1.8, 2.4);
+  if (hair === 'sisir') return 0.62 - 0.56 * s(a, 0.8, 1.15) - 0.08 * s(a, 1.5, 1.8) - 0.42 * s(a, 1.8, 2.4);
   if (hair === 'cepol') return 0.7 - 0.7 * s(a, 0.28, 1.2) - 0.08 * s(a, 1.4, 1.8) - 0.4 * s(a, 1.8, 2.5);
   if (hair === 'ikal') return 0.6 + 0.05 * Math.cos(a * 5) - 0.62 * s(a, 0.85, 1.2) - 0.1 * s(a, 1.5, 1.8) - 0.4 * s(a, 1.8, 2.4);
   return 0.6 - 0.5 * s(a, 0.75, 1.25) - 0.12 * s(a, 1.5, 1.9) - 0.42 * s(a, 1.9, 2.6);
@@ -361,20 +367,21 @@ function capParts() {
 }
 
 /** Rambut pendek rapi, disisir menyamping dari belahan. */
-function neatHair() {
+function neatHair(kind = 'rapi') {
+  const tebal = kind === 'sisir'; // atas lebih tebal dan bertekstur, sisi tipis
   const rng = mulberry32(59); const S = THREE.MathUtils.smoothstep; const d = V(); const o = V();
-  const lift = (v) => 0.97 + 0.085 * S(v.y - hairline(v, 'rapi'), 0, 0.35);
+  const lift = (v) => 0.97 + 0.085 * S(v.y - hairline(v, kind), 0, 0.35) + (tebal ? 0.12 * S(v.y, 0.52, 0.85) * (0.55 + 0.45 * S(v.z, -0.4, 0.5)) : 0);
   const cap = new THREE.SphereGeometry(1, 72, 48); const p = cap.attributes.position;
-  for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); headPoint(d, o, 'rapi').multiplyScalar(lift(d)); p.setXYZ(i, o.x, o.y, o.z); }
+  for (let i = 0; i < p.count; i++) { d.fromBufferAttribute(p, i).normalize(); headPoint(d, o, kind).multiplyScalar(lift(d)); p.setXYZ(i, o.x, o.y, o.z); }
   cap.computeVertexNormals();
   const parts = [cap]; const N = 900; const flow = V(); const q = V();
   for (let i = 0; i < N; i++) { // sebaran merata di kulit kepala
     const y = 1 - (i / N) * 1.5; const a = i * 2.39996; const r = Math.sqrt(1 - y * y); d.set(Math.sin(a) * r, y, Math.cos(a) * r);
-    const over = d.y - hairline(d, 'rapi'); if (over < 0.0) continue;
+    const over = d.y - hairline(d, kind); if (over < 0.0) continue;
     const top = S(d.y, 0.35, 0.65);
-    flow.set((d.x > 0.32 ? 1 : -1) * 0.8 * top, -1 * (1 - top), -0.55).addScaledVector(d, -flow.dot(d)).normalize(); // atas menyamping, sisi ke bawah
-    const len = (0.12 + 0.2 * top) * (0.8 + rng() * 0.4); const h = 0.006 + rng() * 0.02;
-    const pts = Array.from({ length: 4 }, (_, k) => { q.copy(d).addScaledVector(flow, (len * k) / 3).normalize(); return headPoint(q, V(), 'rapi').multiplyScalar(Math.max(lift(q), 0.995) + h * Math.sin((k / 3) * PI * 0.8)); });
+    flow.set((d.x > (tebal ? 0.62 : 0.32) ? 1 : -1) * 0.8 * top * (tebal ? 0.75 + rng() * 0.5 : 1), -1 * (1 - top), -0.55).addScaledVector(d, -flow.dot(d)).normalize(); // atas menyamping, sisi ke bawah
+    const len = (0.12 + 0.2 * top) * (0.8 + rng() * 0.4); const h = 0.006 + rng() * (tebal ? 0.02 + 0.07 * top : 0.02);
+    const pts = Array.from({ length: 4 }, (_, k) => { q.copy(d).addScaledVector(flow, (len * k) / 3).normalize(); return headPoint(q, V(), kind).multiplyScalar(Math.max(lift(q), 0.995) + h * Math.sin((k / 3) * PI * 0.8)); });
     parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 5, 0.0048, 4));
   }
   return mergeGeometries(parts);
@@ -598,11 +605,11 @@ export class Character {
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
-      sandal: M({ color: '#26272b', roughness: B.native === 'sandal' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
+      sandal: M({ color: '#26272b', roughness: B.native === 'sandal' || B.native === 'kets' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
       ...(B.glasses && { frame: M({ color: '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
       ...(B.badge && { badge: M({ map: badgeTexture(B.badge), roughness: 0.4 }) }),
       ...(B.hair === 'topi' && { cap: M({ color: '#1b1c20', roughness: 0.92, side: THREE.DoubleSide }), buckle: M({ color: '#d8cdb8', roughness: 0.4, metalness: 0.2 }) }),
-      ...((B.rig || B.sportWatch) && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
+      ...((B.rig || B.bag || B.sportWatch) && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
       cape: M({ side: THREE.DoubleSide, roughness: 0.8 }),
     };
     const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, this.mat[mat]); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -636,9 +643,16 @@ export class Character {
     if (B.moustache) mesh(moustacheGeometry(), 'hair', head);
     const cap = B.hair === 'topi' && capParts();
     if (cap) { mesh(cap.cloth, 'cap', head); mesh(cap.buckle, 'buckle', head); }
-    mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' ? neatHair() : hairGeometry(), 'hair', head).receiveShadow = false;
+    mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' || B.hair === 'sisir' ? neatHair(B.hair) : hairGeometry(), 'hair', head).receiveShadow = false;
     if (B.hair !== 'panjang') { mesh(earGeometry(1), 'skin', head); mesh(earGeometry(-1), 'skin', head); } // telinga tertutup rambut panjang
     if (B.glasses) { const g = glassesParts(); mesh(g.rim, 'frame', head); mesh(g.lens, 'lens', head).castShadow = false; }
+    if (B.bag) { // tas selempang
+      const g = (this.badge = joint(j.spine, -0.075, 0.1, 0.158)); g.rotation.set(0, -0.42, 0.42); g.scale.setScalar(1.22);
+      const box = (w, h, t, x, y, z, m) => mesh(new RoundedBoxGeometry(w, h, t, 3, Math.min(w, h, t) * 0.35).translate(x, y, z), m, g);
+      box(0.15, 0.085, 0.045, 0, 0, 0.004, 'gear'); box(0.118, 0.052, 0.02, 0, -0.012, 0.026, 'gear');
+      box(0.112, 0.0045, 0.004, 0, 0.022, 0.027, 'silver'); box(0.006, 0.016, 0.004, -0.045, 0.014, 0.03, 'silver');
+      box(0.02, 0.03, 0.012, 0.08, 0.012, -0.004, 'silver'); box(0.02, 0.03, 0.012, -0.08, -0.012, -0.004, 'silver');
+    }
     if (B.rig) { // dudukan ponsel di dada
       const g = (this.badge = joint(j.spine, 0, 0.262, 0.184 * B.depth - 0.005)); g.rotation.x = -0.06;
       const box = (w, h, t, x, y, z, m, r = 0) => mesh(new RoundedBoxGeometry(w, h, t, 2, Math.min(w, h, t) * 0.3).rotateZ(r).translate(x, y, z), m, g);
@@ -669,7 +683,7 @@ export class Character {
     }
     const trouser = B.cargo ? lathe([[0.046, -0.186], [0.05, -0.176], [0.06, -0.165], [0.063, -0.09], [0.063, 0], [0.045, 0.042], [0.0, 0.06]], 20) : (B.long || B.pants) && lathe([[0.056, -0.185], [0.055, -0.1], [0.062, 0], [0.045, 0.042], [0.0, 0.06]], 20);
     const pant = lathe(B.long || B.pants ? [[0.06, -0.23], [0.07, -0.12], [0.08, 0], [0.058, 0.06], [0.01, 0.08]] : [[0.094, -0.195], [0.092, -0.1], [0.086, 0], [0.06, 0.06], [0.01, 0.08]], 22);
-    const shoe = shoeParts(); const sandal = B.native === 'sandal' ? sandalParts() : B.native === 'pump' ? pumpParts() : B.native === 'kulit' ? { sole: shoe.sole, strap: shoe.upper } : null;
+    const shoe = shoeParts(); const sandal = B.native === 'sandal' ? sandalParts() : B.native === 'pump' ? pumpParts() : B.native === 'kulit' || B.native === 'kets' ? { sole: shoe.sole, strap: shoe.upper } : null;
     this.shoeG = []; this.sandalG = [];
     for (const [k, s] of [['L', 1], ['R', -1]]) {
       const arm = (j['a' + k] = joint(j.spine, s * B.armX, B.armY, 0));
@@ -705,7 +719,7 @@ export class Character {
       this.shoeG.push(sh);
       if (sandal) {
         const sg = joint(ft, 0, -0.078, 0); sg.scale.set(s * B.foot * 1.1, B.foot, B.foot * 1.05); this.sandalG.push(sg);
-        for (const [k2, m2] of [['foot', 'skin'], ['sole', 'sandal'], ['strap', 'sandal']]) if (sandal[k2]) mesh(sandal[k2], m2, sg);
+        for (const [k2, m2] of [['foot', 'skin'], ['sole', B.native === 'kets' ? 'sole' : 'sandal'], ['strap', 'sandal']]) if (sandal[k2]) mesh(sandal[k2], m2, sg);
       }
       mesh(shoe.upper, 'shoe', sh); mesh(shoe.sole, 'sole', sh); mesh(shoe.accent, 'accent', sh); mesh(shoe.strap, 'shoe', sh);
     }

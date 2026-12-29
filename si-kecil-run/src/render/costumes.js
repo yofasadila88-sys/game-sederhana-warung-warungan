@@ -71,6 +71,20 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  muntolip: {
+    shorts: '#3a3836', shirt: (c, w, h) => {
+      const m = w / 2;
+      c.fillStyle = '#1c1c21'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#2b2b33'; c.lineWidth = 5; // motif goresan samar
+      for (let i = 0; i < 150; i++) { const x = (i * 173) % w; const y = (i * 97) % h; const a = (i % 3) * 1.05 + 0.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 34, y + Math.sin(a) * 26); c.stroke(); }
+      collar(c, w, '#141418');
+      const tali = (...q) => { for (const [col, lw] of [['#565a64', 32], ['#3a3d45', 25]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); } };
+      tali(m + 170, 0, m - 200, h * 0.86); tali(m + 170, 0, w, h * 0.4); tali(0, h * 0.4, m - 200, h * 0.86);
+      c.save(); c.translate(m - 82, h * 0.38); c.fillStyle = '#a3262f'; c.strokeStyle = '#e0b23c'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 25, 0, 7); c.fill(); c.stroke(); // inisial nama
+      c.fillStyle = '#f6d264'; c.font = '30px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', 0, 2); c.restore();
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#1c1c21'; c.fillRect(0, 0, w, h); c.fillStyle = '#2b2b33'; c.fillRect(0, h * 0.86, w, 5); },
+  },
   sriyanto: {
     shorts: '#cfc0a5', shirt: (c, w, h) => {
       const m = w / 2; const NAVY = '#1f2b55'; const ABU = '#8f9bb0';
