@@ -50,7 +50,7 @@ life-consequence/
 │   ├── kontrol.js           keyboard, mouse, joystick virtual, sentuh
 │   └── panggung.js          studio gelap, cahaya, lantai uji
 ├── assets/models/
-│   ├── egi_kasual.glb, egi_yofasadila.glb           versi standar (kasual, Sunda) untuk Blender/Unity/Godot
+│   ├── egi_kasual.glb, egi_yofasadila.glb           versi standar (kasual, Sunda), tekstur WebP: Blender, Godot, Three.js
 │   └── egi_kasual.web.glb, egi_yofasadila.web.glb   versi terkompresi (meshopt) yang dipakai website
 ├── vendor/three/            Three.js r188 lokal, tanpa CDN
 └── tools/karakter/          pipeline Python + Blender pembuat karakter
@@ -58,7 +58,7 @@ life-consequence/
 
 ## Isi model
 
-- 1,79 m, sekitar 99 ribu (Sunda) dan 126 ribu (kasual) segitiga, 63 tulang (jari lengkap, bola mata, 4 tulang bantu kain)
+- 1,79 m, sekitar 99 ribu (Sunda) dan 126 ribu (kasual) segitiga, 58 tulang (jari lengkap, bola mata, 4 tulang bantu kain)
 - 13 klip: `Idle` `Walk` `Run` `JumpStart` `JumpAir` `JumpLand` `TurnLeft` `TurnRight` `Greeting` `Talking` `SitDown` `Sitting` `StandUp`
 - 6 morph wajah: `kedip` `mulutBuka` `senyum` `monyong` `mulutLebar` `alisNaik`
 
@@ -70,6 +70,12 @@ const egi = await muatKarakter('assets/models/egi_kasual.web.glb');
 scene.add(egi.akar);
 egi.gerak(dt, { arah: 0, daya: 1, lari: false });   // tiap frame; arah radian, null = diam
 egi.lompat(); egi.salam(); egi.bicara(); egi.duduk();
+```
+
+Unity dan Unreal belum tentu membaca tekstur WebP. Buat versi PNG lebih dulu:
+
+```bash
+npx @gltf-transform/cli png assets/models/egi_kasual.glb Egi_Kasual.glb --formats '*'
 ```
 
 ## Membangun ulang karakter (opsional)

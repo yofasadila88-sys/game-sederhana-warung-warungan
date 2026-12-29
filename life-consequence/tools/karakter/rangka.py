@@ -1,4 +1,4 @@
-"""Kerangka game (63 tulang) hasil penyederhanaan rig bawaan MakeHuman."""
+"""Kerangka game (58 tulang) hasil penyederhanaan rig bawaan MakeHuman."""
 import json
 import numpy as np
 import mh
