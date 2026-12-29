@@ -9,6 +9,7 @@ export const LOOKS = {
   oki: { skin: '#c98e64', eye: 1.05, lid: 0.8, browY: 0.044, brow: [1.16, 2.3], blush: 0.1, mouthY: -0.146, mouth: 1.16, lipTop: '#a0605a', lip: '#ae6d66', lipLow: '#c4877c', lipLine: '#6a3631', thick: true },
   sriyanto: { skin: '#bb845a', eye: 1.02, lid: 0.68, browY: 0.034, brow: [1.2, 2.5], blush: 0.12, mouthY: -0.156, mouth: 1.12, lipTop: '#94574d', lip: '#a3655b', lipLow: '#b87b6f', lipLine: '#5c2f28', adult: true },
   muntolip: { skin: '#b57a54', eye: 1.05, lid: 0.78, browY: 0.042, brow: [1.16, 2.1], blush: 0.08, mouthY: -0.148, mouth: 1.16, lipTop: '#87504b', lip: '#955c55', lipLow: '#ad746a', lipLine: '#552b27', thick: true },
+  alya: { skin: '#cf9870', eye: 1.13, lid: 0.9, browY: 0.049, brow: [1.08, 1.85], blush: 0.16, mouthY: -0.142, mouth: 1.18, lipTop: '#a84a60', lip: '#b5586c', lipLow: '#cf7d8b', lipLine: '#6f2c3c', lash: true },
   manto: { skin: '#b67c53', eye: 1.06, lid: 0.76, browY: 0.04, brow: [1.2, 2.5], blush: 0.1, mouthY: -0.148, mouth: 1.22, lipTop: '#94544a', lip: '#a3625a', lipLow: '#b9786c', lipLine: '#5c2b26', adult: true },
 };
 const N = 1024;

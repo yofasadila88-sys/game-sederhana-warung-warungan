@@ -106,6 +106,13 @@ test('skin khusus Mutia hanya bisa dibeli dan dipakai oleh Mutia', () => {
   assert.equal(sanitize({ ...s, char: 'syereyansh' }).outfit, 'hiu');
   assert.equal(buy(buy(kid, 'char', 'mutia'), 'outfit', 'mutia2').money, 300000);
 });
+test('Alya Rona harus dibeli dulu', () => {
+  const s = { ...fresh(), money: 899999 };
+  assert.equal(buy(s, 'char', 'alya'), s);
+  const t = buy({ ...s, money: 900000 }, 'char', 'alya');
+  assert.deepEqual([t.money, t.char], [0, 'alya']);
+  assert.equal(sanitize({ ...s, char: 'alya' }).char, 'syereyansh');
+});
 test('hadiah hanya bisa diklaim sekali', () => {
   const s = applyRun(fresh(), RUN, '2026-01-01').save;
   const m = s.daily.list.find((x) => x.progress >= MISSIONS.find((d) => d.id === x.id).target);

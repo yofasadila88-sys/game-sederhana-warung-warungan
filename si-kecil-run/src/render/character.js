@@ -40,6 +40,12 @@ const BODIES = {
     outfit: 'muntolip', hair: 'sisir', native: 'kets', pants: true, cargo: true, bag: true, sportWatch: true, tall: 1.18, scale: 1.11, head: 0.84, headY: 0.18, legLen: 1.34, armY: 0.346, hairRough: 0.5, neck: 1.34, armX: 0.178, legX: 0.082, arm: 1.2, leg: 1.1, sleeve: [1.22, 1.12], pant: 1.12, foot: 1.2, armOut: 0.12, hip: 0.98, capeZ: -0.19,
     torso: [[0.186, -0.08], [0.187, 0.0], [0.188, 0.09], [0.19, 0.18], [0.191, 0.27], [0.176, 0.34], [0.142, 0.395], [0.095, 0.425], [0.071, 0.437]], depth: 0.85, belly: 0.015,
   },
+  alya: {
+    outfit: 'alya', hair: 'lurus', hairColor: '#211815', long: true, native: 'pump', pumpColor: '#d8b592', earrings: true, openCollar: true,
+    badge: { name: 'ALYA', head: '#22305f', skin: '#cf9870', long: true, y: 0.142, z: 0.142, tilt: 0 },
+    tall: 1.11, scale: 1.04, head: 0.86, headY: 0.19, legLen: 1.3, armY: 0.35, hairRough: 0.48, neck: 0.9, armX: 0.144, legX: 0.071, arm: 0.84, leg: 0.88, sleeve: [1.04, 1], pant: 1.06, foot: 1, armOut: 0.05, hip: 0.84, capeZ: -0.17,
+    torso: [[0.172, -0.1], [0.164, -0.04], [0.151, 0.04], [0.145, 0.12], [0.149, 0.2], [0.152, 0.28], [0.138, 0.355], [0.096, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
+  },
   manto: {
     outfit: 'manto', hair: 'ikal', native: 'sandal', bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
     torso: [[0.222, -0.075], [0.23, 0.0], [0.234, 0.09], [0.228, 0.18], [0.214, 0.27], [0.196, 0.335], [0.16, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.05,
@@ -55,7 +61,7 @@ const bump = (d, x, y, z, r) => {
 /** Permukaan kepala balita: dahi lebar, pipi tembam rendah, dagu kecil. */
 function headPoint(d, out = V(), hair) {
   if (hair === 'ikal') return manHead(d, out);
-  if (hair === 'cepol') return womanHead(d, out);
+  if (hair === 'cepol' || hair === 'lurus') return womanHead(d, out);
   if (hair === 'panjang') return womanHead(d, out, 0.08);
   if (hair === 'topi') return youngHead(d, out);
   if (hair === 'rapi') return manHead(d, out, 0.05);
@@ -107,7 +113,7 @@ function manHead(d, out, gemuk = 0) {
 const hairline = (d, hair) => {
   const a = Math.abs(Math.atan2(d.x, d.z)); // 0 depan .. PI belakang
   const s = THREE.MathUtils.smoothstep;
-  if (hair === 'panjang') return 0.84 - 0.72 * s(a, 0.6, 1.35) - 0.5 * s(a, 1.6, 2.4);
+  if (hair === 'panjang' || hair === 'lurus') return 0.84 - 0.72 * s(a, 0.6, 1.35) - 0.5 * s(a, 1.6, 2.4);
   if (hair === 'topi') return 0.62 - 0.62 * s(a, 0.95, 1.25) - 0.05 * s(a, 1.5, 1.75) - 0.5 * s(a, 1.75, 2.3);
   if (hair === 'rapi') return 0.58 + 0.1 * Math.exp(-(((a - 0.62) / 0.2) ** 2)) - 0.55 * s(a, 0.85, 1.2) - 0.08 * s(a, 1.5, 1.8) - 0.42 * s(a, 1.8, 2.4);
   if (hair === 'sisir') return 0.62 - 0.56 * s(a, 0.8, 1.15) - 0.08 * s(a, 1.5, 1.8) - 0.42 * s(a, 1.8, 2.4);
@@ -268,10 +274,10 @@ function bunHair() {
 }
 
 /** Rambut panjang bergelombang, belah samping, jatuh melewati bahu. */
-function longHair(lurus = false) { // lurus: tanpa gelombang, terselip di belakang telinga
+function longHair(lurus = false, samping = false) { // lurus: tanpa gelombang, terselip di belakang telinga
   const kind = lurus ? 'cepol' : 'panjang';
   const rng = mulberry32(47);
-  const part = (lurus ? V(0.08, 0.88, 0.44) : V(0.24, 0.88, 0.4)).normalize(); // titik belahan
+  const part = (lurus && !samping ? V(0.08, 0.88, 0.44) : V(0.24, 0.88, 0.4)).normalize(); // titik belahan
   const EDGE = 0.98; // sudut bukaan wajah
   const S = THREE.MathUtils.smoothstep;
   const d = V(); const e = V();
@@ -288,7 +294,7 @@ function longHair(lurus = false) { // lurus: tanpa gelombang, terselip di belaka
     const u = (t - K) / (1 - K);
     headPoint(e.normalize(), out, kind).multiplyScalar(1.145 - slip * (1 - S(u, 0.1, 0.6)) + lift);
     const drop = (0.4 + (lurus ? 0.16 : 0.1) * back) * len;
-    const amp = S(u, 0, 0.35) * (lurus ? 0.16 : 1);
+    const amp = S(u, 0, 0.35) * (samping ? 0.38 : lurus ? 0.16 : 1);
     const side = (Math.sin(u * 8.5 + a * 2.2) * 0.021 + Math.sin(a * 9 + u * 6) * 0.007) * amp; // gelombang menyamping
     const puff = (Math.sin(u * 8.5 + a * 2.2 + 1.3) * 0.02 + Math.sin(a * 7) * 0.008) * amp; // gelombang keluar-masuk
     const flare = 1 + (lurus ? 0.03 : 0.12) * Math.sin(u * PI * 0.9) - 0.06 * u * (1 - back);
@@ -603,17 +609,18 @@ export class Character {
     this.mat = {
       face: M({ map: this.faces.netral, vertexColors: true, roughness: 0.52 }),
       skin: M({ color: SKIN, roughness: 0.55 }),
-      hair: M({ color: HAIR, roughness: B.hairRough, side: B.hair === 'panjang' || B.skins ? THREE.DoubleSide : THREE.FrontSide }),
+      hair: M({ color: B.hairColor ?? HAIR, roughness: B.hairRough, side: B.hair === 'panjang' || B.hair === 'lurus' || B.skins ? THREE.DoubleSide : THREE.FrontSide }),
       shirt: M({ roughness: 0.85, side: THREE.DoubleSide }),
       ...(B.collarColor && { collar: M({ color: B.collarColor, roughness: 0.85, side: THREE.DoubleSide }) }),
       sleeve: M({ roughness: 0.85, side: THREE.DoubleSide }),
       shorts: M({ roughness: 0.9, side: THREE.DoubleSide }),
       shoe: M({ roughness: 0.45 }), sole: M({ color: '#f5f5f2', roughness: 0.6 }), accent: M({ roughness: 0.5 }),
-      sandal: M({ color: '#26272b', roughness: B.native === 'sandal' || B.native === 'kets' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
+      sandal: M({ color: B.pumpColor ?? '#26272b', roughness: B.native === 'sandal' || B.native === 'kets' ? 0.8 : 0.3 }), silver: M({ color: '#d5d9de', roughness: 0.25, metalness: 0.8 }),
       ...((B.glasses || B.skins) && { frame: M({ color: B.skins ? '#8f8a96' : '#80626f', roughness: 0.25 }), lens: M({ color: '#e9d3dc', roughness: 0.08, transparent: true, opacity: 0.16, depthWrite: false }) }),
       ...(B.badge && { badge: M({ map: badgeTexture(B.badge), roughness: 0.4 }) }),
       ...(B.hair === 'topi' && { cap: M({ color: '#1b1c20', roughness: 0.92, side: THREE.DoubleSide }), buckle: M({ color: '#d8cdb8', roughness: 0.4, metalness: 0.2 }) }),
       ...((B.rig || B.bag || B.sportWatch) && { gear: M({ color: '#33363d', roughness: 0.55 }), glass: M({ color: '#141a24', roughness: 0.12 }) }),
+      ...(B.earrings && { gold: M({ color: '#e3b04b', roughness: 0.25, metalness: 0.7 }) }),
       cape: M({ side: THREE.DoubleSide, roughness: 0.8 }),
     };
     const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, this.mat[mat]); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -647,7 +654,7 @@ export class Character {
     if (B.moustache) mesh(moustacheGeometry(), 'hair', head);
     const cap = B.hair === 'topi' && capParts();
     if (cap) { mesh(cap.cloth, 'cap', head); mesh(cap.buckle, 'buckle', head); }
-    this.baseHair = mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'rapi' || B.hair === 'sisir' ? neatHair(B.hair) : hairGeometry(), 'hair', head);
+    this.baseHair = mesh(cap ? cap.hair : B.hair === 'ikal' ? curlyHair() : B.hair === 'cepol' ? bunHair() : B.hair === 'panjang' ? longHair() : B.hair === 'lurus' ? longHair(true, true) : B.hair === 'rapi' || B.hair === 'sisir' ? neatHair(B.hair) : hairGeometry(), 'hair', head);
     this.baseHair.receiveShadow = false;
     this.skinG = {}; // gaya rambut dan aksesori khusus per skin
     for (const [id, k] of Object.entries(B.skins ?? {})) {
@@ -655,6 +662,7 @@ export class Character {
       mesh(longHair(true), 'hair', g).receiveShadow = false; mesh(gl.rim, 'frame', g); mesh(gl.lens, 'lens', g).castShadow = false;
     }
     if (B.hair !== 'panjang') { mesh(earGeometry(1), 'skin', head); mesh(earGeometry(-1), 'skin', head); } // telinga tertutup rambut panjang
+    if (B.earrings) for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.0145, 0.0034, 8, 22).rotateY(PI / 2 - s * 0.35).translate(s * 0.238, -0.058, 0.006), 'gold', head);
     if (B.glasses) { const g = glassesParts(); mesh(g.rim, 'frame', head); mesh(g.lens, 'lens', head).castShadow = false; }
     if (B.bag) { // tas selempang
       const g = (this.badge = joint(j.spine, -0.075, 0.1, 0.158)); g.rotation.set(0, -0.42, 0.42); g.scale.setScalar(1.22);

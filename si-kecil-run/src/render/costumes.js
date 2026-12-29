@@ -71,6 +71,27 @@ const sprig = (c, x, y, s, a) => {
 };
 
 const DEF = {
+  alya: {
+    shorts: '#e3d9cc', shirt: (c, w, h) => {
+      const m = w / 2; const U = '#7d5c85'; const U2 = '#664870';
+      c.fillStyle = U; c.fillRect(0, 0, w, h);
+      c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 1; for (let i = -h; i < w; i += 7) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); } // tekstur kain
+      const buka = () => { c.beginPath(); c.moveTo(m - 74, 0); c.lineTo(m + 74, 0); c.lineTo(m + 92, h * 0.3); c.lineTo(m + 56, h * 0.62); c.lineTo(m + 84, h); c.lineTo(m - 84, h); c.lineTo(m - 56, h * 0.62); c.lineTo(m - 92, h * 0.3); c.closePath(); };
+      c.save(); buka(); c.clip(); // kaos putih dan celana di balik blazer terbuka
+      c.fillStyle = '#f7f5f8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e3d9cc'; c.fillRect(0, h * 0.88, w, h); c.fillStyle = '#c9bdac'; c.fillRect(0, h * 0.88, w, 4);
+      c.fillStyle = '#cf9870'; c.beginPath(); c.ellipse(m, 0, 66, h * 0.1, 0, 0, 7); c.fill();
+      c.restore();
+      c.strokeStyle = '#22305f'; c.lineWidth = 13; c.beginPath(); c.moveTo(m - 74, 0); c.lineTo(m, h * 0.56); c.lineTo(m + 74, 0); c.stroke(); // tali tanda pengenal
+      c.strokeStyle = U2; c.lineWidth = 4; buka(); c.stroke();
+      for (const s of [-1, 1]) { // kerah blazer bertakik, saku, dan kancing
+        c.fillStyle = '#8a6891'; c.strokeStyle = '#6a4975'; c.lineWidth = 3; c.beginPath(); c.moveTo(m + s * 70, 0); c.lineTo(m + s * 150, 0); c.lineTo(m + s * 158, h * 0.17); c.lineTo(m + s * 126, h * 0.2); c.lineTo(m + s * 154, h * 0.27); c.lineTo(m + s * 58, h * 0.62); c.lineTo(m + s * 86, h * 0.3); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = U2; c.fillRect(m + s * 155 - 44, h * 0.74, 88, 12);
+      }
+      c.fillRect(m + 118, h * 0.4, 58, 9); c.fillStyle = '#5a3d64'; c.beginPath(); c.arc(m + 72, h * 0.68, 6, 0, 7); c.fill();
+      c.fillStyle = U2; c.fillRect(0, h * 0.3, 2, h); c.fillRect(w - 2, h * 0.3, 2, h);
+    },
+    sleeve: (c, w, h) => { c.fillStyle = '#7d5c85'; c.fillRect(0, 0, w, h); c.fillStyle = '#f7f5f8'; c.fillRect(0, h * 0.95, w, h); c.fillStyle = '#5a3d64'; for (const y of [0.8, 0.88]) { c.beginPath(); c.arc(w * 0.12, h * y, 3, 0, 7); c.fill(); } },
+  },
   mutia2: {
     shorts: '#737a87', shirt: (c, w, h) => {
       const m = w / 2; const P = '#f3f0f6'; const G = '#626a78';
