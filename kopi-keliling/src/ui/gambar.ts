@@ -1,0 +1,9 @@
+import * as THREE from 'three'; import { G } from '../systems/ctx'; import { hidangan } from '../world/hidangan'; import { gambarKe } from '../data/bisnis';
+/** Gambar menu diambil dari model 3D hidangannya sendiri. */
+const C: Record<string, string> = {}, N = 112;
+export function gambarSaji(id: string): string {
+  if (C[id]) return C[id]; const r = G.gfx.r, s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, .02, 5), rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); s.background = new THREE.Color('#c9b79a'); s.add(new THREE.HemisphereLight('#fff', '#a8937a', 2.3)); const d = new THREE.DirectionalLight('#fff2dc', 2.4); d.position.set(.6, 1.4, .8); s.add(d); const o = hidangan(id); s.add(o); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), q = b.getBoundingSphere(new THREE.Sphere()); c.position.copy(q.center).add(new THREE.Vector3(.35, .62, .75).normalize().multiplyScalar(q.radius * 4.3)); c.lookAt(q.center);
+  const px = new Uint8Array(N * N * 4), cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d')!; r.setRenderTarget(rt); r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, N, N, px); r.setRenderTarget(null); const im = x.createImageData(N, N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = ((N - 1 - j) * N + i) * 4, e = (j * N + i) * 4; for (let k = 0; k < 3; k++) im.data[e + k] = 255 * Math.pow(px[a + k] / 255, 1 / 2.2); im.data[e + 3] = 255; } x.putImageData(im, 0, 0); rt.dispose(); return C[id] = cv.toDataURL('image/jpeg', .85);
+}
+/** potongan atlas untuk barang bermerek */
+export const atlas = (id: string): React.CSSProperties => { const i = gambarKe(id); return { backgroundImage: `url(${import.meta.env.BASE_URL}textures/produk.webp)`, backgroundSize: '800% 600%', backgroundPosition: `${(i % 8) / 7 * 100}% ${(i >> 3) / 5 * 100}%` }; };

@@ -11,3 +11,5 @@ export { decline } from './business';
 export { intip } from './business';
 export { caterCart } from './catering';
 import { tepiSawah } from '../world/titik'; export const sawahTepi = tepiSawah(0).slice(0, 2);
+
+export * as kws from './kawasan';

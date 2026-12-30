@@ -1,8 +1,8 @@
 import type { T3 } from './i18n';
 /** Warga kampung: identitas, pekerjaan, jadwal, dan sifat. Jadwal: [jam mulai, tempat, aksi]. */
 export type Stop = [number, string | [number, number, number], string];
-export interface NpcDef { id: string; name: string; job: T3; color: string; home: string; day: Stop[]; fav: string; mosque?: number; kind: 'tetangga' | 'pemilik' | 'toko' | 'teman' | 'keluarga' | 'supplier' | 'pelanggan' | 'kurir'; phone: boolean; walk?: number; days?: number[]; bio: T3; far?: boolean; wallet: number; }
-const N = (id: string, name: string, color: string, job: T3, home: string, fav: string, kind: NpcDef['kind'], day: Stop[], bio: T3, o: Partial<NpcDef> = {}): NpcDef => ({ id, name, color, job, home, fav, kind, day, bio, phone: true, wallet: 20000, ...o });
+export interface NpcDef { id: string; name: string; job: T3; color: string; home: string; day: Stop[]; fav: string; mosque?: number; kind: 'tetangga' | 'pemilik' | 'toko' | 'teman' | 'keluarga' | 'supplier' | 'pelanggan' | 'kurir' | 'pegawai'; phone: boolean; walk?: number; days?: number[]; bio: T3; far?: boolean; wallet: number; }
+export const N = (id: string, name: string, color: string, job: T3, home: string, fav: string, kind: NpcDef['kind'], day: Stop[], bio: T3, o: Partial<NpcDef> = {}): NpcDef => ({ id, name, color, job, home, fav, kind, day, bio, phone: true, wallet: 20000, ...o });
 const E1: [number, number, number] = [40, 7.2, -Math.PI / 2], E2: [number, number, number] = [-40, 5.4, Math.PI / 2];
 export const PLACES: Record<string, [number, number, number]> = { timur: E1, barat: E2, ronda: [-32, 12.4, Math.PI / 2], halaman_masjid: [9.6, -5.4, 0], jalan_b: [-22.2, 6.3, 0.4], jalan_c: [27, 6.4, -.6], kebun: [-19.2, -11.6, 2.6], halaman_kos: [-3.8, 1.2, -1.2], depan_toko: [-14.6, 8.6, .3], lapak: [-.2, 9.4, .4], pohon: [3, 13.8, 0], teras_rumahku: [28, 1.6, .2], bengkel_depan: [19.8, 10.3, 3], depan_erna: [19.3, 3.6, .8], gang: [-1.7, -5.6, 1.4], taman_masjid: [8.6, -3.6, .7], pertigaan: [12.8, 7.9, -2.5], jalan_barat: [-27.4, 4.1, .6], teras_sri: [28.4, -14.5, 0], gerbang_sri: [27.6, -11.3, .3], kebun_beli: [-1.4, -21.35, 0], pasar_depan: [55.4, -2.2, .4], jalan_e: [66, 6.4, .5], jalan_f: [79, 5.6, -.5], tepi_sawah: [50.3, 10.9, 0], tepi_kolam: [71.4, 12.9, 0], pasar_lorong: [47.9, -7.7, 0], simpang_kav: [73.2, -9.9, 2] };
 /** Titik berdiri sendiri-sendiri bila satu tempat dipakai beberapa warga, supaya tidak bertumpuk. Tanpa entri = titik PLACES. */
@@ -55,5 +55,5 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries([
   N('ibu', 'Ibu', '#8a6a3f', ['Ibu Egi di kampung', 'Ibu Egi di lembur', "Egi's mother back home"], 'jauh', 'teh', 'keluarga', [], ['Doanya selalu menyertai Egi dari jauh.', 'Du’ana salawasna marengan Egi.', 'Her prayers follow Egi from afar.'], { far: true }),
 ].map(n => [n.id, n]));
 /** penjaga toko, pengurus, dan kurir: tidak pernah jadi pembeli di lapak */
-export const KEEPERS = new Set(Object.values(NPCS).filter(n => n.kind === 'toko' || n.kind === 'kurir' || n.id === 'darmo' || n.id === 'imam').map(n => n.id));
+export const KEEPERS = new Set(Object.values(NPCS).filter(n => n.kind === 'toko' || n.kind === 'kurir' || n.kind === 'pegawai' || n.id === 'darmo' || n.id === 'imam').map(n => n.id));
 export const VILLAGERS = Object.values(NPCS).filter(n => !n.far);
