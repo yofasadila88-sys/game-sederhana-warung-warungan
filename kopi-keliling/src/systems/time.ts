@@ -1,3 +1,4 @@
+import { own } from './home';
 import { live, D, S, mut, toast } from '../state/store'; import { tr, rp, type T3 } from '../data/i18n'; import { G, on, emit, pick } from './ctx'; import { PRAYERS } from './prayer'; import { expireDay } from './stock'; import type { Weather } from '../state/store'; import { creditLoan, money, needs, haveAll, lv, RENT, rel } from './economy'; import { azan, sfx } from '../engine/audio';
 /** Waktu permainan: 1 menit gim = 1,5 detik nyata. Berhenti saat dialog, HP, atau jeda. */
 export const RATE = 1 / 1.5; let awake = 0;
@@ -13,7 +14,7 @@ function newDay() {
   const d = live; d.hist.push({ d: d.day, omzet: d.today.omzet, profit: d.today.omzet - d.today.cost, sold: d.today.sold }); if (d.hist.length > 30) d.hist.shift(); emit('dayEnd', d.today); d.day++; d.today = { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }; d.prayed = []; d.talked = {}; d.wx = d.day < 3 ? rollDay(1) : d.wxn; d.wxn = rollDay(d.day + 1);
   expireDay(news); if (haveAll('es') > 0 && !lv('kulkas')) { delete d.inv.es; delete d.gud.es; delete d.tas.es; news(['Es batu kemarin mencair karena belum ada kulkas.', 'És batu kamari leeh sabab can aya kulkas.', 'Yesterday’s ice melted because there is no fridge.']); }
   if (d.saving > 0) d.saving = Math.round(d.saving * 1.002);
-  if (!lv('rumah')) { if (d.day === d.rentDue - 1) { news(['Besok jatuh tempo kontrakan ' + rp(RENT) + '.', 'Isukan waktuna mayar kontrakan ' + rp(RENT) + '.', 'Rent of ' + rp(RENT) + ' is due tomorrow.']); emit('rentSoon'); } else if (d.day > d.rentDue && (d.day - d.rentDue) % 7 === 1) { d.late = Math.min(3, d.late + (d.day - d.rentDue > 7 ? 1 : 0)); rel('bukos', -8); emit('rentLate'); } }
+  if (!own()) { if (d.day === d.rentDue - 1) { news(['Besok jatuh tempo kontrakan ' + rp(RENT) + '.', 'Isukan waktuna mayar kontrakan ' + rp(RENT) + '.', 'Rent of ' + rp(RENT) + ' is due tomorrow.']); emit('rentSoon'); } else if (d.day > d.rentDue && (d.day - d.rentDue) % 7 === 1) { d.late = Math.min(3, d.late + (d.day - d.rentDue > 7 ? 1 : 0)); rel('bukos', -8); emit('rentLate'); } }
   const L = d.loan; if (L && d.day > L.due) { if (d.money >= L.inst) { const a = Math.min(L.inst, L.left); money(-a, ['Cicilan otomatis koperasi', 'Cicilan otomatis koperasi', 'Automatic loan installment'], true); creditLoan(a, true); } else { L.left = Math.round(L.left * 1.03); L.late = (L.late ?? 0) + 1; needs({ mood: -6 }); news(['Cicilan koperasi terlambat, denda 3%.', 'Cicilan koperasi telat, denda 3%.', 'Loan installment late, 3% penalty.']); emit('loanLate'); } }
   mut(() => { }); emit('day', d.day);
 }

@@ -1,7 +1,7 @@
 import { hoursTexture } from '../engine/signs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { A, prop } from '../engine/assets'; import { addBox, addFloor, floorY, KAV, ROOMS, SAWAH, type Box } from '../engine/collision'; import { material, tex, windUniform } from '../engine/materials'; import world from '../data/world.json'; import { buildNav } from '../engine/nav';
+import { A, prop } from '../engine/assets'; import { addBox, addFloor, dropFloor, floorY, KAV, ROOMS, SAWAH, type Box } from '../engine/collision'; import { material, tex, windUniform } from '../engine/materials'; import world from '../data/world.json'; import { buildNav } from '../engine/nav';
 import { damp } from '../engine/char';
 /** Perakitan kampung: tanah, bangunan, pepohonan, pagar batas, tempat duduk, dan lampu. */
 export const PT = world.points as unknown as Record<string, [number, number, number, number]>;
@@ -27,11 +27,13 @@ export class Village {
     this.setupDoors(); this.ground(); this.trees(); this.bounds(); this.furnish(); this.hourBoards(); this.backdrop(); this.lights(); this.makeRain(); buildNav(); g.traverse(o => { if (!(o.userData.dyn)) { o.updateMatrix(); } });
   }
   /** dirikan rumah jadi di kavling k (0/1): salinan rumah lengkap dengan pintu, dinding, lantai, dan titik kegiatannya */
-  house(k: number) {
-    const id = 'rumahku' + (k + 1); if (this.node(id)) return; const [dx, dz] = KAV[k], o = A.m.rumahku.clone(true); o.name = id; o.getObjectByName('papan_dijual')?.removeFromParent(); o.position.x += dx; o.position.z += dz; o.updateMatrixWorld(true); this.group.add(o);
-    const R = world.groups.rumahku as { colliders: number[][]; floors: number[][] }; for (const [x0, z0, x1, z1, y0, y1] of R.colliders) if (z1 < .4) addBox({ x0: x0 + dx, z0: z0 + dz, x1: x1 + dx, z1: z1 + dz, y0, y1 }); for (const f of R.floors) addFloor([f[0] + dx, f[1] + dz, f[2] + dx, f[3] + dz, f[4]]);
+  private rumah: Record<number, { o: THREE.Object3D; b: Box[]; f: number[][]; on: boolean }> = {};
+  houseShow(k: number, on: boolean) { if (on && !this.rumah[k]) { this.house(k); return; } const r = this.rumah[k]; if (!r || r.on === on) return; r.on = r.o.visible = on; for (const b of r.b) b.off = !on; for (const f of r.f) if (on) addFloor(f); else dropFloor(f); buildNav(); }
+  private house(k: number) {
+    const id = 'rumahku' + (k + 1), bx: Box[] = [], fl: number[][] = []; const [dx, dz] = KAV[k], o = A.m.rumahku.clone(true); o.name = id; o.getObjectByName('papan_dijual')?.removeFromParent(); o.position.x += dx; o.position.z += dz; o.updateMatrixWorld(true); this.group.add(o);
+    const R = world.groups.rumahku as { colliders: number[][]; floors: number[][] }; for (const [x0, z0, x1, z1, y0, y1] of R.colliders) if (z1 < .4) bx.push(addBox({ x0: x0 + dx, z0: z0 + dz, x1: x1 + dx, z1: z1 + dz, y0, y1 })); for (const f of R.floors) fl.push(addFloor([f[0] + dx, f[1] + dz, f[2] + dx, f[3] + dz, f[4]]));
     for (const n in PT) if (n.startsWith('lampu_r_') && !n.includes('@')) this.lampPos.push(new THREE.Vector3(PT[n][0] + dx, PT[n][1] - .12, PT[n][2] + dz)); ROOMS.push({ id, b: [24.4 + dx, -9.5 + dz, 34.4 + dx, -2.1 + dz], ceil: 3.1 });
-    for (const [d, w] of [['door_rumahku', 1], ['door_r_kamar', 1], ['door_r_mandi', .9]] as [string, number][]) { const q = o.getObjectByName(d)!, x = q.position.x + dx, z = q.position.z + dz, y = q.position.y; q.name = d + '@' + (k + 1); q.userData.dyn = 1; this.doors.push({ id: q.name, o: q, open: 0, want: false, base: q.rotation.y, auto: 0, x: x + w / 2, z, box: addBox({ x0: x, z0: z - .06, x1: x + w, z1: z + .06, y0: y, y1: y + 2.1, soft: true, id: q.name }) }); } buildNav();
+    const box = (b: Box) => { bx.push(b); return addBox(b); }; for (const [d, w] of [['door_rumahku', 1], ['door_r_kamar', 1], ['door_r_mandi', .9]] as [string, number][]) { const q = o.getObjectByName(d)!, x = q.position.x + dx, z = q.position.z + dz, y = q.position.y; q.name = d + '@' + (k + 1); q.userData.dyn = 1; this.doors.push({ id: q.name, o: q, open: 0, want: false, base: q.rotation.y, auto: 0, x: x + w / 2, z, box: box({ x0: x, z0: z - .06, x1: x + w, z1: z + .06, y0: y, y1: y + 2.1, soft: true, id: q.name }) }); } this.rumah[k] = { o, b: bx, f: fl, on: true }; buildNav();
   }
   node(n: string) { return this.group.getObjectByName(n) ?? null; }
   private setupDoors() {
@@ -90,6 +92,7 @@ export class Village {
     this.add('bangku_pohon', 3, 17, 0); addBox({ x0: 1.65, z0: 15.65, x1: 4.35, z1: 18.35, y0: 0, y1: .46 }); for (const [dx, dz, ry] of [[0, -1.12, Math.PI], [0, 1.12, 0], [1.12, 0, Math.PI / 2], [-1.12, 0, -Math.PI / 2]]) this.seats.push({ x: 3 + dx, z: 17 + dz, y: 0, ry, used: null, kind: 'bangku' });
     for (const [x, z, k] of [[-1.7, 14.6, 0], [7.4, 14.2, 1], [7.2, 18.6, 0]] as [number, number, number][]) { this.add('payung', x, z, k); this.add('meja_lipat', x + .02, z, .2, 1); addBox({ x0: x - .36, z0: z - .36, x1: x + .36, z1: z + .36, y0: 0, y1: .7 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .35, sx = x + Math.cos(a) * .85, sz = z + Math.sin(a) * .85; this.add(i % 2 ? 'stool_merah' : 'stool_biru', sx, sz, a, 1, .15); this.seats.push({ x: sx, z: sz, y: 0, ry: Math.atan2(x - sx, z - sz), used: null, kind: 'stool' }); } }
     for (const [x, z, r] of [[3.8, -.55, 0], [16.4, 1.4, 0], [-13.3, 9.9, Math.PI], [5.5, -5.6, Math.PI / 2]]) { this.add('bangku', x, z, r); const c = Math.abs(Math.cos(r)) > .5; addBox({ x0: x - (c ? .8 : .2), z0: z - (c ? .2 : .8), x1: x + (c ? .8 : .2), z1: z + (c ? .2 : .8), y0: 0, y1: .46 }); for (const k of [-.38, .38]) this.seats.push({ x: x + (c ? k : 0), z: z + (c ? 0 : k), y: 0, ry: r, used: null, kind: 'bangku' }); }
+    /* bangku di tepi kolam sudah ada di modelnya */ for (const [x, z, r] of [[63.5, 17.2, Math.PI / 2], [79.5, 17.4, -Math.PI / 2]]) for (const k of [-.38, .38]) this.seats.push({ x, z: z + k, y: 0, ry: r, used: null, kind: 'bangku' });
     this.add('pos_ronda', -33.6, 12.4, Math.PI / 2); addBox({ x0: -34.9, z0: 10.9, x1: -32.6, z1: 13.9, y0: 0, y1: 3 });
     for (const [x, z] of [[-16.7, 1.2], [12.1, 1.4], [-5.6, 10.3], [35, 1.7], [9.8, 19.6]]) this.add('sampah', x, z, rnd() * 6, 1, .25); this.add('kucing', -4.4, -.6, .8).userData.dyn = 1; this.cat = this.group.children[this.group.children.length - 1]; this.cat.name = 'kucing_kampung';
     this.inst(prop('lampu_jalan'), LAMPS.map(([x, z, r = 0]) => ({ x, y: 0, z, r, s: 1 }))); for (const [x, z, r = 0] of LAMPS) { addBox({ x0: x - .12, z0: z - .12, x1: x + .12, z1: z + .12, y0: 0, y1: 4 }); this.lampPos.push(new THREE.Vector3(x + Math.sin(r) * .75, 3.5, z + Math.cos(r) * .75)); }

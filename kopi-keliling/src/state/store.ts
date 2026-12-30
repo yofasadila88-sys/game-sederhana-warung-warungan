@@ -20,7 +20,11 @@ export interface SaveData {
   /** stok, harga, dan nilai tiap toko; eco = keadaan harga umum */ toko: Record<string, TokoState>; eco: number;
   loanLog: { a: number; n: number; total: number; d: number; end: number; late: number }[]; loanPay: { d: number; a: number; auto?: boolean }[]; kirim: { to: string; a: number; d: number; m: number }[];
   crew: Record<string, CrewState>; farm: Farm; reqs: Req[];
+  /** empat petak sawah, catatan mancing, kavling, dan rumah yang ditinggali (0 = kontrakan/rumah Pak Haji) */ sawah: Paddy[]; panen: { gabah: number; sold: number }; pancing: { n: number; w: Record<string, [number, number]>; best: Record<string, number>; tiket: number; sold: number }; kav: Kav[]; tinggal: number;
 }
+/** s: 0 kosong, 1 siap tanam, 2 ditanami; w = sisa hari air menggenang */ export interface Paddy { own: boolean; s: 0 | 1 | 2; g: number; w: number; f: number; r: number; ripe: number; crop: number; n: number; }
+/** b = tahap yang sudah jadi (0–4), sisa = hari pengerjaan tahap berikutnya, sewa = hari sewa berikutnya */ export interface Kav { own: boolean; b: number; sisa: number; sewa: number; }
+export const paddy0 = (): Paddy => ({ own: false, s: 0, g: 0, w: 0, f: 0, r: 0, ripe: 0, crop: 0, n: 0 });
 export interface Prod { n: number; omzet: number; cost: number; } export interface TokoState { s: Record<string, number>; p: Record<string, number>; r: number; n: number; }
 export interface Loan { left: number; inst: number; due: number; n: number; a?: number; total?: number; tenor?: number; bunga?: number; start?: number; late?: number; }
 /** pesanan antar: proses → jalan → antar (kurir menunggu) → selesai, atau teras bila tidak ada yang menerima */
@@ -36,9 +40,10 @@ export const newSave = (): SaveData => ({
   v: 1, mode: 'cerita', name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 500000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
   inv: {}, needs: { energi: 92, lapar: 62, bersih: 48, sehat: 96, mood: 72 }, wudhu: false, prayed: [], prayTotal: 0,
   vehicle: 0, vpos: [18.6, 14.0, Math.PI], mpos: [-14.8, 1.5, Math.PI / 2], cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
-  sold: 0, omzet: 0, today: { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }, hist: [], rel: {}, regular: {}, chats: {}, unread: {}, pend: {}, talked: {}, ch: 1, flags: {}, missions: [], side: {}, carrying: null, notes: '', packages: [], news: [], ended: false,
+  sold: 0, omzet: 0, today: { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }, hist: [], rel: {}, regular: {}, chats: {}, unread: {}, pend: {}, talked: {}, ch: 1, flags: { eko: 2 }, missions: [], side: {}, carrying: null, notes: '', packages: [], news: [], ended: false,
   gud: { sabun: 4, odol: 6, bahan: 2 }, tas: { roti: 1 }, lots: {}, wear: { ban: 100, rem: 100, rantai: 100, badan: 100 }, reviews: [], stars: [0, 0, 0, 0, 0], mem: {}, cater: null, wx: ['cerah', 'cerah', 'cerah'], wxn: ['cerah', 'cerah', 'cerah'],
   st: { cust: 0, profit: 0, km: 0, cater: 0, serv: 0 }, ach: {}, tut: {}, staffLog: [], prod: {}, prodHari: {}, toko: {}, eco: 1, loanLog: [], loanPay: [], kirim: [], crew: {}, farm: { land: 0, plots: [], can: 0, sold: 0, got: {}, mk: 1 }, reqs: [],
+  sawah: [0, 1, 2, 3].map(paddy0), panen: { gabah: 0, sold: 0 }, pancing: { n: 0, w: {}, best: {}, tiket: 0, sold: 0 }, kav: [0, 1].map(() => ({ own: false, b: 0, sisa: 0, sewa: 0 })), tinggal: 0,
 });
 export interface Settings { lang: Lang; gfx: 'low' | 'medium' | 'high' | 'ultra'; res: number; shadow: 0 | 1 | 2; music: number; sfx: number; amb: number; azan: number; cam: number; ctl: number; }
 const SK = 'kks_settings'; const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
@@ -49,18 +54,19 @@ const loadS = (): Settings => { try { return { ...defS, ...JSON.parse(localStora
 export interface DialogUI { who: string; name: string; role?: string; text: string; opts?: string[]; color?: string; }
 export interface Order { id: number; npc: string; name: string; drink: string; patience: number; max: number; money: number; note?: string; }
 export interface Marker { id: string; x: number; y: number; icon: string; label: string; active: boolean; }
+export interface PancingUI { st: 'lempar' | 'tunggu' | 'gigit' | 'tarik' | 'dapat' | 'lepas'; ten: number; prog: number; msg: string; ikan?: string; kg?: number; umpan: number; }
 export interface UIState {
   screen: 'load' | 'intro' | 'menu' | 'game'; progress: number; d: SaveData; slot: number; set: Settings; touch: boolean; playing: boolean;
   panel: null | 'pause' | 'shop' | 'wardrobe' | 'stall' | 'storage' | 'house' | 'end'; shop: string; store: 'home' | 'cart'; phone: boolean; app: string | null; dialog: DialogUI | null; prompt: { label: string; icon: string } | null; toasts: { id: number; t: string; k: string }[];
   intro: { n: number; logo: boolean };
-  busy: string | null; busySkip: boolean; fade: number; title: { a: string; b: string } | null; stall: { open: boolean; orders: Order[]; cur: number | null; steps: string[]; fill: number; hold: string | null; msg: string } | null; riding: boolean; camMode: boolean; hud: number; inside: string | null; marks: Marker[]; bars: boolean; coach: null | { g: string; i: number; n: number; title: string; text: string; low: boolean };
+  busy: string | null; busySkip: boolean; fade: number; title: { a: string; b: string } | null; pancing: PancingUI | null; stall: { open: boolean; orders: Order[]; cur: number | null; steps: string[]; fill: number; hold: string | null; msg: string } | null; riding: boolean; camMode: boolean; hud: number; inside: string | null; marks: Marker[]; bars: boolean; coach: null | { g: string; i: number; n: number; title: string; text: string; low: boolean };
 }
-export const useStore = create<UIState>(() => ({ screen: 'load', progress: 0, d: newSave(), slot: 0, set: loadS(), touch: mobile, playing: false, panel: null, shop: 'koh', store: 'home', phone: false, app: null, dialog: null, prompt: null, toasts: [], busy: null, busySkip: false, fade: 1, title: null, intro: { n: 0, logo: false }, stall: null, riding: false, camMode: false, hud: 0, inside: null, marks: [], bars: false, coach: null }));
+export const useStore = create<UIState>(() => ({ screen: 'load', progress: 0, d: newSave(), slot: 0, set: loadS(), touch: mobile, playing: false, panel: null, shop: 'koh', store: 'home', phone: false, app: null, dialog: null, prompt: null, toasts: [], busy: null, busySkip: false, fade: 1, title: null, intro: { n: 0, logo: false }, stall: null, pancing: null, riding: false, camMode: false, hud: 0, inside: null, marks: [], bars: false, coach: null }));
 export const S = () => useStore.getState(); export const D = () => useStore.getState().d; export const put = (p: Partial<UIState>) => useStore.setState(p);
 /** Mode Bebas: syarat level, bab, dan reputasi tidak berlaku. */
 export const bebas = () => D().mode === 'bebas'; export const lvOk = (n = 0) => bebas() || D().level >= n; export const repOk = (n = 0) => bebas() || D().rep >= n;
 /** simpanan awal Mode Bebas: sepeda dan bahan sudah siap, modal lebih besar, cerita tidak dijalankan */
-export const newBebas = (): SaveData => ({ ...newSave(), mode: 'bebas', ch: 9, money: 2000000, vehicle: 1, vpos: [2.5, 11.2, Math.PI / 2], cartClean: 100, inv: { kompor: 1, gas: 8, biji: 8, gula: 8, air: 8, gelas: 10 }, flags: { first: 1 } });
+export const newBebas = (): SaveData => ({ ...newSave(), mode: 'bebas', ch: 9, money: 2000000, vehicle: 1, vpos: [2.5, 11.2, Math.PI / 2], cartClean: 100, inv: { kompor: 1, gas: 8, biji: 8, gula: 8, air: 8, gelas: 10 }, flags: { first: 1, eko: 2 } });
 /** Ubah data simpanan lalu beri tahu UI. */
 /** simpanan yang selalu terkini: mut() mengganti objeknya, jadi fungsi panjang yang memancing kejadian lain memakai ini */
 export const live = new Proxy({} as SaveData, { get: (_, k) => (D() as any)[k], set: (_, k, v) => { (D() as any)[k] = v; return true; } });
@@ -72,8 +78,12 @@ let tid = 0; export function toast(t: string, k = 'info') { const id = ++tid; pu
 /* ---- simpanan ---- */
 /** Simpanan lama: satu inventori dipecah, statistik diperkirakan dari catatan yang ada, tutorial dianggap selesai. */
 const PERSONAL = new Set(ITEMS.filter(i => i.cat === 'pribadi').map(i => i.id));
+/** Harga panen versi lama dihitung per lima buah; sekarang per kg atau per buah menurut harga pasar. */
+function eko(d: SaveData) {
+  if (d.flags?.eko >= 2) return; const F = ['jambu', 'rambutan', 'durian'], n0 = newSave().prices; for (const k of F) { d.prices[k] = n0[k]; if (k === 'durian') continue; const c = (b?: Record<string, number>) => { if (b?.[k]) b[k] = Math.max(1, Math.round(b[k] / 5)); }; for (const b of [d.inv, d.gud, d.tas, d.farm.got, ...Object.values(d.crew ?? {}).map(x => x.stok)]) c(b); if (d.lots?.[k]) d.lots[k] = d.lots[k].map(l => ({ ...l, q: l.q / 5 })); } d.flags = { ...d.flags, eko: 2 };
+}
 function migrate(j: any): SaveData {
-  const d: SaveData = { ...newSave(), ...j }; d.prices = { ...newSave().prices, ...d.prices };
+  const d: SaveData = { ...newSave(), ...j }; d.prices = { ...newSave().prices, ...d.prices }; d.flags = { ...(j.flags ?? {}) }; eko(d);
   /* pesanan versi lama belum mengenal toko dan kurir */ d.packages = (d.packages as any[]).map((p, i) => p.st ? p : { id: 900 + i, items: p.items, shop: 'koh', kur: 'reguler', fee: 3000, total: 0, at: p.at, st: p.ready ? 'teras' : 'proses', lok: 'rumah', d: d.day }); if (j.gud) return d;
   d.gud = {}; d.tas = {}; d.inv = {}; for (const k in j.inv ?? {}) (PERSONAL.has(k) ? d.gud : d.inv)[k] = j.inv[k];
   d.st = { cust: j.sold ?? 0, profit: (j.hist ?? []).reduce((a: number, h: any) => a + h.profit, 0) + (j.today?.omzet ?? 0) - (j.today?.cost ?? 0), km: 0, cater: 0, serv: 0 }; d.tut = { off: 1 }; d.wx = [d.weather, d.weather, d.weather]; return d;

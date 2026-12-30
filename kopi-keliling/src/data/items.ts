@@ -1,6 +1,7 @@
 import type { T3 } from './i18n';
-export interface Item { id: string; name: T3; desc: T3; price: number; cat: 'usaha' | 'alat' | 'pribadi' | 'kebun'; icon: string; size: number; pack: number; }
-const I = (id: string, icon: string, cat: Item['cat'], price: number, pack: number, size: number, name: T3, desc: T3): Item => ({ id, icon, cat, price, pack, size, name, desc });
+export interface Item { id: string; name: T3; desc: T3; price: number; cat: 'usaha' | 'alat' | 'pribadi' | 'kebun'; icon: string; size: number; pack: number; /** satuan yang ditampilkan */ unit?: T3; }
+const I = (id: string, icon: string, cat: Item['cat'], price: number, pack: number, size: number, name: T3, desc: T3, unit?: T3): Item => ({ id, icon, cat, price, pack, size, name, desc, unit });
+const KG: T3 = ['kg', 'kg', 'kg'], BH: T3 = ['buah', 'siki', 'pcs'], EK: T3 = ['ekor', 'ekor', 'fish'], PP: T3 = ['papan', 'papan', 'pods'];
 /** price = harga per kemasan, pack = jumlah satuan per kemasan, size = ruang simpan per kemasan */
 export const ITEMS: Item[] = [
   I('biji', '🫘', 'usaha', 18000, 20, 2, ['Biji Kopi', 'Siki Kopi', 'Coffee Beans'], ['20 porsi kopi', '20 porsi kopi', '20 coffee servings']),
@@ -32,15 +33,36 @@ export const ITEMS: Item[] = [
   I('obat', '💊', 'pribadi', 10000, 1, 1, ['Obat', 'Ubar', 'Medicine'], ['Kesehatan +35', 'Kaséhatan +35', 'Health +35']),
   I('vitamin', '🍊', 'pribadi', 8000, 1, 1, ['Vitamin', 'Vitamin', 'Vitamin'], ['Energi +15, Kesehatan +8', 'Tanaga +15, Kaséhatan +8', 'Energy +15, Health +8']),
   I('sapu', '🧹', 'pribadi', 15000, 1, 2, ['Alat Kebersihan', 'Parabot Beberesih', 'Cleaning Tools'], ['Untuk membersihkan gerobak dan rumah', 'Pikeun ngaberesihan gerobak jeung imah', 'For cleaning the cart and home']),
-  I('bibit_jambu', '🌱', 'kebun', 15000, 1, 1, ['Bibit Jambu', 'Binih Jambu', 'Guava Seedling'], ['Berbuah 3 hari', 'Buahan 3 poé', 'Fruits in 3 days']),
-  I('bibit_rambutan', '🌱', 'kebun', 28000, 1, 1, ['Bibit Rambutan', 'Binih Rambutan', 'Rambutan Seedling'], ['Berbuah 5 hari', 'Buahan 5 poé', 'Fruits in 5 days']),
-  I('bibit_durian', '🌱', 'kebun', 60000, 1, 1, ['Bibit Durian', 'Binih Duren', 'Durian Seedling'], ['Berbuah 7 hari', 'Buahan 7 poé', 'Fruits in 7 days']),
+  I('bibit_jambu', '🌱', 'kebun', 25000, 1, 1, ['Bibit Jambu', 'Binih Jambu', 'Guava Seedling'], ['Berbuah 3 hari', 'Buahan 3 poé', 'Fruits in 3 days']),
+  I('bibit_rambutan', '🌱', 'kebun', 35000, 1, 1, ['Bibit Rambutan', 'Binih Rambutan', 'Rambutan Seedling'], ['Berbuah 5 hari', 'Buahan 5 poé', 'Fruits in 5 days']),
+  I('bibit_durian', '🌱', 'kebun', 90000, 1, 1, ['Bibit Durian', 'Binih Duren', 'Durian Seedling'], ['Berbuah 7 hari', 'Buahan 7 poé', 'Fruits in 7 days']),
   I('pupuk', '🧺', 'kebun', 12000, 3, 1, ['Pupuk Kandang', 'Gemuk Kandang', 'Manure'], ['3 kali pupuk, tumbuh lebih cepat', '3 kali gemuk, leuwih gancang', '3 uses, faster growth']),
-  I('jambu', '🍐', 'usaha', 15000, 5, 1, ['Jambu', 'Jambu', 'Guava'], ['Hasil kebun, 5 buah', 'Hasil kebon, 5 siki', 'From the farm, 5 pieces']),
-  I('rambutan', '🍒', 'usaha', 35000, 5, 1, ['Rambutan', 'Rambutan', 'Rambutan'], ['Hasil kebun, 5 ikat', 'Hasil kebon, 5 beungkeut', 'From the farm, 5 bunches']),
-  I('durian', '🍈', 'usaha', 45000, 1, 1, ['Durian', 'Duren', 'Durian'], ['Hasil kebun, 1 buah', 'Hasil kebon, 1 siki', 'From the farm, 1 piece']),
+  I('bibit_alpukat', '🌱', 'kebun', 50000, 1, 1, ['Bibit Alpukat', 'Binih Alpuket', 'Avocado Seedling'], ['Berbuah 6 hari', 'Buahan 6 poé', 'Fruits in 6 days']),
+  I('bibit_pete', '🌱', 'kebun', 30000, 1, 1, ['Bibit Pete', 'Binih Peuteuy', 'Petai Seedling'], ['Berbuah 5 hari', 'Buahan 5 poé', 'Fruits in 5 days']),
+  I('benih_padi', '🌾', 'kebun', 15000, 1, 1, ['Benih Padi', 'Binih Paré', 'Rice Seed'], ['Cukup untuk satu petak sawah', 'Cukup keur sakotak sawah', 'Enough for one rice plot']),
+  /* hasil kebun dan sawah: harga eceran pasar per satuan */
+  I('jambu', '🍐', 'usaha', 18000, 1, .4, ['Jambu', 'Jambu', 'Guava'], ['Hasil kebun, per kg', 'Hasil kebon, per kg', 'From the farm, per kg'], KG),
+  I('rambutan', '🍒', 'usaha', 12000, 1, .4, ['Rambutan', 'Rambutan', 'Rambutan'], ['Hasil kebun, per kg', 'Hasil kebon, per kg', 'From the farm, per kg'], KG),
+  I('durian', '🍈', 'usaha', 65000, 1, 1, ['Durian', 'Duren', 'Durian'], ['Hasil kebun, per buah', 'Hasil kebon, per siki', 'From the farm, per fruit'], BH),
+  I('alpukat', '🥑', 'usaha', 30000, 1, .4, ['Alpukat', 'Alpuket', 'Avocado'], ['Hasil kebun, per kg', 'Hasil kebon, per kg', 'From the farm, per kg'], KG),
+  I('pete', '🫛', 'usaha', 6000, 1, .1, ['Pete', 'Peuteuy', 'Petai'], ['Hasil kebun, per papan', 'Hasil kebon, per papan', 'From the farm, per pod'], PP),
+  I('gabah', '🌾', 'kebun', 7000, 1, .15, ['Gabah', 'Gabah', 'Unhusked Rice'], ['Hasil sawah, per kg', 'Hasil sawah, per kg', 'From the rice field, per kg'], KG),
+  I('beras', '🍚', 'pribadi', 14500, 1, .2, ['Beras', 'Béas', 'Rice'], ['1 kg, untuk 5 kali masak', '1 kg, keur 5 kali masak', '1 kg, enough for 5 meals'], KG),
+  I('minyak', '🛢️', 'pribadi', 18000, 8, 1, ['Minyak Goreng', 'Minyak Goréng', 'Cooking Oil'], ['1 liter, 8 kali menumis', '1 liter, 8 kali numis', '1 liter, 8 uses']),
+  I('telur', '🥚', 'pribadi', 15000, 8, 1, ['Telur Ayam', 'Endog Hayam', 'Eggs'], ['½ kg, isi 8 butir', '½ kg, eusi 8 siki', '½ kg, 8 eggs']),
+  I('ayam', '🍗', 'pribadi', 20000, 1, .5, ['Ayam Potong', 'Hayam Potong', 'Chicken'], ['½ kg, untuk sekali masak', '½ kg, keur sakali masak', '½ kg, enough for one dish']),
+  I('sayur', '🥬', 'pribadi', 4000, 1, .3, ['Sayur Segar', 'Sayur Seger', 'Fresh Greens'], ['Satu ikat, untuk sekali tumis', 'Sabeungkeut, keur sakali numis', 'One bunch, enough to stir-fry once']),
+  I('nila', '🐟', 'pribadi', 10000, 1, .4, ['Ikan Nila', 'Lauk Nila', 'Tilapia'], ['Sekitar 3 ons per ekor', 'Kira-kira 3 ons saékor', 'About 300 g each'], EK),
+  I('lele', '🐟', 'pribadi', 5000, 1, .3, ['Ikan Lele', 'Lauk Lélé', 'Catfish'], ['Sekitar 2 ons per ekor', 'Kira-kira 2 ons saékor', 'About 180 g each'], EK),
+  I('mas', '🐠', 'pribadi', 19000, 1, .5, ['Ikan Mas', 'Lauk Emas', 'Carp'], ['Sekitar ½ kg per ekor', 'Kira-kira ½ kg saékor', 'About 500 g each'], EK),
+  I('gurame', '🐟', 'pribadi', 35000, 1, .5, ['Ikan Gurame', 'Lauk Guramé', 'Gourami'], ['Sekitar 6 ons per ekor', 'Kira-kira 6 ons saékor', 'About 600 g each'], EK),
+  I('ikangoreng', '🍤', 'usaha', 11000, 1, .4, ['Ikan Goreng', 'Lauk Goréng', 'Fried Fish'], ['Kenyang +50, atau dijual di lapak', 'Seubeuh +50, atawa dijual di lapak', 'Fullness +50, or sell at the stall'], EK),
+  I('joran', '🎣', 'kebun', 85000, 1, 1, ['Joran Pancing', 'Jeujeur', 'Fishing Rod'], ['Joran lengkap dengan kail dan kumbul', 'Jeujeur lengkep jeung useup', 'Rod with line, hook and float']),
+  I('umpan', '🪱', 'kebun', 5000, 10, .5, ['Umpan Pelet', 'Eupan Pélét', 'Fish Bait'], ['10 kali lempar', '10 kali alung', '10 casts']),
 ];
 export const ITEM: Record<string, Item> = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+/** jumlah beserta satuannya, dalam tiga bahasa */
+export const qty = (id: string, n: number): T3 => { const u = ITEM[id].unit ?? BH, q = String(Math.round(n * 10) / 10); return [`${q.replace('.', ',')} ${u[0]}`, `${q.replace('.', ',')} ${u[1]}`, `${q} ${u[2]}`]; };
 export interface Outfit { id: string; name: T3; price: number; desc: T3; acc: string[]; hideJacket?: boolean; tint?: string; }
 /** Pakaian dasar buatan Anda selalu tersedia; pilihan lain hanya aksesori di atas model asli. */
 export const OUTFITS: Outfit[] = [
@@ -64,7 +86,7 @@ export const DRINKS: Drink[] = [
 ];
 const Fd = (id: string, base: number, cat: 'makan' | 'buah', color: string): Drink => ({ id, name: ITEM[id].name, base, steps: [id], use: { [id]: 1 }, cold: false, color, cat });
 /** makanan pendamping dan hasil kebun: cukup diambil lalu disajikan */
-export const FOODS: Drink[] = [Fd('rotijual', 4000, 'makan', '#c98a45'), Fd('keripik', 3000, 'makan', '#d8b25a'), Fd('jambu', 3000, 'buah', '#b9cf6a'), Fd('rambutan', 7000, 'buah', '#b8302a'), Fd('durian', 45000, 'buah', '#8b8f3a')];
+export const FOODS: Drink[] = [Fd('rotijual', 4000, 'makan', '#c98a45'), Fd('keripik', 3000, 'makan', '#d8b25a'), Fd('ikangoreng', 15000, 'makan', '#b9722e'), Fd('jambu', 18000, 'buah', '#b9cf6a'), Fd('rambutan', 12000, 'buah', '#b8302a'), Fd('durian', 65000, 'buah', '#8b8f3a'), Fd('alpukat', 30000, 'buah', '#4f6b2f'), Fd('pete', 6000, 'buah', '#5f9a3c')];
 export const PRODUCTS = [...DRINKS, ...FOODS]; export const isFood = (d: Drink) => d.cat === 'makan' || d.cat === 'buah';
 export const CATN: Record<Drink['cat'], T3> = { trad: ['Tradisional', 'Tradisional', 'Traditional'], mod: ['Modern', 'Modern', 'Modern'], makan: ['Roti & Camilan', 'Roti & Opieun', 'Bread & Snacks'], buah: ['Hasil Kebun', 'Hasil Kebon', 'Farm Fruit'] };
 /** lama pembuatan (detik) menurut jumlah langkah; dipakai karyawan dan ditampilkan di daftar menu */

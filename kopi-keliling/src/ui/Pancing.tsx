@@ -1,0 +1,12 @@
+import { useEffect } from 'react'; import { useStore } from '../state/store'; import { tr, rp } from '../data/i18n'; import { pancingTekan, pancingStop } from '../systems/pancing'; import { namaIkan, beliIkan } from '../data/ikan'; import { ITEM } from '../data/items'; import { useBye } from './bye';
+/** Panel mancing: satu tombol besar, tegangan senar, dan jarak ikan. Kejadiannya sendiri di kolam 3D. */
+export function PancingPanel() {
+  const p = useStore(s => s.pancing)!, bye = useBye<HTMLDivElement>();
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (!['Space', 'KeyE', 'Enter', 'Escape'].includes(e.code)) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') { if (e.type === 'keydown') pancingStop(); return; } if (!e.repeat) pancingTekan(e.type === 'keydown'); }, up = () => pancingTekan(false); addEventListener('keydown', k, true); addEventListener('keyup', k, true); addEventListener('pointerup', up); addEventListener('blur', up); return () => { removeEventListener('keydown', k, true); removeEventListener('keyup', k, true); removeEventListener('pointerup', up); removeEventListener('blur', up); }; }, []);
+  const act = p.st === 'tarik', dp = p.st === 'dapat', c = p.ten > .82 ? '#ff5d6c' : p.ten > .6 ? '#ffc83d' : '#58d68d';
+  return <div className={'panc ' + p.st} ref={bye}>
+    {dp && p.ikan && <div className="panc-ik"><b>{ITEM[p.ikan].icon} {tr(namaIkan(p.ikan))}</b><span>{p.kg!.toLocaleString('id-ID')} kg · {rp(Math.round(p.kg! * beliIkan(p.ikan) / 100) * 100)}</span><small>{p.msg}</small></div>}
+    {act && <div className="panc-g"><label><small>{tr(['Tegangan', 'Tegangan', 'Tension'])}</small><u><i style={{ width: `${Math.min(100, p.ten * 100)}%`, background: c }} /></u></label><label><small>{tr(['Jarak', 'Jarak', 'Distance'])}</small><u><i style={{ width: `${p.prog * 100}%`, background: '#58b7ff' }} /></u></label></div>}
+    {!dp && <p className={p.st === 'gigit' ? 'hot' : ''}>{p.msg}</p>}
+    <div className="panc-b"><span className="ump">🪱 {p.umpan}</span><button id="pancing-aksi" className={'btn gold big' + (p.st === 'gigit' ? ' hot' : '')} disabled={p.st === 'lempar' || p.st === 'lepas'} onPointerDown={e => { e.preventDefault(); pancingTekan(true); }}>{dp ? tr(['Lempar Lagi', 'Alungkeun Deui', 'Cast Again']) : act ? tr(['Tahan: Gulung', 'Tahan: Gulung', 'Hold: Reel']) : tr(['Sentak', 'Sentak', 'Strike'])}</button><button id="pancing-selesai" className="btn sm" onClick={pancingStop}>{tr(['Selesai', 'Réngsé', 'Finish'])}</button></div></div>;
+}

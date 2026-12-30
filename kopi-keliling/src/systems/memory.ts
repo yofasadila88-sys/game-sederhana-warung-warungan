@@ -18,7 +18,7 @@ function recall(id: string): T3 | null { const m = (D().mem[id] ?? []).find(x =>
 /** tanggapan atas keadaan saat ini */
 function mood(id: string): T3 | null {
   const d = D(), h = d.min / 60, o: T3[] = []; const last = d.flags['seen_' + id] ?? d.day;
-  if (id === 'bukos' && !d.up.rumah && d.day > d.rentDue) return ['Kontrakannya sudah lewat jatuh tempo, Nak. Ibu tunggu ya.', 'Kontrakan geus liwat waktuna, Jang. Diantosan nya.', 'The rent is overdue, dear. I am waiting.'];
+  if (id === 'bukos' && !d.up.rumah && !d.tinggal && d.day > d.rentDue) return ['Kontrakannya sudah lewat jatuh tempo, Nak. Ibu tunggu ya.', 'Kontrakan geus liwat waktuna, Jang. Diantosan nya.', 'The rent is overdue, dear. I am waiting.'];
   if (d.needs.bersih < 22) return ['Mas, maaf ya… sudah mandi belum hari ini?', 'Kang, punten nya… parantos mandi can dinten ieu?', 'Sorry, but… have you showered today?']; if (d.needs.energi < 15) return ['Wajahnya capek sekali. Istirahat dulu, Mas.', 'Rarayna cape pisan. Istirahat heula, Kang.', 'You look exhausted. Get some rest.'];
   if (d.day - last >= 4) return ['Lama tidak mengobrol! Ke mana saja, Mas?', 'Lila teu ngobrol! Ka mana waé, Kang?', 'Long time no talk! Where have you been?'];
   if (d.weather === 'hujan') o.push(['Hujannya awet. Hati-hati, jalan licin.', 'Hujanna awét. Ati-ati, jalan leueur.', 'The rain keeps going. Careful, the road is slippery.']); if (h >= 19) o.push(['Belum pulang, Mas? Sudah malam.', 'Can mulih, Kang? Geus peuting.', 'Not home yet? It is late.']); if (d.vehicle && d.cartClean < 30) o.push(['Gerobaknya agak kusam, Mas. Dibersihkan dulu biar laris.', 'Gerobakna rada kucel, Kang. Beresihan heula sangkan laris.', 'Your cart looks dull. A clean one sells better.']);

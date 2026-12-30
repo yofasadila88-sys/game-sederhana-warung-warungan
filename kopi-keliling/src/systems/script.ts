@@ -37,6 +37,8 @@ export class Scene {
   sfx(n: string) { if (!skipped) sfx(n); }
   /** jalankan f berulang selama adegan (mis. suara langkah kerja) */
   every(s: number, f: () => void) { const t = setInterval(() => { if (!skipped) f(); }, s * 1000); const c = () => clearInterval(t); this.temp.push(c); return c; }
+  /** jalankan f tiap bingkai gambar sampai dihentikan atau adegan selesai */
+  each(f: (dt: number) => void) { let on = true; const c = () => { on = false; }; const g = () => { if (!on) return; if (!skipped) f(lastDt); fr.push(g); }; fr.push(g); this.temp.push(c); return c; }
   cleanup() { this.temp.forEach(f => f()); this.temp = []; this.props.forEach(o => o.removeFromParent()); this.props = []; }
 }
 let lastDt = .016, fr: (() => void)[] = []; const frame = () => new Promise<void>(r => fr.push(r)); export function tickFrame(dt: number) { lastDt = dt; const f = fr; fr = []; f.forEach(x => x()); }

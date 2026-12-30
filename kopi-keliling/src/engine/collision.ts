@@ -4,7 +4,7 @@ export interface Box { x0: number; z0: number; x1: number; z1: number; y0: numbe
 export const boxes: Box[] = (world.colliders as number[][]).map(([x0, z0, x1, z1, y0, y1]) => ({ x0, z0, x1, z1, y0, y1 }));
 const floors = world.floors as number[][];
 export const addBox = (b: Box) => { boxes.push(b); return b; };
-export const addFloor = (f: number[]) => { floors.push(f); };
+export const addFloor = (f: number[]) => { floors.push(f); return f; }; export const dropFloor = (f: number[]) => { const i = floors.indexOf(f); if (i >= 0) floors.splice(i, 1); };
 /** petak sawah yang lebih rendah dari jalan */
 export const SAWAH: [number, number, number, number][] = [[38.6, 12.2, 49.6, 18.6], [51, 12.2, 62, 18.6], [38.6, 20, 49.6, 26.4], [51, 20, 62, 26.4]];
 export function floorY(x: number, z: number) { let y = 0; if (x > 38 && z > 12) for (const s of SAWAH) if (x > s[0] && x < s[2] && z > s[1] && z < s[3]) y = -.13; for (const f of floors) if (x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3] && f[4] > y) y = f[4]; return y; }

@@ -11,7 +11,7 @@ export function needs(o: Partial<Record<'energi' | 'lapar' | 'bersih' | 'sehat' 
 export const rel = (id: string, n: number) => mut(d => { d.rel[id] = clamp((d.rel[id] ?? 20) + n); });
 export const drinkMenu = (): Drink[] => DRINKS.filter(d => lv('mesin') >= (d.mesin ?? 0) && lv('menu') >= (d.menu ?? 0));
 /** roti dan camilan mulai Level 2; hasil kebun muncul setelah pernah dipanen atau ada di gerobak */
-export const foodMenu = (): Drink[] => FOODS.filter(d => d.cat === 'makan' ? lvOk(2) : (D().farm.got[d.id] ?? 0) > 0 || inCart(d.id) > 0);
+export const foodMenu = (): Drink[] => FOODS.filter(d => d.id === 'ikangoreng' ? inCart(d.id) > 0 : d.cat === 'makan' ? lvOk(2) : (D().farm.got[d.id] ?? 0) > 0 || inCart(d.id) > 0);
 export const sellMenu = (): Drink[] => [...drinkMenu(), ...foodMenu()];
 /** catat penjualan per produk untuk laporan keuntungan */
 export function logSale(id: string, n: number, omzet: number, cost: number) { mut(d => { for (const k of ['prod', 'prodHari'] as const) { const p = d[k][id] ?? { n: 0, omzet: 0, cost: 0 }; d[k] = { ...d[k], [id]: { n: p.n + n, omzet: p.omzet + omzet, cost: p.cost + cost } }; } }); }

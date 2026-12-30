@@ -50,6 +50,7 @@ export function drawMenu(rows: [string, number][]) {
 }
 /** papan lipat di depan toko dan bengkel: BUKA hijau, TUTUP merah */
 export const hoursTexture = (open: boolean, hours: string) => make(256, 320, (g, w, h) => { g.fillStyle = open ? '#1d6b42' : '#9d2a22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff3d6'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); text(g, open ? 'BUKA' : 'TUTUP', w / 2, h * .4, h * .24, '#fff3d6', FONT, 700, w * .8); text(g, hours, w / 2, h * .7, h * .1, '#fff3d6', UI, 700, w * .8); });
+export const boardTexture = (a: string, b: string) => make(568, 256, board('#3f5a24', '#fff3cf', a, b));
 const cache = new Map<string, THREE.Texture>();
 const defs: Record<string, [number, number, Draw]> = {
   sign_kopi: [768, 384, kopi],
@@ -64,7 +65,7 @@ const defs: Record<string, [number, number, Draw]> = {
   sign_bengkel: [1200, 82, (g, w, h) => { g.fillStyle = '#c02a22'; g.fillRect(0, 0, w, h); text(g, 'BENGKEL PAK DARMO', w * .32, h * .56, h * .8, '#fff'); text(g, 'Sepeda • Motor • Gerobak', w * .78, h * .53, h * .42, '#ffe08a', UI, 700); }],
   sign_adie: [900, 158, board('#8a1f1f', '#ffe08a', 'GROSIR MAS ADIE', 'Borongan makin banyak makin murah')],
   sign_erna: [800, 162, board('#1f6b45', '#fff3d6', 'WARUNG BU ERNA', 'Roti • Jajanan • Kebutuhan Harian')],
-  sign_bibit: [700, 160, board('#2f5d1f', '#fff3d6', 'TOKO BIBIT SUBUR', 'Durian • Rambutan • Jambu')],
+  sign_bibit: [700, 160, board('#2f5d1f', '#fff3d6', 'TOKO BIBIT SUBUR', 'Buah • Alpukat • Pete • Padi')],
   sign_kebun: [512, 230, board('#3f2a17', '#ffe7ae', 'LAHAN KEBUN', 'Hubungi Pak RT')],
   sign_dijual: [512, 270, board('#f6efe0', '#b3261e', 'DIJUAL', 'Rumah siap huni • Pak Haji Umar')],
   sign_gapura: [1400, 140, board('#5a3019', '#ffe7ae', 'SELAMAT DATANG DI KAMPUNG MELATI')],

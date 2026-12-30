@@ -1,3 +1,4 @@
+import { own, at4 } from './home';
 import { holdBit } from '../world/bits'; import { D, S, mut, toast, type Part } from '../state/store'; import { tr, rp, type T3 } from '../data/i18n'; import { G, on, emit, clamp } from './ctx'; import { money, xp, rel } from './economy'; import { ask, say } from './dialogue'; import { scene } from './script'; import { pt } from '../world/village'; import { sfx } from '../engine/audio'; import { zoneNear } from './business'; import { zoneOpen, zoneLock } from './reputation'; import { UPG } from '../data/items'; import { news } from './time';
 /** Kondisi kendaraan: aus karena dipakai, bisa rusak, dan diservis di bengkel. */
 export const PARTS: Part[] = ['ban', 'rem', 'rantai', 'badan'];
@@ -23,7 +24,7 @@ on('loaded', () => { warn = {}; for (const p of PARTS) warn[p] = D().wear[p] <= 
 /** sepeda pertama adalah barang bekas; kendaraan berikutnya baru */
 on('upgrade', x => { if (x.id !== 'kendaraan') return; mut(d => { d.wear = x.l === 1 ? { ban: 82, rem: 88, rantai: 78, badan: 85 } : { ban: 100, rem: 100, rantai: 100, badan: 100 }; }); warn = {}; applyWear(); });
 /* ---------- parkir ---------- */
-const HOMEP = (): [number, number] => D().up.rumah ? [28, 1] : [-10, 1.5]; export const nearHome = () => { const p = G.veh.root.position, [x, z] = HOMEP(); return Math.hypot(p.x - x, p.z - z) < 10; };
+const HOMEP = (): [number, number] => own() ? [at4(28, 0, 1)[0], at4(28, 0, 1)[2]] : [-10, 1.5]; export const nearHome = () => { const p = G.veh.root.position, [x, z] = HOMEP(); return Math.hypot(p.x - x, p.z - z) < 10; };
 export const nearShop = () => { const p = G.veh.root.position, b = pt('bengkel_orang'); return Math.hypot(p.x - b[0], p.z - b[2]) < 11; };
 export function parkInfo(): { t: string; ok: boolean } { const p = G.veh.root.position, z = zoneNear(p.x, p.z); if (z) return zoneOpen(z.id) ? { t: tr(['Titik jualan: {z}. Dekati gerobak untuk buka lapak', 'Tempat jualan: {z}. Deukeutan gerobak pikeun muka lapak', 'Selling spot: {z}. Walk to the cart to open'], { z: tr(z.name) }), ok: true } : { t: zoneLock(z.id), ok: false }; if (nearHome()) return { t: tr(['Parkir aman di dekat rumah', 'Parkir aman deukeut imah', 'Safely parked near home']), ok: true }; if (nearShop()) return { t: tr(['Parkir di bengkel. Bicara dengan Pak Darmo untuk servis', 'Parkir di béngkél. Ngobrol jeung Pak Darmo keur sérvis', 'Parked at the workshop. Talk to Pak Darmo for service']), ok: true }; return { t: tr(['Parkir sementara. Malam hari lebih aman di dekat rumah', 'Parkir samentara. Peuting leuwih aman deukeut imah', 'Temporary parking. Overnight, park near home']), ok: true }; }
 on('park', () => { const i = parkInfo(); setTimeout(() => toast(i.t, i.ok ? 'info' : 'bad'), 400); });
