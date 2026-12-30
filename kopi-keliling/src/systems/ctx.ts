@@ -1,6 +1,6 @@
-import type { Fx } from '../engine/fx'; import type { Gfx } from '../engine/gfx'; import type { CamRig } from '../engine/camera'; import type { Char } from '../engine/char'; import type { Village } from '../world/village'; import type { Vehicle } from '../world/vehicle'; import type { Player } from './player'; import type { NpcSystem } from './npc';
+import type { Fx } from '../engine/fx'; import type { Gfx } from '../engine/gfx'; import type { CamRig } from '../engine/camera'; import type { Char } from '../engine/char'; import type { Village } from '../world/village'; import type { Vehicle, Moto } from '../world/vehicle'; import type { Player } from './player'; import type { NpcSystem } from './npc';
 /** Konteks bersama antarsistem. Setiap sistem tetap di berkasnya sendiri. */
-export interface Ctx { gfx: Gfx; cam: CamRig; vil: Village; veh: Vehicle; egi: Char; player: Player; npcs: NpcSystem; fx: Fx; ready: boolean; }
+export interface Ctx { gfx: Gfx; cam: CamRig; vil: Village; veh: Vehicle; /** motor pribadi */ moto: Moto; egi: Char; player: Player; npcs: NpcSystem; fx: Fx; ready: boolean; }
 export const G = {} as Ctx;
 type H = (d?: any) => void; const hs: Record<string, H[]> = {};
 /** Bus peristiwa: sistem saling memberi kabar tanpa saling mengimpor. */

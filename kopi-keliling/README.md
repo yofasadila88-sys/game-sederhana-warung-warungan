@@ -34,7 +34,7 @@ npm test          # uji otomatis hasil build (butuh Playwright)
 | Folder | Isi |
 |---|---|
 | `src/engine` | Render, kamera, input, audio, animasi, tabrakan, pencarian jalan, langit |
-| `src/world` | Kampung dan kendaraan |
+| `src/world` | Kampung, kendaraan jualan, dan motor pribadi Egi (`Moto`; modelnya dari `blender/build_crf.py`) |
 | `src/systems` | Pemain, NPC, dialog, interaksi, bisnis, ekonomi, pesanan, waktu, ibadah, misi, cerita, chat |
 | `src/scenes` | Sinematik pembuka, latar menu, adegan tamat |
 | `src/ui` | HUD, menu, dialog, panel, dan 23 aplikasi HP (`ui/phone`) |

@@ -5,7 +5,7 @@ import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; imp
 /** Pemuat aset dengan progres nyata (berdasarkan byte yang diterima). */
 export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; clip: (n: string) => THREE.AnimationClip | undefined; }
 export const A = {} as Assets;
-const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, tambahan: 900, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
+const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, tambahan: 900, kendaraan: 1781, crf: 700, alam: 260, properti: 256, panda: 150 };
 const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan'];
 /** build "halaman": model dikemas {"b64":"..."} untuk hosting yang tidak melayani .glb */
 const PAGE = import.meta.env.MODE === 'halaman';
@@ -20,7 +20,7 @@ async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<
   } catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
 }
 export async function loadAssets(light: boolean, on: (p: number) => void) {
-  const eg = light ? 'egi_ringan' : 'egi', names = [eg, 'npc', 'anto', ...AO, 'kendaraan', 'alam', 'properti', 'panda']; const got: Record<string, number> = {}, total = names.reduce((a, n) => a + SIZE[n] * 1024, 0);
+  const eg = light ? 'egi_ringan' : 'egi', names = [eg, 'npc', 'anto', ...AO, 'kendaraan', 'crf', 'alam', 'properti', 'panda']; const got: Record<string, number> = {}, total = names.reduce((a, n) => a + SIZE[n] * 1024, 0);
   const upd = () => on(Math.min(.86, Object.values(got).reduce((a, b) => a + b, 0) / total * .86)); const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const fonts = ["700 20px 'Baloo 2'", "600 20px 'Baloo 2'", "700 20px 'Plus Jakarta Sans'", "600 20px 'Plus Jakarta Sans'"].map(f => document.fonts.load(f).catch(() => []));
   const res = await Promise.all(names.map(async n => { const b = await fetchBuf(n, x => { got[n] = x; upd(); }); return L.parseAsync(b, ''); })); await Promise.all(fonts); on(.88); await nap();

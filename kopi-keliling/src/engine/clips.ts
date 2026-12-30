@@ -98,12 +98,12 @@ export function mergeArms(rig: Rig, legs: THREE.AnimationClip, arms: THREE.Anima
   return new THREE.AnimationClip(name, legs.duration, [...legs.tracks.filter(t => !isArm(t.name)), ...a]);
 }
 /** Pose mengendarai: dihitung tiap frame supaya kaki mengikuti pedal dan tangan mengikuti setang. */
-export interface RideSpec { seat: V3; hand: V3; bb?: V3; foot?: V3; pedal?: boolean; inside?: boolean; }
+export interface RideSpec { seat: V3; hand: V3; bb?: V3; foot?: V3; pedal?: boolean; inside?: boolean; /** hand = pergelangan di belakang setang, telapak rata menggenggam */ grip?: V3; /* [tinggi poros, z poros, kemiringan] */ }
 export function ridePose(r: RideSpec, crank: number, steer: number, lean: number): Pose {
   const [hx, hy, hz] = r.hand, s = steer * .5, off = r.inside ? r.seat[0] : 0; const hip: V3 = [r.seat[0], r.seat[1] + .075, r.seat[2] + .02];
   const p = P({ hip, hipR: [r.inside ? -8 : 10, 0, lean * 3], sp: r.inside ? 4 : 12, hd: [r.inside ? 0 : -10, steer * 25, 0], cL: .95, cR: .95, aL: 1, aR: 1 });
   p.hL = [off + hx * Math.cos(s) , hy + (r.inside ? S(s) * .05 : 0), hz - S(s) * hx * (r.inside ? 0 : 1)]; p.hR = [off - hx * Math.cos(s), hy - (r.inside ? S(s) * .05 : 0), hz + S(s) * hx * (r.inside ? 0 : 1)];
-  p.dL = [-.1, -.35, 1]; p.dR = [.1, -.35, 1]; p.nL = [-.25, -1, 0]; p.nR = [.25, -1, 0]; p.eL = [.6, -.7, -.3]; p.eR = [-.6, -.7, -.3];
+  const dy = r.grip ? -.12 : -.35; p.dL = [-.1, dy, 1]; p.dR = [.1, dy, 1]; p.nL = [-.25, -1, 0]; p.nR = [.25, -1, 0]; if (r.grip) { const [py, pz, rk] = r.grip, ax = new THREE.Vector3(0, Math.cos(rk), -S(rk)), tw = (v: V3, o = true): V3 => { const q = new THREE.Vector3(v[0], v[1] - (o ? py : 0), v[2] - (o ? pz : 0)).applyAxisAngle(ax, steer); return [q.x, q.y + (o ? py : 0), q.z + (o ? pz : 0)]; }; p.hL = tw([hx, hy, hz]); p.hR = tw([-hx, hy, hz]); p.dL = tw([-.1, dy, 1], false); p.dR = tw([.1, dy, 1], false); p.nL = tw(p.nL as V3, false); p.nR = tw(p.nR as V3, false); } p.eL = [.6, -.7, -.3]; p.eR = [-.6, -.7, -.3];
   if (r.pedal && r.bb) { const f = (sg: number): V3 => { const a = crank + (sg > 0 ? 0 : Math.PI); return [sg * .125, r.bb![1] + Math.cos(a) * .165 + .115, r.bb![2] + S(a) * .165 - .07]; }; p.fL = f(1); p.fR = f(-1); p.pL = [10 + 12 * S(crank), 0, 0]; p.pR = [10 - 12 * S(crank), 0, 0]; p.kL = [.18, .2, 1]; p.kR = [-.18, .2, 1]; }
   else if (r.foot) { p.fL = [off + r.foot[0], r.foot[1] + .07, r.foot[2]]; p.fR = [off - r.foot[0], r.foot[1] + .07, r.foot[2]]; p.kL = [.2, .5, 1]; p.kR = [-.2, .5, 1]; }
   return p;

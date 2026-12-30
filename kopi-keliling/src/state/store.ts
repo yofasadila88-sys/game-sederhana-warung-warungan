@@ -8,7 +8,7 @@ export interface SaveData {
   v: 1; /** cerita = delapan bab; bebas = tanpa cerita, semua fitur terbuka */ mode: Mode; name: string; day: number; min: number; weather: 'cerah' | 'berawan' | 'hujan'; pos: [number, number, number, number]; playSec: number; savedAt: number;
   money: number; saving: number; loan: null | Loan; rentDue: number; late: number; tx: Tx[]; inv: Record<string, number>;
   needs: { energi: number; lapar: number; bersih: number; sehat: number; mood: number }; wudhu: boolean; prayed: string[]; prayTotal: number;
-  vehicle: number; vpos: [number, number, number]; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
+  vehicle: number; vpos: [number, number, number]; /** letak motor pribadi */ mpos: [number, number, number]; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
   sold: number; omzet: number; today: { sold: number; omzet: number; cost: number; served: number; happy: number }; hist: { d: number; omzet: number; profit: number; sold: number }[];
   rel: Record<string, number>; regular: Record<string, number>; chats: Record<string, ChatMsg[]>; unread: Record<string, number>; pend: Record<string, string>; talked: Record<string, number>;
   ch: number; flags: Record<string, any>; missions: Mission[]; side: Record<string, number>; carrying: string | null; notes: string; packages: Pkg[]; news: { t: T3; d: number }[]; ended: boolean;
@@ -35,7 +35,7 @@ export interface Cater { npc: string; drink: string; n: number; by: number; pay:
 export const newSave = (): SaveData => ({
   v: 1, mode: 'cerita', name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 500000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
   inv: {}, needs: { energi: 92, lapar: 62, bersih: 48, sehat: 96, mood: 72 }, wudhu: false, prayed: [], prayTotal: 0,
-  vehicle: 0, vpos: [18.6, 14.0, Math.PI], cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
+  vehicle: 0, vpos: [18.6, 14.0, Math.PI], mpos: [-14.8, 1.5, Math.PI / 2], cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
   sold: 0, omzet: 0, today: { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }, hist: [], rel: {}, regular: {}, chats: {}, unread: {}, pend: {}, talked: {}, ch: 1, flags: {}, missions: [], side: {}, carrying: null, notes: '', packages: [], news: [], ended: false,
   gud: { sabun: 4, odol: 6, bahan: 2 }, tas: { roti: 1 }, lots: {}, wear: { ban: 100, rem: 100, rantai: 100, badan: 100 }, reviews: [], stars: [0, 0, 0, 0, 0], mem: {}, cater: null, wx: ['cerah', 'cerah', 'cerah'], wxn: ['cerah', 'cerah', 'cerah'],
   st: { cust: 0, profit: 0, km: 0, cater: 0, serv: 0 }, ach: {}, tut: {}, staffLog: [], prod: {}, prodHari: {}, toko: {}, eco: 1, loanLog: [], loanPay: [], kirim: [], crew: {}, farm: { land: 0, plots: [], can: 0, sold: 0, got: {}, mk: 1 }, reqs: [],

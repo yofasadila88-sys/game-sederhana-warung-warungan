@@ -16,6 +16,6 @@ if (process.argv[2] !== '--world' && !only) for (const [name, size, ratio] of [[
   if (ratio) await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: .0012 }));
   await save(d, `public/models/${name}.glb`);
 }
-const W = { colliders: [], floors: [], points: {}, vehicles: JSON.parse(fs.readFileSync('blender/data_kendaraan.json')), groups: {} };
+const W = { colliders: [], floors: [], points: {}, vehicles: { ...JSON.parse(fs.readFileSync('blender/data_kendaraan.json')), ...JSON.parse(fs.readFileSync('blender/data_crf.json')) }, groups: {} };
 for (const n of ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan']) { const j = JSON.parse(fs.readFileSync(`blender/data_${n}.json`)); W.colliders.push(...j.colliders); W.floors.push(...j.floors); Object.assign(W.points, j.points); }
 fs.writeFileSync('src/data/world.json', JSON.stringify(W));

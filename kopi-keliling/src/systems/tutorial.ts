@@ -20,7 +20,7 @@ export const GROUPS: Group[] = [
     { t: ['Buka Misi untuk melihat tujuan dan misi harian', 'Buka Misi pikeun ningali tujuan jeung misi poéan', 'Open Missions to see your goals and daily missions'], ok: () => S().app === 'misi' },
     { t: ['Tutup HP lewat garis di bawahnya', 'Tutup HP liwat garis di handapna', 'Close the phone with the bar at its bottom'], ok: () => !S().phone }] },
   { id: 'sepeda', name: ['Kendaraan & parkir', 'Tutumpakan & parkir', 'Vehicle & parking'], when: () => D().vehicle > 0, steps: [
-    { t: ['Dekati sadel sepeda, lalu pilih Naik Kendaraan', 'Deukeutan sadel sapédah, tuluy pilih Tumpak', 'Walk to the saddle and choose Ride'], ok: () => S().riding || f('ride') > 0 },
+    { t: ['Dekati sadel sepeda, lalu pilih Naik Kendaraan', 'Deukeutan sadel sapédah, tuluy pilih Tumpak', 'Walk to the saddle and choose Ride'], ok: () => G.veh.ridden || f('ride') > 0 },
     { t: ['Pelankan, lalu pilih Turun & Parkir di titik jualan', 'Launan, tuluy pilih Turun & Parkir di tempat jualan', 'Slow down, then choose Park at a selling spot'], ok: () => !S().riding && did('park') || f('parkir') > 0 }] },
   { id: 'belanja', name: ['Belanja', 'Balanja', 'Shopping'], when: () => D().ch >= 3 && f('t_koh') > 0, steps: [
     { t: ['Bicara dengan Koh Liem, pilih Belanja', 'Ngobrol jeung Koh Liem, pilih Balanja', 'Talk to Koh Liem and choose Buy goods'], ok: () => S().panel === 'shop' || !!D().flags.box || did('buy') },

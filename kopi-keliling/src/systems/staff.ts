@@ -56,7 +56,7 @@ on('dayEnd', () => { payday(); logDay(); if (D().flags.antoHadir && hired()) mut
 /* ---------- jaga lapak ---------- */
 const pace = () => [0, 1, 1.25, 1.5][speed()] * (D().flags.antoBonus === D().day ? 1.2 : 1) * (D().flags.antoSemangat === D().day ? 1.1 : 1);
 interface Buyer { w: Walker; drink: string; slot: number; st: 'come' | 'wait' | 'served'; t: number; } let buyers: Buyer[] = [], nextB = 4, making = 0, cur: Buyer | null = null, warned = '';
-const cartZone = () => { const v = G.veh, z = D().vehicle && !v.ridden && !S().riding ? zoneNear(v.root.position.x, v.root.position.z, 5) : null; return z && zoneOpen(z.id) ? z : null; };
+const cartZone = () => { const v = G.veh, z = D().vehicle && !v.ridden ? zoneNear(v.root.position.x, v.root.position.z, 5) : null; return z && zoneOpen(z.id) ? z : null; };
 const canSell = () => have('kompor') && have('gas') && have('gelas') && have('air') && drinkMenu().some(d => stockFor(d) > 0);
 export const guarding = () => { const n = G.npcs.get(ID); return onDuty() && duty() === 'jaga' && !!cartZone() && !S().stall && !!n && !n.path.length && !n.busy && n.dist(...opSpot(0)) < .7; };
 function go(b: Buyer) { const w = b.w; w.ch.hold(null); w.busy = false; void w.go(w.pos.x > 0 ? 40 : -40, 5 + Math.random() * 2.4).then(() => w.show(false)); }
