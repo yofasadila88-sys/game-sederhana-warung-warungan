@@ -37,7 +37,7 @@ export class NpcFactory {
     const f = FIX[name]; const c = color ?? f?.[0] ?? '#ff00ff'; const k = name + c; let m = this.mats.get(k); if (m) return m;
     m = new THREE.MeshStandardMaterial({ color: c, roughness: f?.[1] ?? (/kulit/.test(name) ? .58 : /rambut/.test(name) ? .7 : .88), name, side: /celemek|rambut|hijab|sarung|bawahan|baju|topi/.test(name) ? THREE.DoubleSide : THREE.FrontSide });
     if (/^(baju|bawahan|hijab|celemek|topi)/.test(name)) { m.normalMap = tex('kain_n', false, .12); m.normalScale.setScalar(.35); m.map = tex('kain', true, .4); }
-    if (name === 'sarung') { m.color.set(color ?? '#fff'); m.map = tex('sarung', true, .42); } if (name === 'kaca_helm') { m.transparent = true; m.opacity = .3; m.color.set('#223'); m.roughness = .05; }
+    if (name === 'sarung') { m.color.set(color ?? '#fff'); m.map = tex('sarung', true, .42); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2200; } if (name === 'kaca_helm') { m.transparent = true; m.opacity = .3; m.color.set('#223'); m.roughness = .05; }
     this.mats.set(k, m); return m;
   }
   /** potongan ber-skin untuk aksesori karakter utama (peci, sarung, celemek, helm) */

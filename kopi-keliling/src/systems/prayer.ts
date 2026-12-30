@@ -10,5 +10,5 @@ export const currentPrayer = (m = D().min) => PRAYERS.find(p => m >= p.from && m
 export const nextPrayer = (m = D().min) => { const q = PRAYERS.filter(p => p.wajib); return q.find(p => p.from > m) ?? q[0]; };
 export const prayedToday = (id: string) => D().prayed.includes(id);
 /** jemaah di masjid: mulai 9 menit setelah azan, selama ±47 menit */
-export const jamaah = (m = D().min) => PRAYERS.find(p => p.wajib && m >= p.from + 9 && m <= p.from + 56) ?? null;
+export const jamaah = (m = D().min) => PRAYERS.find(p => p.wajib && m >= p.from && m <= p.from + 56) ?? null;
 export const callTime = (m = D().min) => PRAYERS.find(p => p.wajib && m >= p.from && m <= p.from + 58) ?? null;

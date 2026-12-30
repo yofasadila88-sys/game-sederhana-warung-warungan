@@ -20,7 +20,7 @@ export const newSave = (): SaveData => ({
 });
 export interface Settings { lang: Lang; gfx: 'low' | 'medium' | 'high' | 'ultra'; res: number; shadow: 0 | 1 | 2; music: number; sfx: number; cam: number; ctl: number; }
 const SK = 'kks_settings'; const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
-const presets = { low: { res: .7, shadow: 0 }, medium: { res: 1, shadow: 1 }, high: { res: 1.25, shadow: 2 }, ultra: { res: 2, shadow: 2 } } as const;
+const presets = { low: { res: .7, shadow: 0 }, medium: { res: 1, shadow: 1 }, high: { res: 1.25, shadow: 2 }, ultra: { res: 1.5, shadow: 2 } } as const;
 export const presetFor = (g: Settings['gfx']) => presets[g];
 const defS: Settings = { lang: 'id', gfx: mobile ? 'low' : 'high', ...(mobile ? { res: .85, shadow: 1 as const } : presets.high), music: .5, sfx: .8, cam: 1, ctl: 1 };
 const loadS = (): Settings => { try { return { ...defS, ...JSON.parse(localStorage.getItem(SK) || '{}') }; } catch { return defS; } };

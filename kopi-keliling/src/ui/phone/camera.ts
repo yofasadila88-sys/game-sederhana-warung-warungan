@@ -1,0 +1,3 @@
+import { G } from '../../systems/ctx'; import { readPhotos, writePhotos, toast } from '../../state/store'; import { tr } from '../../data/i18n'; import { sfx } from '../../engine/audio';
+/** Kamera HP: foto disimpan bersama slot permainan (maksimal 12). */
+export function snapPhoto() { sfx('jepret'); try { const p = [G.gfx.snap(480), ...readPhotos()].slice(0, 12); while (p.length && !writePhotos(p)) p.pop(); toast(tr(p.length ? ['Foto tersimpan di Galeri', 'Poto disimpen di Galeri', 'Photo saved to Gallery'] : ['Penyimpanan penuh', 'Panyimpenan pinuh', 'Storage is full']), p.length ? 'good' : 'bad'); } catch (e) { console.warn(e); } }
