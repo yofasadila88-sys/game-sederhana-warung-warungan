@@ -196,6 +196,8 @@ test('kemampuan karakter', () => {
   assert.ok(naik('muntolip') > RIDE.time * 1.5 && naik(null) === RIDE.time);
   const alya = empty({ ability: 'alya' }); alya.combo = 45; alya.hit(crash, 'side'); run(alya, 300); assert.equal(alya.comboMult, 4);
   const yofa = empty({ ability: 'yofasadila' }); assert.equal(yofa.comboMult, 2); yofa.combo = 45; assert.equal(yofa.comboMult, 4); yofa.hit(crash, 'side'); assert.equal(yofa.comboMult, 2);
+  const tonggak = (ability) => { const s = empty({ ability }); const out = []; const e = s.emit; s.emit = function (t, d) { if (t === 'milestone') out.push(d.value); return e.call(this, t, d); }; run(s, 520); return out; };
+  assert.deepEqual(tonggak('anto'), tonggak(null).map((x) => x * 3)); assert.equal(tonggak('anto').length, 2);
   const biasa = empty(); biasa.combo = 45; biasa.hit(crash, 'side'); assert.equal(biasa.comboMult, 1);
 });
 test('kemampuan tidak mengubah lintasan', () => {

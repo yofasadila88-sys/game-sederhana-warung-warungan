@@ -122,7 +122,7 @@ export class RunSim {
     }
     if (this.dist >= this.nextMilestone) {
       const m = this.nextMilestone;
-      const value = this.pay(Math.min(25000, (m / MILESTONE) * 2500), false);
+      const value = this.pay(Math.min(25000, (m / MILESTONE) * 2500) * (this.can.milestone ?? 1), false);
       this.nextMilestone += MILESTONE;
       this.emit('milestone', { dist: m, value });
     }

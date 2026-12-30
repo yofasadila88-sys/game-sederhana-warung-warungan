@@ -1,7 +1,7 @@
 import './bend.js';
 import * as THREE from 'three';
 import { Character } from './character.js';
-import * as yofa from './yofasadila.js';
+import * as model3d from './model3d.js';
 import { World } from './world.js';
 import { RunView } from './runview.js';
 import { chaserGeometry } from './spooky.js';
@@ -93,9 +93,9 @@ export class Engine {
   }
 
   /** Model dibuat saat pertama dibutuhkan lalu disimpan. */
-  character(id) { return (this.cast[id] ??= id === 'yofasadila' ? new yofa.Yofasadila() : new Character(id)); }
+  character(id) { return (this.cast[id] ??= model3d.isModel(id) ? new model3d.ModelCharacter(id) : new Character(id)); }
   /** Model yang berat diunduh saat dibutuhkan. */
-  prepare(id) { return id === 'yofasadila' && !yofa.ready() ? yofa.load() : null; }
+  prepare(id) { return model3d.isModel(id) && !model3d.ready(id) ? model3d.load(id) : null; }
   setCharacter(id) {
     const old = this.ch;
     if (old?.id === id) return;

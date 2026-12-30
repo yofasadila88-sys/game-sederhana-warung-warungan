@@ -46,7 +46,8 @@ const BODIES = {
     tall: 1.11, scale: 1.04, head: 0.86, headY: 0.19, legLen: 1.3, armY: 0.35, hairRough: 0.48, neck: 0.9, armX: 0.144, legX: 0.071, arm: 0.84, leg: 0.88, sleeve: [1.04, 1], pant: 1.06, foot: 1, armOut: 0.05, hip: 0.84, capeZ: -0.17,
     torso: [[0.172, -0.1], [0.164, -0.04], [0.151, 0.04], [0.145, 0.12], [0.149, 0.2], [0.152, 0.28], [0.138, 0.355], [0.096, 0.41], [0.058, 0.437]], depth: 0.92, belly: 0,
   },
-  yofasadila: { tall: 1.22, photo: [1.15, 0.045] }, // modelnya di yofasadila.js
+  yofasadila: { tall: 1.22, photo: [1.15, 0.045] }, // modelnya di model3d.js
+  anto: { tall: 1.22, photo: [1.2, 0.09] },
   manto: {
     outfit: 'manto', hair: 'ikal', native: 'sandal', bracelet: true, tall: 1.17, scale: 1.12, head: 0.85, headY: 0.175, legLen: 1.24, armY: 0.342, hairRough: 0.75, neck: 1.45, armX: 0.19, legX: 0.096, arm: 1.32, leg: 1.28, sleeve: [1.36, 1.2], pant: 1.24, foot: 1.25, armOut: 0.17, hip: 1.3, capeZ: -0.2,
     torso: [[0.222, -0.075], [0.23, 0.0], [0.234, 0.09], [0.228, 0.18], [0.214, 0.27], [0.196, 0.335], [0.16, 0.39], [0.105, 0.425], [0.078, 0.437]], depth: 0.84, belly: 0.05,

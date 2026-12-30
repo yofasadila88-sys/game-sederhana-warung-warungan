@@ -129,7 +129,7 @@ test('link tantangan: bolak-balik utuh, yang rusak ditolak', () => {
   assert.deepEqual(decodeDuel(encodeDuel(d)), d);
   assert.equal(decodeDuel(encodeDuel({ ...d, name: '' })).name, 'Temanmu');
   assert.ok(!decodeDuel(encodeDuel({ ...d, name: '<b>x</b>' })).name.includes('<'));
-  for (const bad of [null, '', 'x', '1.a.0.0.a.', '9.a.0.0.0.a.', '3.a.9.0.0.a.', '3.a.0.9.0.a.', '3.a.0.0.9.a.', '3.zzzzzzzzz.0.0.0.a.', '3.a.0.0.0.0.', '3.a.0.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
+  for (const bad of [null, '', 'x', '1.a.0.0.a.', '9.a.0.0.0.a.', '3.a.9.0.0.a.', '3.a.0.9.0.a.', '3.a.0.0.99.a.', '3.zzzzzzzzz.0.0.0.a.', '3.a.0.0.0.0.', '3.a.0.0.0.-5.']) assert.equal(decodeDuel(bad), null, String(bad));
 });
 test('setiap karakter punya kemampuan, dan kemampuannya ikut terpakai saat lari', () => {
   assert.deepEqual(CHARACTERS.map((c) => c.id), ABILITY_IDS);
