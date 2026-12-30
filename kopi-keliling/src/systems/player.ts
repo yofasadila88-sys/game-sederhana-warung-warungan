@@ -32,7 +32,7 @@ export class Player {
     this.land -= dt; const e = G.egi; if (!this.air) { const cup = d.carrying?.startsWith('kopi:'); if (this.sp > .25) { this.idleT = 0; if (run && this.sp > 2.4) e.play('Run', { fade: .2, speed: this.sp / 3.9 }); else e.play(cup ? 'JalanGelas' : heavy ? 'JalanBawa' : 'Walk', { fade: .22, speed: Math.max(.5, this.sp / 1.45) }); this.step += this.sp * dt; if (this.step > (run ? 1.25 : .72)) { this.step = 0; sfx(G.vil.surf(this.pos.x, this.pos.z)); } } else e.play(cup ? 'PegangGelas' : heavy ? 'Bawa' : 'Idle', { fade: .3 }); } this.apply();
   }
   private ride(dt: number) {
-    const v = G.veh, free = !S().dialog && !S().panel && !S().phone && !S().busy; const [x, y] = free ? axis() : [0, 0]; const hit = v.drive(dt, x, y, running()); if (hit && Math.abs(v.v) > .6 && (this.bump -= dt) < 0) { sfx('taruh'); this.bump = .8; } loopPitch('mesin', Math.abs(v.v) / 7); loop('roda', v.level < 3 && Math.abs(v.v) > .4, Math.min(1, Math.abs(v.v) / 4)); if (Math.abs(v.v) > .5) emit('riding', Math.abs(v.v) * dt);
+    const v = G.veh, free = !S().dialog && !S().panel && !S().phone && !S().busy; const [x, y] = free ? axis() : [0, 0]; const hit = v.drive(dt, x, y, running()); if (hit && Math.abs(v.v) > .6 && (this.bump -= dt) < 0) { sfx('taruh'); emit('bump'); this.bump = .8; } loopPitch('mesin', Math.abs(v.v) / 7); loop('roda', v.level < 3 && Math.abs(v.v) > .4, Math.min(1, Math.abs(v.v) / 4)); if (Math.abs(v.v) > .5) emit('riding', Math.abs(v.v) * dt);
     this.pos.copy(v.root.position); this.ry = v.ry; this.y = this.pos.y; this.pose(dt); if (inp.jump) { inp.jump = false; sfx(v.level < 3 ? 'belsepeda' : 'klakson'); }
   }
   /** pose berkendara dihitung langsung ke tulang */

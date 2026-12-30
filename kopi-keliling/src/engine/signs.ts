@@ -48,6 +48,8 @@ export function drawMenu(rows: [string, number][]) {
   if (!menuTex) menuTex = make(320, 528, draw); else { draw((menuTex.image as HTMLCanvasElement).getContext('2d')!, 320, 528); menuTex.needsUpdate = true; }
   return menuTex;
 }
+/** papan lipat di depan toko dan bengkel: BUKA hijau, TUTUP merah */
+export const hoursTexture = (open: boolean, hours: string) => make(256, 320, (g, w, h) => { g.fillStyle = open ? '#1d6b42' : '#9d2a22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff3d6'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); text(g, open ? 'BUKA' : 'TUTUP', w / 2, h * .4, h * .24, '#fff3d6', FONT, 700, w * .8); text(g, hours, w / 2, h * .7, h * .1, '#fff3d6', UI, 700, w * .8); });
 const cache = new Map<string, THREE.Texture>();
 const defs: Record<string, [number, number, Draw]> = {
   sign_kopi: [768, 384, kopi],

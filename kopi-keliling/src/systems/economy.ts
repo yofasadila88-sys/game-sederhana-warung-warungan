@@ -1,20 +1,18 @@
-import { D, mut, toast } from '../state/store'; import { tr, rp, ui, type T3 } from '../data/i18n'; import { ITEM, UPG, UPGRADES, DRINKS, type Drink } from '../data/items'; import { emit, clamp } from './ctx'; import { sfx } from '../engine/audio';
+import { D, mut, toast } from '../state/store'; import { tr, rp, ui, type T3 } from '../data/i18n'; import { ITEM, UPG, UPGRADES, DRINKS, type Drink } from '../data/items'; import { emit, clamp } from './ctx'; import { sfx } from '../engine/audio'; import { setMenuSource } from './stock';
+export { have, take, haveAll } from './stock';
 /** Uang, inventori, pinjaman, tabungan, kontrakan, dan pengalaman. */
 export const RENT = 175000;
 export function money(amt: number, label: T3, quiet = false) { if (amt < 0 && D().money + amt < 0) { toast(ui('notEnough'), 'bad'); sfx('salah'); return false; } mut(d => { d.money += Math.round(amt); d.tx.unshift({ d: d.day, m: Math.floor(d.min), label, amt: Math.round(amt) }); d.tx.length = Math.min(d.tx.length, 90); }); if (!quiet) sfx(amt > 0 ? 'koin' : 'uang'); return true; }
-export const have = (id: string) => D().inv[id] ?? 0; export const lv = (id: string) => id === 'kendaraan' ? D().vehicle : D().up[id] ?? 0;
-export const capacity = () => 40 + (lv('lemari') ? 10 : 0) + [0, 25, 60][lv('simpan')] + [0, 0, 20, 30, 60, 90][D().vehicle] + (lv('rumah') ? 40 : 0);
-export const used = () => Math.round(Object.entries(D().inv).reduce((a, [k, n]) => a + (ITEM[k] && n > 0 ? ITEM[k].size * n / ITEM[k].pack : 0), 0) * 10) / 10;
+export const lv = (id: string) => id === 'kendaraan' ? D().vehicle : D().up[id] ?? 0;
 export const cartSize = (c: Record<string, number>) => Object.entries(c).reduce((a, [k, n]) => a + ITEM[k].size * n, 0);
-export function addItems(c: Record<string, number>, packs = true) { mut(d => { for (const k in c) d.inv[k] = (d.inv[k] ?? 0) + c[k] * (packs ? ITEM[k].pack : 1); d.inv = { ...d.inv }; }); emit('items', c); }
-export function take(id: string, n = 1) { if (have(id) < n) return false; mut(d => { d.inv[id] = Math.max(0, +(d.inv[id] - n).toFixed(2)); }); return true; }
 export const need = (l: number) => 80 + (l - 1) * 55;
 export function xp(n: number) { mut(d => { d.xp += n; while (d.xp >= need(d.level)) { d.xp -= need(d.level); d.level++; const L = d.level; setTimeout(() => { toast(tr(['Naik ke Level {n}!', 'Naék ka Level {n}!', 'Level {n} reached!'], { n: L }), 'star'); sfx('sukses'); emit('level', L); }, 350); } }); }
 export function needs(o: Partial<Record<'energi' | 'lapar' | 'bersih' | 'sehat' | 'mood', number>>) { mut(d => { for (const k in o) { const q = k as keyof typeof d.needs; d.needs[q] = clamp(d.needs[q] + o[q]!); } d.needs = { ...d.needs }; }); }
 export const rel = (id: string, n: number) => mut(d => { d.rel[id] = clamp((d.rel[id] ?? 20) + n); });
 export const drinkMenu = (): Drink[] => DRINKS.filter(d => !d.menu || (d.menu === 'mesin' ? lv('mesin') > 0 : lv('menu') > 0));
+setMenuSource(drinkMenu);
 /* ---- peningkatan ---- */
-export function upgradeState(id: string) { const u = UPG[id], l = lv(id), n = u.levels[l + 1], d = D(); if (!n) return { l, next: null, miss: [] as string[] }; const miss: string[] = []; if (n.level && d.level < n.level) miss.push(`Level ${n.level}`); if (n.ch && d.ch < n.ch) miss.push(tr(['Bab {n}', 'Bab {n}', 'Chapter {n}'], { n: n.ch })); if (id !== 'kendaraan' && u.group === 'usaha' && !d.vehicle) miss.push(tr(['Punya sepeda kopi', 'Gaduh sapédah kopi', 'Own a coffee bike'])); return { l, next: n, miss }; }
+export function upgradeState(id: string) { const u = UPG[id], l = lv(id), n = u.levels[l + 1], d = D(); if (!n) return { l, next: null, miss: [] as string[] }; const miss: string[] = []; if (n.level && d.level < n.level) miss.push(`Level ${n.level}`); if (n.ch && d.ch < n.ch) miss.push(tr(['Bab {n}', 'Bab {n}', 'Chapter {n}'], { n: n.ch })); if (n.rep && d.rep < n.rep) miss.push(tr(['Reputasi {n}', 'Réputasi {n}', 'Reputation {n}'], { n: n.rep })); if (id !== 'kendaraan' && u.group === 'usaha' && !d.vehicle) miss.push(tr(['Punya sepeda kopi', 'Gaduh sapédah kopi', 'Own a coffee bike'])); return { l, next: n, miss }; }
 export function buyUpgrade(id: string) { const { l, next, miss } = upgradeState(id); if (!next) return false; if (miss.length) { toast(`${ui('need')}: ${miss.join(', ')}`, 'bad'); sfx('salah'); return false; } const u = UPG[id]; if (!money(-next.price, [`Upgrade: ${next.name[0]}`, `Upgrade: ${next.name[1]}`, `Upgrade: ${next.name[2]}`])) return false; mut(d => { if (id === 'kendaraan') d.vehicle = l + 1; else d.up = { ...d.up, [id]: l + 1 }; }); toast(tr(['{n} terpasang', '{n} geus dipasang', '{n} installed'], { n: tr(next.name) }), 'star'); sfx('sukses'); xp(25); emit('upgrade', { id, l: l + 1, group: u.group }); return true; }
 export const upgradesDone = (g: string) => UPGRADES.filter(u => u.group === g && u.id !== 'rumah').reduce((a, u) => a + (u.id === 'kendaraan' ? 0 : lv(u.id)), 0);
 /* ---- pinjaman & tabungan ---- */

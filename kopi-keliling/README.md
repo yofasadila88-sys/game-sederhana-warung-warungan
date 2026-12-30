@@ -37,7 +37,7 @@ npm test          # uji otomatis hasil build (butuh Playwright)
 | `src/world` | Kampung dan kendaraan |
 | `src/systems` | Pemain, NPC, dialog, interaksi, bisnis, ekonomi, pesanan, waktu, ibadah, misi, cerita, chat |
 | `src/scenes` | Sinematik pembuka, latar menu, adegan tamat |
-| `src/ui` | HUD, menu, dialog, panel, dan 21 aplikasi HP (`ui/phone`) |
+| `src/ui` | HUD, menu, dialog, panel, dan 23 aplikasi HP (`ui/phone`) |
 | `src/data` | Teks tiga bahasa, barang, resep, upgrade, NPC. Ubah harga dan dialog di sini |
 | `src/state` | Data permainan dan simpanan (localStorage, 3 slot) |
 | `blender` | Skrip pembuat semua model, lihat `blender/README.md` |
@@ -54,4 +54,19 @@ Suara azan dari proyek Minbar (GNU GPL v2+), lihat `public/audio/azan-lisensi.tx
 
 ## Anto, warga yang bisa direkrut
 - Model: `assets-src/Anto.blend` -> `python -I blender/build_anto.py` -> `node scripts/pack.mjs --hanya=anto`. Skrip itu merampingkan mesh, memanggang tekstur, mengubah rambut helai menjadi mesh, dan memasang bobot tulang ke rangka bersama.
-- Sistem: `src/systems/staff.ts` (syarat rekrut, tugas, upah, jaga lapak). Upah dan jam kerja ada di `WAGE` dan `WORK`.
+- Sistem: `src/systems/staff.ts` (syarat rekrut, tugas, upah, jaga lapak). Upah dan jam kerja per sif ada di `SHIFT`; absensi di `staffLog`, nilai di `evaluate()`.
+
+## Sistem usaha dan kehidupan
+
+| Berkas (`src/systems`) | Isi |
+| --- | --- |
+| `reputation.ts` | Tingkat reputasi (`TIERS`), ulasan bintang, pelanggan tetap, izin titik jualan |
+| `stock.ts` | Tas Egi, gerobak, gudang rumah, kapasitas (`cap`), kedaluwarsa (`LIFE`), stok menipis |
+| `wear.ts` | Keausan kendaraan, kerusakan, biaya servis, info parkir |
+| `catering.ts` | Pesanan kopi untuk acara warga |
+| `memory.ts` | Ingatan warga dan tanggapan terhadap keadaan |
+| `hours.ts` | Jam buka toko dan bengkel |
+| `tutorial.ts` | Panduan pemain baru (`GROUPS`) |
+| `stats.ts` | Statistik dan pencapaian (`ACH`) |
+
+Cuaca berganti pukul 11.00 dan 16.00 (`SEG` di `time.ts`). Simpanan lama dipindahkan otomatis oleh `migrate()` di `src/state/store.ts`.

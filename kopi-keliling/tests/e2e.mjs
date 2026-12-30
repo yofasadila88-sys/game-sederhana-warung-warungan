@@ -49,7 +49,7 @@ async function pc() {
   ok('simpanan utuh setelah refresh', await p.evaluate(() => KKS.D().money) === uang && jarak(s, await pos(p)) < .5);
   ok('tanpa error (PC)', !err.length, err.slice(0, 3).join(' | ')); await c.close();
 }
-const APPS = 'chat telepon kontak kamera galeri keuangan transfer pinjaman tabungan toko bahan harian inventori upgrade ibadah misi peta kalender catatan info atur'.split(' ');
+const APPS = 'chat telepon kontak kamera galeri keuangan transfer pinjaman tabungan toko bahan harian inventori upgrade usaha prestasi ibadah misi peta kalender catatan info atur'.split(' ');
 async function hp() {
   const { c, p, err } = await mulai({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, low);
   await p.waitForTimeout(400); await p.evaluate(() => KKS.skipAll()); await p.waitForSelector('#m-new'); await p.waitForTimeout(900); await p.screenshot({ path: 'tests/shots/hp-menu.png' });
@@ -63,7 +63,7 @@ async function hp() {
   await p.screenshot({ path: 'tests/shots/hp-main.png' });
   await p.evaluate(() => KKS.put({ phone: true, app: null })); let rusak = '';
   for (const app of APPS) { await p.evaluate(x => KKS.put({ app: x }), app); await p.waitForTimeout(90); if (!await p.locator('.ph-body').count()) rusak += app + ' '; }
-  ok('21 aplikasi HP terbuka', !rusak, rusak); ok('tanpa error (HP)', !err.length, err.slice(0, 3).join(' | ')); await c.close();
+  ok('23 aplikasi HP terbuka', !rusak, rusak); ok('tanpa error (HP)', !err.length, err.slice(0, 3).join(' | ')); await c.close();
 }
 try { if (only !== 'hp') await pc(); if (only !== 'pc') await hp(); } catch (e) { ok('berjalan sampai selesai', false, e.message.slice(0, 400)); }
 await br.close(); console.log(gagal ? `${gagal} GAGAL` : 'SEMUA LOLOS'); process.exit(gagal ? 1 : 0);
