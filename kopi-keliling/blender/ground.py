@@ -1,8 +1,8 @@
-"""Peta campuran tanah: R=paving, G=tanah, B=oklusi dekat bangunan. Cakupan x -40..96, z -26..32."""
+"""Peta campuran tanah: R=paving, G=tanah, B=oklusi dekat bangunan. Cakupan x -134..96, z -26..32."""
 import json,os,numpy as np
 from PIL import Image,ImageFilter,ImageDraw
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); W=json.load(open(R+'/src/data/world.json')); w,h=2176,928
-X=lambda x:(x+40)/136*w; Z=lambda z:(z+26)/58*h
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); W=json.load(open(R+'/src/data/world.json')); w,h=3680,928
+X=lambda x:(x+134)/230*w; Z=lambda z:(z+26)/58*h
 def layer(rects,blur):
     im=Image.new('L',(w*2,h*2),0); d=ImageDraw.Draw(im)
     for a in rects: d.rectangle([X(a[0])*2,Z(a[1])*2,X(a[2])*2-1,Z(a[3])*2-1],fill=255)
@@ -17,7 +17,8 @@ PAV=[(-41,2.8,97,9.2),          # jalan utama
  (-27.2,-2.5,-24.8,3),(-27.4,9,-25,12),(27.8,9,30.2,12),(24.2,-1,34.6,3),(23.6,-14.2,35,-10.2),
  (39.8,-1.2,56.2,3),(58,-11.7,60.4,3),(58,-11.7,86.6,-9.3),   # halaman pasar, gang perumahan, jalan kavling
  (62.6,-.4,65.4,3),(72.1,-.4,74.9,3),(81.6,-.4,84.4,3),(64.6,-13,68.4,-11),(78.1,-13,81.9,-11),
- (67.8,9,70.2,13.6),(73.7,9,77.1,10.4),(80.4,9,84,11.4),(48.6,9,51,11.5)]
+ (67.8,9,70.2,13.6),(73.7,9,77.1,10.4),(80.4,9,84,11.4),(48.6,9,51,11.5),
+ (-54,-26,-40,32),(-131,0,-40,12),(-131,-6.6,-55,0),(-131,12,-56,17.8),(-131,-8.4,-109,-6),(-131,17,-119,23.5)]   # jalan raya, jalan kawasan, dan parkirannya
 DIRT=[(x-1.35,z-1.35,x+1.35,z+1.35) for z in(-14.2,-17.8) for x in(-15,-11.5,-8)]
 DIRT+=[(x-1.35,z-1.35,x+1.35,z+1.35) for z in(15.4,19.4,23.4) for x in(82.6,86,89.4)]+[(37.4,11,63.2,27.6),(63.4,13.2,64.7,27),(78.3,13.2,79.6,27)]   # enam bedeng kebun
 p=layer(PAV,2.2); g=layer(DIRT,1.6)*(1-p)

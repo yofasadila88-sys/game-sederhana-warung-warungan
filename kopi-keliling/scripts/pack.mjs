@@ -17,6 +17,7 @@ if (process.argv[2] !== '--world' && !only) for (const [name, size, ratio] of [[
   await save(d, `public/models/${name}.glb`);
 }
 const W = { colliders: [], floors: [], points: {}, vehicles: { ...JSON.parse(fs.readFileSync('blender/data_kendaraan.json')), ...JSON.parse(fs.readFileSync('blender/data_crf.json')) }, groups: {} };
-for (const n of ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan', 'timur']) { const j = JSON.parse(fs.readFileSync(`blender/data_${n}.json`)); W.colliders.push(...j.colliders); W.floors.push(...j.floors); Object.assign(W.points, j.points); }
+for (const n of ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan', 'timur', 'barat', 'barat2']) { const j = JSON.parse(fs.readFileSync(`blender/data_${n}.json`)); W.colliders.push(...j.colliders); W.floors.push(...j.floors); Object.assign(W.points, j.points); }
 { const j = JSON.parse(fs.readFileSync('blender/data_rumahku.json')); W.groups.rumahku = { colliders: j.colliders, floors: j.floors }; }
+W.isi = JSON.parse(fs.readFileSync('blender/data_isi.json'));
 fs.writeFileSync('src/data/world.json', JSON.stringify(W));

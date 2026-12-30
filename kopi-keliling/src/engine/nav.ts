@@ -1,10 +1,12 @@
 import { boxes, floorY, SAWAH } from './collision';
 /** A* pada petak 0,25 m untuk NPC. */
-const C = .25, X0 = -44, Z0 = -24, W = 562, H = 214; const cost = new Uint8Array(W * H); // 0 = terhalang
+const C = .25, X0 = -134, Z0 = -24, W = 922, H = 224; const cost = new Uint8Array(W * H); // 0 = terhalang
 const ix = (x: number) => Math.max(0, Math.min(W - 1, Math.floor((x - X0) / C))), iz = (z: number) => Math.max(0, Math.min(H - 1, Math.floor((z - Z0) / C)));
-const paved = [[-44, 3, 96, 9], [40, -12, 56, 3], [58.2, -11.5, 60.2, 3], [58.2, -11.5, 86.4, -9.5], [68, 9, 70, 19.2], [73.8, 9, 77, 10.4], [80.5, 9, 84, 11.4], [-16, -.8, 5, 3], [5, -9, 20, 3], [-27.4, -11.2, -2.6, -10], [-27.4, -15, -25.4, -10], [-4.8, -14.7, -2.4, -13.3], [-3.4, -22, 1.5, -18], [-4, 8, 10.5, 20], [-18, 8, 23, 10.8], [-2.4, -19, 2.4, 3], [24.5, -1, 34, 3], [-20.6, -.6, -17.7, 3], [20.6, -.6, 23.7, 3], [24, -14, 31, -10.6]];
+const paved = [[-38, 3, 96, 9], [-54, 3.4, -38, 8.6], [-54.2, -24, -52, 31], [-42, -24, -40, 31], [-131, 0, -52, 2], [-131, 10, -52, 12], [-131, -8, -56, -6.4], [-119, 17.5, -56, 19], [40, -12, 56, 3], [58.2, -11.5, 60.2, 3], [58.2, -11.5, 86.4, -9.5], [68, 9, 70, 19.2], [73.8, 9, 77, 10.4], [80.5, 9, 84, 11.4], [-16, -.8, 5, 3], [5, -9, 20, 3], [-27.4, -11.2, -2.6, -10], [-27.4, -15, -25.4, -10], [-4.8, -14.7, -2.4, -13.3], [-3.4, -22, 1.5, -18], [-4, 8, 10.5, 20], [-18, 8, 23, 10.8], [-2.4, -19, 2.4, 3], [24.5, -1, 34, 3], [-20.6, -.6, -17.7, 3], [20.6, -.6, 23.7, 3], [24, -14, 31, -10.6]];
+const base = new Uint8Array(W * H); let siap = false;
 export function buildNav() {
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * C, z = Z0 + (j + .5) * C; cost[j * W + i] = paved.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]) ? 1 : SAWAH.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]) ? 20 : 3; }
+  if (!siap) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * C, z = Z0 + (j + .5) * C; base[j * W + i] = paved.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]) ? 1 : x < -42 && x > -52 || x < -54 && z > 2 && z < 10 ? 6 : SAWAH.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]) ? 20 : 3; }
+  siap = true; cost.set(base);
   const R = .24; for (const b of boxes) { if (b.soft || b.off || b.id === 'portal') continue; const y = floorY((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (b.y1 < y + .28 || b.y0 > y + 1.6) continue; for (let j = iz(b.z0 - R); j <= iz(b.z1 + R); j++) for (let i = ix(b.x0 - R); i <= ix(b.x1 + R); i++) { const x = X0 + (i + .5) * C, z = Z0 + (j + .5) * C; if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) cost[j * W + i] = 0; } }
 }
 const g = new Float32Array(W * H), from = new Int32Array(W * H), st = new Uint32Array(W * H); let gen = 0;

@@ -19,6 +19,9 @@ async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<
     const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return unpack(out);
   } catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
 }
+let L0: GLTFLoader; let barat: Promise<void> | null = null;
+/** kawasan bisnis dimuat di latar setelah gim jalan, supaya layar muat awal tetap cepat */
+export function loadBarat() { return barat ??= (async () => { for (const n of ['barat', 'barat2', 'isi', 'mobil']) { const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, n.startsWith('barat') ? 'ao_' + n : undefined); await nap(); A.m[n] = g.scene as THREE.Group; } })().catch(e => { barat = null; throw e; }); }
 export async function loadAssets(light: boolean, on: (p: number) => void) {
   const eg = light ? 'egi_ringan' : 'egi', names = [eg, 'npc', 'anto', ...AO, 'kendaraan', 'crf', 'alam', 'properti', 'panda']; const got: Record<string, number> = {}, total = names.reduce((a, n) => a + SIZE[n] * 1024, 0);
   const upd = () => on(Math.min(.86, Object.values(got).reduce((a, b) => a + b, 0) / total * .86)); const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -33,7 +36,7 @@ export async function loadAssets(light: boolean, on: (p: number) => void) {
   const walk = base.find(c => c.name === 'Walk')!, bw = custom.find(c => c.name === 'Bawa')!, gl = custom.find(c => c.name === 'PegangGelas')!;
   A.clips = [...base, ...custom, mergeArms(A.rig, walk, bw, 'JalanBawa'), mergeArms(A.rig, walk, gl, 'JalanGelas')];
   /* gerakan keseharian dibuat saat pertama kali dipakai supaya pemuatan tetap ringan */ const lazy = makeMoves(A.rig, walk), idx = new Map(A.clips.map(c => [c.name, c])); A.clip = n => { let c = idx.get(n); if (!c && lazy[n]) { c = lazy[n](A.clip); idx.set(n, c); } return c; };
-  A.npc = new NpcFactory(A.m.npc, A.rig, A.skeleton, { anto: A.m.anto }); on(1); await nap();
+  L0 = L; A.npc = new NpcFactory(A.m.npc, A.rig, A.skeleton, { anto: A.m.anto }); on(1); await nap();
 }
 /** Ambil salinan properti berdasarkan nama. */
 export function prop(name: string, lib = 'properti'): THREE.Object3D { const o = A.m[lib].getObjectByName(name); if (!o) { console.warn('properti tidak ada', name); return new THREE.Object3D(); } const c = o.clone(true); return c; }

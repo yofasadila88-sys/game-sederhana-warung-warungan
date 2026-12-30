@@ -1,8 +1,8 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { DEFS } from './merek';
 /** Semua papan nama digambar di canvas supaya mudah diganti teksnya. */
 export const FONT = "'Baloo 2'", UI = "'Plus Jakarta Sans'";
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
-function make(w: number, h: number, draw: Draw) {
+export function make(w: number, h: number, draw: Draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d')!; draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
@@ -76,6 +76,6 @@ const defs: Record<string, [number, number, Draw]> = {
 };
 export function signTexture(name: string): THREE.Texture | null {
   if (name === 'sign_menu') return menuTex ?? drawMenu([['Kopi Hitam', 5000], ['Kopi Susu', 8000], ['Es Kopi', 8000], ['Kopi Gula Aren', 10000], ['Teh Manis', 4000]]);
-  if (!defs[name]) return null;
-  if (!cache.has(name)) cache.set(name, make(...defs[name])); return cache.get(name)!;
+  const df = defs[name] ?? DEFS[name]; if (!df) return null;
+  if (!cache.has(name)) cache.set(name, make(...df)); return cache.get(name)!;
 }

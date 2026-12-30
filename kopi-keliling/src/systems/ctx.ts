@@ -1,6 +1,6 @@
-import type { Fx } from '../engine/fx'; import type { Gfx } from '../engine/gfx'; import type { CamRig } from '../engine/camera'; import type { Char } from '../engine/char'; import type { Village } from '../world/village'; import type { Vehicle, Moto } from '../world/vehicle'; import type { Timur } from '../world/timur'; import type { Player } from './player'; import type { NpcSystem } from './npc';
+import type { Fx } from '../engine/fx'; import type { Gfx } from '../engine/gfx'; import type { CamRig } from '../engine/camera'; import type { Char } from '../engine/char'; import type { Village } from '../world/village'; import type { Vehicle, Moto } from '../world/vehicle'; import type { Timur } from '../world/timur'; import type { Barat } from '../world/barat'; import type { Player } from './player'; import type { NpcSystem } from './npc';
 /** Konteks bersama antarsistem. Setiap sistem tetap di berkasnya sendiri. */
-export interface Ctx { gfx: Gfx; cam: CamRig; vil: Village; /** air, padi, dan kavling di timur */ tim: Timur; veh: Vehicle; /** motor pribadi */ moto: Moto; egi: Char; player: Player; npcs: NpcSystem; fx: Fx; ready: boolean; }
+export interface Ctx { gfx: Gfx; cam: CamRig; vil: Village; /** air, padi, dan kavling di timur */ tim: Timur; /** kawasan bisnis di barat */ bar: Barat; veh: Vehicle; /** motor pribadi */ moto: Moto; egi: Char; player: Player; npcs: NpcSystem; fx: Fx; ready: boolean; }
 export const G = {} as Ctx;
 type H = (d?: any) => void; const hs: Record<string, H[]> = {};
 /** Bus peristiwa: sistem saling memberi kabar tanpa saling mengimpor. */
