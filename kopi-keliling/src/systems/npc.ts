@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { A } from '../engine/assets'; import { Char, damp, dampA, wrapPi } from '../engine/char'; import { findPath } from '../engine/nav'; import { floorY } from '../engine/collision'; import { LOOKS, randomLook } from '../data/looks'; import { NPCS, VILLAGERS, PLACES, type NpcDef } from '../data/npcs'; import { pt, type Seat } from '../world/village'; import { G, on } from './ctx'; import { D } from '../state/store'; import { callTime } from './prayer';
+import { A } from '../engine/assets'; import { Char, damp, dampA, wrapPi } from '../engine/char'; import { findPath } from '../engine/nav'; import { floorY, resolve } from '../engine/collision'; import { LOOKS, randomLook } from '../data/looks'; import { NPCS, VILLAGERS, PLACES, SPOTS, type NpcDef } from '../data/npcs'; import { pt, type Seat } from '../world/village'; import { G, on } from './ctx'; import { D } from '../state/store'; import { callTime } from './prayer';
 /** NPC: berjalan mencari rute (A*), jadwal harian, ibadah berjamaah, duduk, dan menoleh saat disapa. */
 const V = new THREE.Vector3(); /** ketukan bersama agar gerakan shalat berjamaah serempak */ const SH = { t: 0 };
 export class Walker {
@@ -12,6 +12,9 @@ export class Walker {
   leaveSeat(now = false) { if (!this.seat) return; const s = this.seat; s.used = null; this.seat = null; this.pos.set(s.x + Math.sin(s.ry) * .45, floorY(s.x, s.z), s.z + Math.cos(s.ry) * .45); if (now) return; this.ch.play('Diam', { fade: .35 }); }
   takeSeat(s: Seat, clip = 'Duduk') { this.seat = s; s.used = this.id; this.path = []; this.pos.set(s.x, floorY(s.x, s.z), s.z); this.ry = s.ry; this.act = clip; this.sit = .75; void this.ch.once('KeDuduk', { fade: .25 }).then(() => { if (this.seat === s && !this.busy) this.ch.play(this.act ?? 'Duduk', { fade: .2 }); }); this.sync(); }
   dist(x: number, z: number) { return Math.hypot(this.pos.x - x, this.pos.z - z); }
+  private jam = 0;
+  /** geser sedikit tanpa menembus dinding; bila tujuannya sudah ditempati orang, cukup berhenti di sampingnya */
+  nudge(dx: number, dz: number, dt: number) { const [x, z] = resolve(this.pos.x + dx, this.pos.z + dz, .24, this.pos.y); this.pos.x = x; this.pos.z = z; if (this.path.length !== 1 || this.dist(...this.path[0]) > .9) { this.jam = 0; return; } if ((this.jam += dt) > .6) { this.jam = 0; this.path = []; this.sp = 0; const f = this.done; this.done = null; f?.(); } }
   face(x: number, z: number) { this.goalRy = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt: number, camD: number, seen: boolean) {
     if (!this.vis) return; const P = G.player.pos; const inM = this.pos.x > 7 && this.pos.x < 18 && this.pos.z > -21 && this.pos.z < -8.9; if (inM !== this.bare) { this.bare = inM; this.ch.barefoot(inM, LOOKS[this.id]?.colors.kulit_npc); }
@@ -28,7 +31,7 @@ export class Npc extends Walker {
   stop = ''; inMosque = false; override = false; private chk = Math.random(); constructor(public def: NpcDef) { super(def.id, A.npc.build(LOOKS[def.id])); this.pace = def.walk ?? 1.3; }
   target(): { key: string; pos: [number, number, number] | null; act: string } {
     const d = D(), h = d.min / 60, f = this.def; if (f.mosque != null && !(D().weather === 'hujan' && f.mosque > 1)) { const c = callTime(); if (c) { const p = pt(f.mosque < 0 ? 'imam' : `saf0_${f.mosque}`); return { key: 'masjid', pos: [p[0], p[2], p[3]], act: 'Shalat' }; } }
-    if (f.days && !f.days.includes((d.day - 1) % 7)) return { key: 'pergi', pos: null, act: '' }; const st = f.day.filter(s => s[0] <= h).pop() ?? f.day[f.day.length - 1]; const [, w, act] = st; if (typeof w !== 'string') return { key: String(st[0]), pos: w, act }; if (w === 'rumah') return { key: 'rumah', pos: null, act: '' }; if (w === 'kursi') return { key: 'kursi' + st[0], pos: null, act: 'Duduk' }; if (w === 'toko_antre') return { key: w, pos: [-11.4, 13, 2], act }; const p = PLACES[w]; if (p) return { key: w, pos: p, act: w === 'timur' || w === 'barat' ? '' : act }; const q = pt(w); return { key: w, pos: [q[0], q[2], q[3]], act };
+    if (f.days && !f.days.includes((d.day - 1) % 7)) return { key: 'pergi', pos: null, act: '' }; const st = f.day.filter(s => s[0] <= h).pop() ?? f.day[f.day.length - 1]; const [, w, act] = st; if (typeof w !== 'string') return { key: String(st[0]), pos: w, act }; if (w === 'rumah') return { key: 'rumah', pos: null, act: '' }; if (w === 'kursi') return { key: 'kursi' + st[0], pos: null, act: 'Duduk' }; if (w === 'toko_antre') return { key: w, pos: [-11.4, 13, 2], act }; const p = SPOTS[w + '/' + f.id] ?? PLACES[w]; if (p) return { key: w, pos: p, act: w === 'timur' || w === 'barat' ? '' : act }; const q = pt(w); return { key: w, pos: [q[0], q[2], q[3]], act };
   }
   homePos(): [number, number] { const h = this.def.home; if (PLACES[h]) return [PLACES[h][0], PLACES[h][1]]; if (h === 'toko') return [-8.6, 15.6]; if (h === 'bengkel') return [16.2, 14.3]; if (h === 'masjid') return [9.6, -5.4]; const p = pt(h); return [p[0], p[2]]; }
   /** pindahkan langsung ke tempat seharusnya (setelah lompat waktu) */
@@ -46,8 +49,17 @@ export class NpcSystem {
   snapAll() { this.list.forEach(n => n.snap()); }
   freeSeat(near?: THREE.Vector3): Seat | null { const f = G.vil.seats.filter(s => !s.used && !(D().vehicle && Math.hypot(s.x - G.veh.root.position.x, s.z - G.veh.root.position.z) < 1.6)); if (!f.length) return null; if (near) return f.sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z))[Math.floor(Math.random() * Math.min(4, f.length))]; return f[Math.floor(Math.random() * f.length)]; }
   near(x: number, z: number, r: number) { const o: Walker[] = []; for (const n of [...this.list, ...this.guests]) if (n.vis && !n.seat && n.dist(x, z) < r) o.push(n); return o; }
+  /** Jarak pribadi: warga yang terlalu dekat saling memberi ruang. Yang berjalan menyisih, yang berdiri tetap di tempat. */
+  private apart(dt: number) {
+    const L = [...this.list, ...this.guests].filter(n => n.vis && !n.seat && !(n instanceof Npc && n.inMosque));
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; if (Math.abs(dx) > .8 || Math.abs(dz) > .8) continue; const wa = a.path.length > 0, wb = b.path.length > 0, R = wa || wb ? .6 : .78; let d = Math.hypot(dx, dz); if (d >= R) continue;
+      const fa = !a.busy && (wa || !wb), fb = !b.busy && (wb || !wa); if (!fa && !fb) continue; let ux = d > .02 ? dx / d : Math.cos(i * 2.4), uz = d > .02 ? dz / d : Math.sin(i * 2.4); if (wa || wb) { const m = wb ? b : a, k = wb ? 1 : -1, sx = -Math.cos(m.ry) * k, sz = Math.sin(m.ry) * k; ux += sx * .8; uz += sz * .8; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
+      const s = Math.min(R - d, 1.5 * dt) / (fa && fb ? 2 : 1); if (fa) a.nudge(-ux * s, -uz * s, dt); if (fb) b.nudge(ux * s, uz * s, dt);
+    }
+  }
   /** pelanggan umum dirakit sekali lalu dipakai ulang */
   guest(): Walker { let g = this.guests.find(x => !x.vis && !x.busy); if (!g) { const w = new Walker('tamu' + this.guests.length, A.npc.build(randomLook(Math.random))); g = w; this.guests.push(w); w.show(false); } return g; }
-  update(dt: number, cam: THREE.Camera) { SH.t += dt; this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm); const c = cam.position; for (const n of this.list) n.think(dt); for (const n of [...this.list, ...this.guests]) { if (!n.vis) continue; this.sph.center.copy(n.pos).y += .9; const d = V.copy(n.pos).distanceTo(c); n.update(dt, d, d < 60 && this.fr.intersectsSphere(this.sph)); n.ch.root.visible = d < 60; } }
+  update(dt: number, cam: THREE.Camera) { SH.t += dt; this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm); const c = cam.position; for (const n of this.list) n.think(dt); this.apart(dt); for (const n of [...this.list, ...this.guests]) { if (!n.vis) continue; this.sph.center.copy(n.pos).y += .9; const d = V.copy(n.pos).distanceTo(c); n.update(dt, d, d < 60 && this.fr.intersectsSphere(this.sph)); n.ch.root.visible = d < 60; } }
 }
 export { NPCS };
