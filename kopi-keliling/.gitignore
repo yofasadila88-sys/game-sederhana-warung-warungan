@@ -5,3 +5,4 @@ dist-halaman
 tests/shots
 rilis
 *.keystore
+__pycache__/
