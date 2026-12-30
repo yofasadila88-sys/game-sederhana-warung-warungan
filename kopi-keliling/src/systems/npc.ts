@@ -37,7 +37,7 @@ export class Npc extends Walker {
   /** pindahkan langsung ke tempat seharusnya (setelah lompat waktu) */
   snap() { if (this.busy || this.override) return; const t = this.target(); this.stop = t.key; this.leaveSeat(true); this.inMosque = t.key === 'masjid'; if (!t.pos && t.key.startsWith('kursi')) { const s = G.npcs.freeSeat(); if (s) { this.show(true); this.takeSeat(s); return; } } if (!t.pos || t.key === 'timur' || t.key === 'barat') { const [x, z] = this.homePos(); this.place(x, z); this.show(false); this.act = null; return; } this.show(true); this.place(...t.pos); this.act = t.act || 'Diam'; this.ch.play(this.act, { fade: 0, at: this.act === 'Shalat' ? SH.t % this.ch.dur('Shalat') : Math.random() * 3 }); }
   think(dt: number) {
-    if (this.busy || this.override) return; if ((this.chk -= dt) > 0) return; this.chk = .8 + Math.random() * .5; const t = this.target(); if (t.key === this.stop) return; this.stop = t.key; this.inMosque = t.key === 'masjid'; const k = t.key; if (!this.vis) { const [x, z] = this.homePos(); this.place(x, z); this.show(k !== 'pergi' && k !== 'rumah'); }
+    if (this.busy || this.override) return; if ((this.chk -= dt) > 0) return; this.chk = .8 + Math.random() * .5; const t = this.target(); if (t.key === this.stop) return; if (!this.vis && t.key !== 'pergi' && t.key !== 'rumah' && G.npcs.doorBusy(this)) { this.chk = .3; return; } this.stop = t.key; this.inMosque = t.key === 'masjid'; const k = t.key; if (!this.vis) { const [x, z] = this.homePos(); this.place(x, z); this.show(k !== 'pergi' && k !== 'rumah'); }
     if (t.pos) void this.go(t.pos[0], t.pos[1], t.pos[2]).then(() => { if (this.stop !== k) return; if (k === 'timur' || k === 'barat') this.show(false); else this.act = t.act || 'Diam'; }); else if (k.startsWith('kursi')) { const s = G.npcs.freeSeat(); if (!s) { this.act = 'Diam'; return; } s.used = this.id; void this.go(s.x + Math.sin(s.ry) * .5, s.z + Math.cos(s.ry) * .5).then(() => { if (this.stop === k && !this.busy) this.takeSeat(s); else if (s.used === this.id && this.seat !== s) s.used = null; }); } else if (k === 'rumah' || k === 'pergi') { const [x, z] = this.homePos(); void this.go(x, z).then(() => { if (this.stop === k) this.show(false); }); }
   }
 }
@@ -49,9 +49,11 @@ export class NpcSystem {
   snapAll() { this.list.forEach(n => n.snap()); }
   freeSeat(near?: THREE.Vector3): Seat | null { const f = G.vil.seats.filter(s => !s.used && !(D().vehicle && Math.hypot(s.x - G.veh.root.position.x, s.z - G.veh.root.position.z) < 1.6)); if (!f.length) return null; if (near) return f.sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z))[Math.floor(Math.random() * Math.min(4, f.length))]; return f[Math.floor(Math.random() * f.length)]; }
   near(x: number, z: number, r: number) { const o: Walker[] = []; for (const n of [...this.list, ...this.guests]) if (n.vis && !n.seat && n.dist(x, z) < r) o.push(n); return o; }
+  /** keluar rumah bergiliran: tunggu sampai yang di depan pintu sudah melangkah menjauh */
+  doorBusy(me: Npc) { const [x, z] = me.homePos(); return [...this.list, ...this.guests].some(n => n !== me && n.vis && n.path.length > 0 && n.dist(x, z) < 1.4); }
   /** Jarak pribadi: warga yang terlalu dekat saling memberi ruang. Yang berjalan menyisih, yang berdiri tetap di tempat. */
   private apart(dt: number) {
-    const L = [...this.list, ...this.guests].filter(n => n.vis && !n.seat && !(n instanceof Npc && n.inMosque));
+    const L = [...this.list, ...this.guests].filter(n => n.vis && !n.seat && !(n instanceof Npc && n.inMosque && !n.path.length));
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; if (Math.abs(dx) > .8 || Math.abs(dz) > .8) continue; const wa = a.path.length > 0, wb = b.path.length > 0, R = wa || wb ? .6 : .78; let d = Math.hypot(dx, dz); if (d >= R) continue;
       const fa = !a.busy && (wa || !wb), fb = !b.busy && (wb || !wa); if (!fa && !fb) continue; let ux = d > .02 ? dx / d : Math.cos(i * 2.4), uz = d > .02 ? dz / d : Math.sin(i * 2.4); if (wa || wb) { const m = wb ? b : a, k = wb ? 1 : -1, sx = -Math.cos(m.ry) * k, sz = Math.sin(m.ry) * k; ux += sx * .8; uz += sz * .8; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
