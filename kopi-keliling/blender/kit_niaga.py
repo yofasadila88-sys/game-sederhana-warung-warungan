@@ -144,7 +144,7 @@ def rumah_ortu():
     # ruang tamu
     sofa(i,-4.7,1.4,pi/2,2.0,'kain_cokelat',y); k.P('duduk0',-4.62,y,1.0,pi/2); k.P('duduk1',-4.62,y,1.75,pi/2); sofa(i,-2.5,2.62,pi,1.7,'kain_cokelat',y); k.P('duduk2',-2.9,y,2.55,pi); k.P('duduk3',-2.15,y,2.55,pi); i.box(-3.2,y,.9,-2.0,y+.42,1.7,'kayu',.02,True); i.lathe_dummy=0; i.push((-2.6,y+.42,1.3)); i.lathe([(0,0),(.12,0),(.14,.02),(0,.02)],'keramik_kloset',14); [cup(i,-.3+.3*q,.0,.18,'keramik_kloset',.8) for q in range(3)]; i.pop(); tv(i,-.9,-.28,0,y) if False else None; i.box(-1.9,y,-.5,-.6,y+.5,-.15,'kayu',.01,True); i.box(-1.75,y+.55,-.42,-.75,y+1.15,-.36,'cat_hitam',.01); i.sign(-1.72,y+.58,-.355,-.78,y+1.12,'layar_tv'); i.box(-3.9,y+1.5,-.53,-3.3,y+2.2,-.5,'kayu'); i.sign(-3.86,y+1.54,-.495,-3.34,y+2.16,'foto_keluarga')
     # kamar Egi
-    bed(i,4.5,1.6,1.2,2,0,1,y); k.P('kasur',4.5,y+.5,1.6,0); k.P('sisi_kasur',3.55,y,1.9,-pi/2); wardrobe(i,2.6,-.28,1.2,2,0,y)
+    bed(i,4.5,1.6,1.2,2,pi,1,y); k.P('kasur',4.5,y+.5,1.6,0); k.P('sisi_kasur',3.55,y,1.9,-pi/2); wardrobe(i,2.6,-.28,1.2,2,0,y)
     # kamar orang tua
     bed(i,-4.3,-2.9,1.6,2,0,1,y); wardrobe(i,-2.3,-4.15,1.2,2,0,y)
     # dapur dan meja makan

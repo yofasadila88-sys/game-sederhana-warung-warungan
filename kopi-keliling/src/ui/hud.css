@@ -116,3 +116,7 @@ body:has(.toast) .rot { display: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) { body:has(.phwrap:not(.bye)) .toasts { right: calc(var(--R) + 340px); top: var(--T); } }
 .ph .pil4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
+
+/* saat panel atau HP terbuka di layar kecil, pemberitahuan pindah ke bawah kiri supaya judul dan tombol tutup tetap terlihat */
+@media (max-width: 520px) and (orientation: portrait) { body:has(.panel) .toasts { top: auto; right: auto; left: 10px; bottom: 10px; align-items: flex-start; } body:has(.phoneb) .toasts { top: 14px; } }
+@media (max-height: 430px) { body:has(.panel) .toasts { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: 8px; align-items: center; } }
