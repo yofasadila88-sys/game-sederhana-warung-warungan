@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:halaman": "tsc --noEmit && vite build --mode halaman --outDir dist-halaman && node scripts/halaman.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "assets": "bash blender/build_all.sh",

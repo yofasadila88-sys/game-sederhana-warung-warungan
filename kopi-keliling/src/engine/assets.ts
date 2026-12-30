@@ -7,13 +7,16 @@ export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THRE
 export const A = {} as Assets;
 const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 698, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
 const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku'];
-const url = (n: string) => `${import.meta.env.BASE_URL}models/${n}.glb`;
+/** build "halaman": model dikemas {"b64":"..."} untuk hosting yang tidak melayani .glb */
+const PAGE = import.meta.env.MODE === 'halaman';
+const url = (n: string) => `${import.meta.env.BASE_URL}models/${n}.${PAGE ? 'json' : 'glb'}`;
+const unpack = (u: Uint8Array): ArrayBuffer => { if (!PAGE) return u.buffer as ArrayBuffer; const s = atob(new TextDecoder().decode(u.subarray(8, u.lastIndexOf(34)))), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o.buffer; };
 const nap = () => new Promise<void>(r => setTimeout(r, 0));
 async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<ArrayBuffer> {
   for (let i = 0; ; i++) try {
-    const r = await fetch(url(n)); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); if (!r.body) { const b = await r.arrayBuffer(); on(b.byteLength); return b; }
-    const rd = r.body.getReader(), parts: Uint8Array[] = []; let len = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); len += value.length; on(len); }
-    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+    const r = await fetch(url(n)); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); on(b.length * (PAGE ? .75 : 1)); return unpack(b); }
+    const rd = r.body.getReader(), parts: Uint8Array[] = []; let len = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); len += value.length; on(len * (PAGE ? .75 : 1)); }
+    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return unpack(out);
   } catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
 }
 export async function loadAssets(light: boolean, on: (p: number) => void) {

@@ -11,6 +11,7 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # hasil di dist/, unggah isinya ke hosting statis mana pun
 npm run preview   # mencoba hasil build
+npm run build:halaman  # varian untuk hosting yang menolak berkas .glb (hasil di dist-halaman/)
 npm test          # uji otomatis hasil build (butuh Playwright)
 ```
 
