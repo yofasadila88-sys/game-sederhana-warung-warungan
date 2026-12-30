@@ -13,3 +13,4 @@ export { caterCart } from './catering';
 import { tepiSawah } from '../world/titik'; export const sawahTepi = tepiSawah(0).slice(0, 2);
 
 export * as kws from './kawasan';
+export * as ush from './usaha'; export * as krj from './kerja'; export * as blj from './belanja'; export * as kar from './karaoke'; export * as cer2 from './cerita2'; export * as bis from '../data/bisnis';

@@ -26,6 +26,10 @@ export const ACH: Ach[] = [
   A('petani', '🌾', 100, 40000, () => D().panen.gabah, ['Juragan Sawah', 'Juragan Sawah', 'Rice Farmer'], ['Panen 100 kg gabah', 'Panén 100 kg gabah', 'Harvest 100 kg of paddy']),
   A('pancing', '🎣', 20, 25000, () => D().pancing.n, ['Pemancing Sabar', 'Tukang Nguseup Sabar', 'Patient Angler'], ['Tangkap 20 ikan', 'Beunangkeun 20 lauk', 'Catch 20 fish']),
   A('bangun', '🏗️', 1, 75000, () => D().kav.filter(k => k.b >= 4).length, ['Bangun dari Nol', 'Ngawangun ti Nol', 'Built from Scratch'], ['Selesaikan rumah di kavling', 'Réngsékeun imah di kavling', 'Finish a house on your land']),
+  A('kerja', '🧹', 3, 20000, () => D().biz.job.n, ['Tidak Pilih Kerja', 'Teu Milih Gawé', 'Any Honest Work'], ['Selesaikan 3 kerja paruh waktu', 'Réngsékeun 3 gawé paruh waktu', 'Finish 3 part-time shifts']),
+  A('nyanyi', '🎤', 90, 25000, () => D().biz.tot.nilai, ['Suara Emas', 'Sora Emas', 'Golden Voice'], ['Nilai karaoke 90', 'Peunteun karaoké 90', 'Score 90 at karaoke']),
+  A('cabang3', '🏬', 3, 75000, () => Object.values(D().biz.u).filter(u => u.k).length, ['Buka Cabang', 'Muka Cabang', 'Branching Out'], ['Punya 3 usaha di kawasan', 'Boga 3 usaha di kawasan', 'Own 3 district businesses']),
+  A('bos', '🏢', 1, 100000, () => +!!D().biz.pt, ['Pak Bos', 'Pa Bos', 'The Boss'], ['Dirikan perusahaan', 'Adegkeun pausahaan', 'Found a company']),
   A('tamat', '👑', 9, 100000, () => bebas() ? 0 : D().ch, ['Juragan Kopi', 'Juragan Kopi', 'Coffee Boss'], ['Tamatkan cerita utama', 'Tamatkeun carita utama', 'Finish the main story']),
 ];
 export function tickAch() { const s = S(); if (!s.playing || s.busy || s.dialog) return; const a = ACH.find(x => !D().ach[x.id] && x.v() >= x.g); if (!a) return; mut(d => { d.ach = { ...d.ach, [a.id]: d.day }; }); money(a.cash, [`Pencapaian: ${a.t[0]}`, `Prestasi: ${a.t[1]}`, `Achievement: ${a.t[2]}`], true); xp(15); toast(`${a.icon} ${tr(['Pencapaian', 'Prestasi', 'Achievement'])}: ${tr(a.t)}`, 'star'); sfx('sukses'); emit('ach', a.id); }
