@@ -12,14 +12,14 @@ export class Walker {
   leaveSeat(now = false) { if (!this.seat) return; const s = this.seat; s.used = null; this.seat = null; this.pos.set(s.x + Math.sin(s.ry) * .45, floorY(s.x, s.z), s.z + Math.cos(s.ry) * .45); if (now) return; this.ch.play('Diam', { fade: .35 }); }
   takeSeat(s: Seat, clip = 'Duduk') { this.seat = s; s.used = this.id; this.path = []; this.pos.set(s.x, floorY(s.x, s.z), s.z); this.ry = s.ry; this.act = clip; this.sit = .75; void this.ch.once('KeDuduk', { fade: .25 }).then(() => { if (this.seat === s && !this.busy) this.ch.play(this.act ?? 'Duduk', { fade: .2 }); }); this.sync(); }
   dist(x: number, z: number) { return Math.hypot(this.pos.x - x, this.pos.z - z); }
-  private jam = 0;
+  private jam = 0; /** sisa waktu melambat karena mengalah pada orang di depan */ yieldT = 0;
   /** geser sedikit tanpa menembus dinding; bila tujuannya sudah ditempati orang, cukup berhenti di sampingnya */
   nudge(dx: number, dz: number, dt: number) { const [x, z] = resolve(this.pos.x + dx, this.pos.z + dz, .24, this.pos.y); this.pos.x = x; this.pos.z = z; if (this.path.length !== 1 || this.dist(...this.path[0]) > .9) { this.jam = 0; return; } if ((this.jam += dt) > .6) { this.jam = 0; this.path = []; this.sp = 0; const f = this.done; this.done = null; f?.(); } }
   face(x: number, z: number) { this.goalRy = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt: number, camD: number, seen: boolean) {
     if (!this.vis) return; const P = G.player.pos; const inM = this.pos.x > 7 && this.pos.x < 18 && this.pos.z > -21 && this.pos.z < -8.9; if (inM !== this.bare) { this.bare = inM; this.ch.barefoot(inM, LOOKS[this.id]?.colors.kulit_npc); }
     if (this.path.length) {
-      const [tx, tz] = this.path[0], dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz); const pd = this.dist(P.x, P.z); let tgt = this.pace; let ang = Math.atan2(dx, dz); if (pd < .8 && this.stuck < 3) { const a = Math.atan2(P.x - this.pos.x, P.z - this.pos.z); if (Math.abs(wrapPi(a - ang)) < .9) { tgt = .35; this.stuck += dt; ang += .9; } } else this.stuck = Math.max(0, this.stuck - dt * .3);
+      const [tx, tz] = this.path[0], dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz); const pd = this.dist(P.x, P.z); let tgt = this.yieldT > 0 ? .3 : this.pace; this.yieldT -= dt; let ang = Math.atan2(dx, dz); if (pd < .8 && this.stuck < 3) { const a = Math.atan2(P.x - this.pos.x, P.z - this.pos.z); if (Math.abs(wrapPi(a - ang)) < .9) { tgt = .35; this.stuck += dt; ang += .9; } } else this.stuck = Math.max(0, this.stuck - dt * .3);
       this.sp = damp(this.sp, tgt, 6, dt); this.ry = dampA(this.ry, ang, 8, dt); const s = Math.min(d, this.sp * dt); this.pos.x += dx / (d || 1) * s; this.pos.z += dz / (d || 1) * s; if (d < .12 || s >= d) { this.path.shift(); if (!this.path.length) { this.sp = 0; const f = this.done; this.done = null; f?.(); } } this.ch.play('Walk', { fade: .25, speed: this.sp / 1.45 / this.ch.root.scale.x });
     } else { this.sp = 0; if (this.goalRy != null && !this.seat) { this.ry = dampA(this.ry, this.goalRy, 7, dt); if (Math.abs(wrapPi(this.goalRy - this.ry)) < .02) this.goalRy = null; } if (this.act && !this.busy) { if (this.seat) this.sit -= dt; else { this.ch.play(this.act, { fade: .35, at: this.act === 'Shalat' && this.ch.curName !== 'Shalat' ? SH.t % this.ch.dur('Shalat') : 0 }); } } }
     this.pos.y = damp(this.pos.y, floorY(this.pos.x, this.pos.z), 12, dt); this.sync(); this.lookAt -= dt; if (this.talkT > 0) this.talkT -= dt;
@@ -55,7 +55,7 @@ export class NpcSystem {
   private apart(dt: number) {
     const L = [...this.list, ...this.guests].filter(n => n.vis && !n.seat && !(n instanceof Npc && n.inMosque && !n.path.length));
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const a = L[i], b = L[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; if (Math.abs(dx) > .8 || Math.abs(dz) > .8) continue; const wa = a.path.length > 0, wb = b.path.length > 0, R = wa || wb ? .6 : .78; let d = Math.hypot(dx, dz); if (d >= R) continue;
+      const a = L[i], b = L[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z; if (Math.abs(dx) > 1.15 || Math.abs(dz) > 1.15) continue; const wa = a.path.length > 0, wb = b.path.length > 0; if (wa && wb && Math.cos(a.ry - b.ry) > .3) { const fr = dx * (Math.sin(a.ry) + Math.sin(b.ry)) + dz * (Math.cos(a.ry) + Math.cos(b.ry)); if (Math.hypot(dx, dz) < 1.1) (fr >= 0 ? a : b).yieldT = .15; } const R = wa || wb ? .6 : .78; let d = Math.hypot(dx, dz); if (d >= R) continue;
       const fa = !a.busy && (wa || !wb), fb = !b.busy && (wb || !wa); if (!fa && !fb) continue; let ux = d > .02 ? dx / d : Math.cos(i * 2.4), uz = d > .02 ? dz / d : Math.sin(i * 2.4); if (wa || wb) { const m = wb ? b : a, k = wb ? 1 : -1, sx = -Math.cos(m.ry) * k, sz = Math.sin(m.ry) * k; ux += sx * .8; uz += sz * .8; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
       const s = Math.min(R - d, 1.5 * dt) / (fa && fb ? 2 : 1); if (fa) a.nudge(-ux * s, -uz * s, dt); if (fb) b.nudge(ux * s, uz * s, dt);
     }
