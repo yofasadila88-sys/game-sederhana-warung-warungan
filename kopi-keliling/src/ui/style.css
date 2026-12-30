@@ -47,3 +47,4 @@
 .panc-ik { text-align: center; display: grid; gap: 2px; } .panc-ik b { font-size: 19px; } .panc-ik span { font-weight: 700; color: #ffd35e; } .panc-ik small { opacity: .8; }
 @media (max-height: 520px) { .panc { bottom: calc(8px + var(--sb)); padding: 8px 14px; gap: 6px; } .panc-b .btn.big { min-height: 46px; } } @media (prefers-reduced-motion: reduce) { .panc, .panc-b .btn.big.hot { animation: none; } }
 .seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; } .seg4 .btn { padding: 6px 2px; min-width: 0; font-size: 12.5px; }
+.mapw { overflow-x: auto; border-radius: 13px; touch-action: pan-x pan-y; } .mapw .map { width: 760px; max-width: none; display: block; }
