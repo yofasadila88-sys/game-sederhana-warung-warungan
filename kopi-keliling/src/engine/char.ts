@@ -21,6 +21,8 @@ export class Char {
   dur(n: string) { return this.action(n).getClip().duration; }
   setRate(s: number) { if (this.cur) this.cur.timeScale = s; }
   /** mainkan sekali, selesai saat klip berakhir */
+  /** di luar pandangan animasinya tidak digambar, tetapi gerakan sekali jalan tetap harus selesai */
+  unseen(dt: number) { if (this.wait && (this.wait.t -= dt) <= 0) this.finish(); }
   once(n: string, o: { fade?: number; speed?: number } = {}) { this.finish(); const a = this.play(n, { ...o, loop: false }); return new Promise<void>(res => { this.wait = { t: a.getClip().duration / (o.speed ?? 1), res }; }); }
   finish() { const w = this.wait; this.wait = null; w?.res(); }
   hold(o: THREE.Object3D | null, side: 'L' | 'R' = 'R', mode: HoldMode = 'upright', off: [number, number, number] = [0, 0, 0], both = false, rot = 0) { const i = this.held.findIndex(h => h.side === side); if (i >= 0) { this.held[i].o.removeFromParent(); this.held.splice(i, 1); } if (o) { this.root.parent?.add(o); o.traverse(c => { (c as any).castShadow = true; }); this.held.push({ o, side, mode, off: new THREE.Vector3(...off), both, rot }); } }

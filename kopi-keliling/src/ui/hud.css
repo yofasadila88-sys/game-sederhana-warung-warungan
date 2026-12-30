@@ -82,3 +82,4 @@ body:has(.coach) .toasts { top: calc(var(--T) + 158px); }
 .flow { display: flex; gap: 5px; margin: 8px 0 6px; } .flow i { flex: 1; height: 5px; border-radius: 3px; background: #33405f; } .flow i.on { background: #58d68d; } .ord1.done, .card.done { opacity: .72; }
 .menu1 { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; } .menu1 > span:first-child { flex: 1; min-width: 0; } .menu1.lock { opacity: .6; } .prc { display: flex; align-items: center; gap: 5px; } .prc b { min-width: 58px; text-align: center; font-size: 13px; } .prc .ib { width: 40px; height: 40px; }
 .crew1 { display: grid; gap: 7px; } .crew1 .btn { width: 100%; } .crew1 .row .btn { width: auto; } .plot > em { white-space: normal; max-width: 92px; font-size: 13px; color: var(--gold); font-style: normal; } .prices .scroll { max-height: min(52vh, 380px); overflow-y: auto; }
+.pcat { margin: 8px 0 2px; font-size: 13px; color: #ffe29a; } .prices small { line-height: 1.35; }

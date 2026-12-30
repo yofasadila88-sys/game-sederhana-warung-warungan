@@ -34,6 +34,8 @@ export async function closeStall() {
 /* ---------- racikan ---------- */
 export const stockFor = (d: Drink) => Math.floor(Math.min(...Object.entries(d.use).filter(([k]) => k !== 'sedotan').map(([k, n]) => have(k) / n), isFood(d) || have('gas') > 0 ? 99 : 0));
 function resetMake() { busyStep = false; wrong = 0; pour = 1; fillTo = fillNow = 0; cup?.removeFromParent(); cup = null; st({ cur: null, steps: [], fill: 0, hold: null }); }
+/** hanya untuk pengujian otomatis: tetapkan pesanan seorang pelanggan */
+export function testOrder(id: number, drink: string) { const c = cs.find(x => x.id === id && x.st === 'wait'); if (!c) return false; c.drink = drink; c.t = c.max; orders(); return true; }
 export function selectOrder(id: number) { const s = S().stall; if (!s || busyStep || s.hold) return; const c = cs.find(x => x.id === id && x.st === 'wait'); if (!c || s.cur === id) return; resetMake(); st({ cur: id, msg: "" }); sfx('klik'); }
 const curC = () => cs.find(c => c.id === S().stall?.cur) ?? null; export const pourStep = (d: Drink) => isFood(d) ? '' : d.steps.includes('air') ? 'air' : 'susu';
 function cupPos() { const v = G.veh, s = v.spec; return v.at(s.x0 + .09, s.yc + .005, (s.z0 + s.z1) / 2 - .36); }

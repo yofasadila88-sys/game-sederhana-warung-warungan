@@ -24,7 +24,7 @@ export class Walker {
       this.sp = damp(this.sp, tgt, 6, dt); this.ry = dampA(this.ry, ang, 8, dt); const s = Math.min(d, this.sp * dt); this.pos.x += dx / (d || 1) * s; this.pos.z += dz / (d || 1) * s; if (d < .12 || s >= d) { this.path.shift(); if (!this.path.length) { this.sp = 0; const f = this.done; this.done = null; f?.(); } } this.ch.play('Walk', { fade: .25, speed: this.sp / 1.45 / this.ch.root.scale.x });
     } else { this.sp = 0; if (this.goalRy != null && !this.seat) { this.ry = dampA(this.ry, this.goalRy, 7, dt); if (Math.abs(wrapPi(this.goalRy - this.ry)) < .02) this.goalRy = null; } if (this.act && !this.busy) { if (this.seat) this.sit -= dt; else { this.ch.play(this.act, { fade: .35, at: this.act === 'Shalat' && this.ch.curName !== 'Shalat' ? SH.t % this.ch.dur('Shalat') : 0 }); } } }
     this.pos.y = damp(this.pos.y, floorY(this.pos.x, this.pos.z), 12, dt); this.sync(); this.lookAt -= dt; if (this.talkT > 0) this.talkT -= dt;
-    this.skip++; const every = !seen ? 0 : camD < 14 ? 1 : camD < 28 ? 2 : 4; if (every && this.skip % every === 0) this.ch.update(dt * every);
+    this.skip++; const every = !seen ? 0 : camD < 14 ? 1 : camD < 28 ? 2 : 4; if (every && this.skip % every === 0) this.ch.update(dt * every); else if (!every) this.ch.unseen(dt);
     if (every === 1 && this.act !== 'Shalat') { const near = this.dist(P.x, P.z) < 2.6; let t = 0; if (near || this.lookAt > 0) { const a = wrapPi(Math.atan2(P.x - this.pos.x, P.z - this.pos.z) - this.ry); t = Math.abs(a) < 1.6 ? THREE.MathUtils.clamp(a, -.9, .9) : 0; } this.head = damp(this.head, t, 5, dt); if (Math.abs(this.head) > .01 || this.talkT > 0) this.ch.yawHead(this.head * .75, this.talkT > 0 ? Math.sin(performance.now() * .012) * .05 : 0); }
   }
 }

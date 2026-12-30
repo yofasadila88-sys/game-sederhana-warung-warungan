@@ -70,3 +70,15 @@ Suara azan dari proyek Minbar (GNU GPL v2+), lihat `public/audio/azan-lisensi.tx
 | `stats.ts` | Statistik dan pencapaian (`ACH`) |
 
 Cuaca berganti pukul 11.00 dan 16.00 (`SEG` di `time.ts`). Simpanan lama dipindahkan otomatis oleh `migrate()` di `src/state/store.ts`.
+
+## Ekonomi dan pengembangan usaha
+
+Setiap sistem punya satu berkas di `src/systems/`:
+
+- `shops.ts`: toko Koh Liem, Bu Erna, Juragan Mas Adie, dan bibit; harga, stok, dan diskon borongan.
+- `orders.ts`: belanja lewat HP dan kurir yang berjalan mengantar paket.
+- `crew.ts`: karyawan cabang (Dewi, Rizal) dengan gerobak, stok, jadwal, laporan, dan setoran.
+- `farm.ts`: lahan, tanam, rawat, panen, dan jual buah.
+- `requests.ts`: permintaan bantuan warga tiap hari.
+- `economy.ts`: menu, laporan per produk, dan pinjaman (paling tinggi Rp2.000.000).
+- `unlock.ts`: daftar fitur terkunci beserta syaratnya.
