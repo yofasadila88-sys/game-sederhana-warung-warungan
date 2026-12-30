@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import { signTexture } from './signs';
+/** Nama material di berkas GLB (Blender) dipetakan ke material PBR di sini. */
+interface Def { t?: string; s?: number; c?: string; r?: number; m?: number; n?: number; e?: string; ei?: number; o?: number; two?: boolean; leaf?: boolean; }
+const D: Record<string, Def> = {
+  plester_putih: { t: 'plester', s: 2, c: '#f3efe6', r: .92 }, plester_krem: { t: 'plester', s: 2, c: '#eedfc4', r: .92 }, plester_cokelat: { t: 'plester', s: 2, c: '#a98a6a', r: .92 }, plester_kuning: { t: 'plester', s: 2, c: '#f1cf83', r: .92 },
+  plester_hijau: { t: 'plester', s: 2, c: '#a9c7a0', r: .92 }, plester_biru: { t: 'plester', s: 2, c: '#9fc0d4', r: .92 }, plester_oranye: { t: 'plester', s: 2, c: '#e8b48c', r: .92 }, plester_abu: { t: 'plester', s: 2, c: '#9fa4a8', r: .9 }, plafon: { t: 'plester', s: 3, c: '#f6f3ea', r: .95 },
+  kayu: { t: 'kayu', s: 1, r: .62 }, kayu_gelap: { t: 'kayu', s: 1, c: '#8d7468', r: .6 }, kayu_muda: { t: 'kayu_muda', s: 1, r: .65 }, papan: { t: 'papan', s: .8, r: .62 }, papan_gelap: { t: 'kayu_abu', s: 1, c: '#45484c', r: .7 }, kayu_hijau: { t: 'kayu_abu', s: 1, c: '#2c6e54', r: .6 },
+  genteng: { t: 'genteng', s: 1.15, r: .82, n: 1.4 }, genteng_polos: { c: '#a3583d', r: .85 }, genteng_hijau: { t: 'genteng_abu', s: 1.15, c: '#2f8f6c', r: .5, n: 1.4 }, genteng_hijau_polos: { c: '#1f6b52', r: .5 }, seng: { t: 'logam', s: 1, c: '#a7b0b4', r: .45, m: .6 },
+  keramik: { t: 'keramik', s: 1, r: .28 }, keramik_biru: { t: 'keramik_biru', s: 1, r: .25 }, marmer: { t: 'marmer', s: 1.2, r: .2 }, marmer_hijau: { t: 'marmer', s: 1.2, c: '#5d9b83', r: .22 }, tegel: { t: 'tegel', s: .9, r: .6 }, granit: { t: 'beton', s: .8, c: '#4e4a4a', r: .25 }, batu_alam: { t: 'bata', s: 1.3, c: '#8d8f90', r: .85 },
+  beton: { t: 'beton', s: 2, r: .9 }, bata: { t: 'bata', s: 1.05, r: .88 }, tanah: { t: 'tanah', s: 1, r: 1 }, karpet: { t: 'karpet', s: 0, r: .95 }, sajadah: { t: 'karpet', s: 0, r: .95 },
+  kain_putih: { t: 'kain', s: .5, c: '#f2efe8', r: .95, two: true }, kain_putih2: { t: 'kain', s: .5, c: '#f2efe8', r: .95, two: true }, kain_krem: { t: 'kain', s: .5, c: '#d9c39c', r: .95, two: true }, kain_biru: { t: 'kain', s: .5, c: '#3f6796', r: .95, two: true }, kain_marun: { t: 'kain', s: .5, c: '#7c3037', r: .95, two: true }, kain_merah: { t: 'kain', s: .5, c: '#c23b32', r: .95, two: true }, kain_hijau: { t: 'kain', s: .5, c: '#3d7a58', r: .95, two: true }, kain_hitam: { t: 'kain', s: .5, c: '#25262b', r: .95, two: true }, kain_celemek: { t: 'kain', s: .5, c: '#7a4526', r: .9, two: true }, kain_celemek2: { t: 'kain', s: .5, c: '#8f5631', r: .9 },
+  kanopi_marun: { t: 'kain', s: .6, c: '#7d3b33', r: .8, two: true }, kanopi_hijau: { t: 'kain', s: .6, c: '#2f6b4f', r: .8, two: true }, kanopi_biru: { t: 'kain', s: .6, c: '#2f5f95', r: .8, two: true }, kanopi_putih: { t: 'kain', s: .6, c: '#f3efe6', r: .8, two: true },
+  krom: { c: '#d5d8da', r: .2, m: 1 }, baja: { t: 'logam', s: .5, c: '#c2c6c8', r: .32, m: .9 }, baja_gelap: { c: '#4a4f54', r: .45, m: .7 }, logam_hitam: { c: '#1d1c1c', r: .42, m: .5 }, kuningan: { c: '#c99a45', r: .3, m: .9 }, emas: { c: '#e8b84a', r: .24, m: 1 }, logam_biru: { c: '#2a55a0', r: .45, m: .4 }, biru_tua: { c: '#17336b', r: .55 },
+  hitam: { c: '#1a1a1b', r: .5 }, hitam_kilap: { c: '#0b0b0c', r: .12 }, putih: { c: '#f4f2ee', r: .5 }, karet: { c: '#1b1b1c', r: .88 }, kulit_cokelat: { c: '#74402a', r: .45 }, kulit_hitam: { c: '#232021', r: .5 }, meja_hitam: { t: 'kayu', s: 1, c: '#6a5e5b', r: .45 },
+  cat_hitam: { c: '#141416', r: .22, m: .35 }, cat_hijau: { c: '#1f5a45', r: .22, m: .35 }, cat_merah: { c: '#b3261e', r: .22, m: .3 }, cat_biru: { c: '#2566a8', r: .22, m: .3 }, cat_krem: { c: '#f1e4c6', r: .28, m: .15 }, cat_cokelat: { c: '#6e3d25', r: .28, m: .15 }, cat_hijau_tua: { c: '#1e3f36', r: .4, m: .4 }, merah_mesin: { c: '#a8241d', r: .2, m: .4 },
+  plastik_merah: { c: '#cf2f2a', r: .38 }, plastik_biru: { c: '#2d78c8', r: .38 }, plastik_kuning: { c: '#f1b92c', r: .38 }, plastik_hijau: { c: '#2f9a57', r: .38 }, plastik_putih: { c: '#f2f2ef', r: .38 }, biru_muda: { c: '#7fc0e8', r: .3, o: .85 }, hijau_gas: { c: '#52b947', r: .4, m: .1 },
+  keramik_kloset: { c: '#f7f7f4', r: .1 }, kulkas: { c: '#c9ced2', r: .28, m: .35 }, kertas: { c: '#f4f1ea', r: .8 }, kertas_cokelat: { c: '#c08a55', r: .85 }, kardus: { t: 'beton', s: 1, c: '#d8a468', r: .9 }, lakban: { c: '#b88d55', r: .3 }, karung: { t: 'kain', s: .2, c: '#e2d6b8', r: .95 }, anyaman: { t: 'kain', s: .16, c: '#cda268', r: .9 }, ijuk: { c: '#3a2c20', r: 1 }, uang: { c: '#c95a5a', r: .8 },
+  tanah_liat: { t: 'beton', s: 1, c: '#c4714c', r: .9 }, kulit_pohon: { t: 'tanah', s: .7, c: '#a89683', r: 1, n: 1.5 }, batang_pisang: { t: 'kayu_muda', s: .5, c: '#a9b56a', r: .8 }, kelapa_hijau: { c: '#6d8a35', r: .5 },
+  biji: { t: 'beton', s: .05, c: '#4a2816', r: .6 }, gula: { c: '#f5efe2', r: .9 }, teh: { t: 'beton', s: .05, c: '#6a3b1c', r: .9 }, cabai: { c: '#c5301f', r: .5 }, permen: { c: '#f08bb0', r: .3 }, susu: { c: '#fdf8ec', r: .4 }, saus_hitam: { c: '#22130c', r: .2 }, saus_aren: { c: '#8a4a1c', r: .2 }, kopi_cair: { c: '#4a2614', r: .15 }, nasi: { c: '#faf7ee', r: .8 }, telur: { c: '#ffcc4d', r: .4 }, tempe: { c: '#b9824a', r: .8 },
+  kaca: { c: '#dfeef2', r: .05, o: .22 }, kaca_buram: { c: '#dfeef2', r: .4, o: .5 }, kaca_hijau: { c: '#6fc7a0', r: .1, e: '#2f7a58', ei: .5 }, kaca_lampu: { c: '#fff6d8', r: .08, e: '#ffe9b0', ei: .3 }, galon: { c: '#7db8e6', r: .1, o: .6 }, cermin: { c: '#dfe8ea', r: .03, m: 1 }, air: { c: '#7fc4d8', r: .04, o: .7 },
+  lampu: { c: '#fff1cf', e: '#ffc46b', ei: 2.6 }, lampu_jalan: { c: '#fff1cf', e: '#ffd08a', ei: 0 },
+  panda_putih: { t: 'kain', s: .3, c: '#fbf8f2', r: 1 }, panda_hitam: { t: 'kain', s: .3, c: '#2b292c', r: 1 }, panda_pink: { c: '#eeb0b0', r: .9 }, bulu_oranye: { t: 'kain', s: .2, c: '#d98e4a', r: 1 },
+  daun: { t: 'daun', s: 0, r: .75, leaf: true }, daun_lebar: { t: 'daun_lebar', s: 0, r: .6, leaf: true }, daun_pisang: { t: 'daun_pisang', s: 0, r: .55, leaf: true }, daun_kelapa: { t: 'daun_kelapa', s: 0, r: .6, leaf: true }, daun_kering: { t: 'daun', s: 0, c: '#d99a50', r: .9, leaf: true },
+};
+const NORMALS = new Set(['paving', 'genteng_abu', 'kayu_abu', 'genteng', 'kayu', 'papan', 'kayu_muda', 'plester', 'keramik', 'keramik_biru', 'marmer', 'tegel', 'rumput', 'tanah', 'beton', 'bata', 'kain', 'karpet']);
+const loader = new THREE.TextureLoader(); const texCache = new Map<string, THREE.Texture>();
+export const windUniform = { value: 0 };
+export let quality = { normals: true, aniso: 4 };
+export function tex(name: string, srgb = true, size = 0): THREE.Texture {
+  const k = `${name}|${size}`; let t = texCache.get(k);
+  if (!t) { t = loader.load(`${import.meta.env.BASE_URL}textures/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (size) t.repeat.set(1 / size, 1 / size); t.anisotropy = quality.aniso; texCache.set(k, t); }
+  return t;
+}
+export function setTextureQuality(normals: boolean, aniso: number) { quality.normals = normals; quality.aniso = aniso; texCache.forEach(t => { if (t.anisotropy !== aniso) { t.anisotropy = aniso; if (t.image) t.needsUpdate = true; } }); mats.forEach(m => { const n = m.userData.n as THREE.Texture | undefined; if (n) { m.normalMap = normals ? n : null; m.needsUpdate = true; } }); }
+export function addWind(m: THREE.Material, amt = .05) {
+  m.onBeforeCompile = s => {
+    s.uniforms.uWind = windUniform;
+    s.vertexShader = 'uniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wp0 = vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        wp0 = instanceMatrix*wp0;
+      #endif
+      wp0 = modelMatrix*wp0; float hh = clamp(position.y*.3,0.,1.6);
+      transformed.x += sin(uWind*1.3+wp0.x*.7+wp0.z*.5)*${amt.toFixed(3)}*hh + sin(uWind*3.7+wp0.y*3.+wp0.x*2.)*${(amt * .35).toFixed(3)}*hh;
+      transformed.z += cos(uWind*1.1+wp0.z*.8)*${(amt * .7).toFixed(3)}*hh;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  }; m.customProgramCacheKey = () => 'wind' + amt;
+}
+const mats = new Map<string, THREE.MeshStandardMaterial>();
+export function material(name: string, ao?: string): THREE.MeshStandardMaterial {
+  name = name.replace(/\.\d+$/, ''); const key = name + '|' + (ao ?? ''); const hit = mats.get(key); if (hit) return hit;
+  const sg = signTexture(name); let m: THREE.MeshStandardMaterial;
+  if (sg) {
+    m = new THREE.MeshStandardMaterial({ map: sg, roughness: .75, name });
+    if (name === 'sign_kopi') { m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.depthWrite = false; }
+    if (name === 'layar_tv') { m.emissive.set('#fff'); m.emissiveMap = sg; m.emissiveIntensity = .7; }
+  } else {
+    const d = D[name] ?? (console.warn('material tidak dikenal', name), { c: '#f0f' } as Def);
+    m = new THREE.MeshStandardMaterial({ color: d.c ?? '#fff', roughness: d.r ?? .7, metalness: d.m ?? 0, name });
+    if (d.t) { m.map = tex(d.t, true, d.s); if (NORMALS.has(d.t)) { const n = tex(d.t.replace('_abu', '') + '_n', false, d.s); m.userData.n = n; m.normalScale.setScalar(d.n ?? .8); if (quality.normals) m.normalMap = n; } }
+    if (d.e) { m.emissive.set(d.e); m.emissiveIntensity = d.ei ?? 1; }
+    if (d.o) { m.transparent = true; m.opacity = d.o; m.depthWrite = false; }
+    if (d.two) m.side = THREE.DoubleSide;
+    if (d.leaf) { m.side = THREE.DoubleSide; m.alphaTest = .45; addWind(m, name === 'daun' || name === 'daun_lebar' ? .05 : .07); }
+    if (name === 'daun_kering') m.onBeforeCompile = () => { };
+  }
+  if (ao && !m.transparent) { m.aoMap = tex(ao, false); m.aoMap.channel = 1; m.aoMapIntensity = 1; m.aoMap.wrapS = m.aoMap.wrapT = THREE.ClampToEdgeWrapping; m.aoMap.flipY = false; }
+  mats.set(key, m); return m;
+}
+/** Ganti material GLB dengan material game + atur bayangan. */
+export function dress(root: THREE.Object3D, ao?: string) {
+  root.traverse(o => {
+    const me = o as THREE.Mesh; if (!me.isMesh) return;
+    const conv = (x: THREE.Material) => material(x.name, me.geometry.getAttribute('uv1') ? ao : undefined);
+    me.material = Array.isArray(me.material) ? me.material.map(conv) : conv(me.material);
+    const mt = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial;
+    me.castShadow = !mt.transparent; me.receiveShadow = true;
+  }); return root;
+}
+export const allMaterials = () => mats;
