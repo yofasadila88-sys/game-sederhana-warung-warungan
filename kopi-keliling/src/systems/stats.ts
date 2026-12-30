@@ -1,4 +1,4 @@
-import { D, S, mut, toast } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { on, emit } from './ctx'; import { UPGRADES } from '../data/items'; import { money, xp } from './economy'; import { sfx } from '../engine/audio'; import { avgStars, reviewCount } from './reputation'; import { SIDES, sd } from './side'; import { hired } from './staff';
+import { bebas, D, S, mut, toast } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { on, emit } from './ctx'; import { UPGRADES } from '../data/items'; import { money, xp } from './economy'; import { sfx } from '../engine/audio'; import { avgStars, reviewCount } from './reputation'; import { SIDES, sd } from './side'; import { hired } from './staff';
 /** Statistik permainan dan pencapaian. */
 export const regulars = () => Object.values(D().regular).filter(n => n > 1).length; export const upgrades = () => UPGRADES.reduce((a, u) => a + (u.id === 'kendaraan' ? Math.max(0, D().vehicle - 1) : D().up[u.id] ?? 0), 0);
 export interface Ach { id: string; icon: string; t: T3; d: T3; v: () => number; g: number; cash: number; }
@@ -23,7 +23,7 @@ export const ACH: Ach[] = [
   A('servis', '🛞', 3, 15000, () => D().st.serv, ['Rajin Merawat', 'Getol Ngarawat', 'Well Maintained'], ['Servis kendaraan 3 kali', 'Sérvis tutumpakan 3 kali', 'Service your vehicle 3 times']),
   A('warga', '🌻', 7, 40000, () => SIDES.filter(s => sd(s.id) >= 3).length, ['Tetangga Teladan', 'Tatangga Teladan', 'Model Neighbor'], ['Selesaikan 7 misi sampingan', 'Réngsékeun 7 misi samping', 'Finish 7 side missions']),
   A('hari30', '📅', 30, 30000, () => D().day, ['Sebulan di Melati', 'Sabulan di Melati', 'A Month in Melati'], ['Bermain sampai hari ke-30', 'Maén nepi ka poé ka-30', 'Reach day 30']),
-  A('tamat', '👑', 9, 100000, () => D().ch, ['Juragan Kopi', 'Juragan Kopi', 'Coffee Boss'], ['Tamatkan cerita utama', 'Tamatkeun carita utama', 'Finish the main story']),
+  A('tamat', '👑', 9, 100000, () => bebas() ? 0 : D().ch, ['Juragan Kopi', 'Juragan Kopi', 'Coffee Boss'], ['Tamatkan cerita utama', 'Tamatkeun carita utama', 'Finish the main story']),
 ];
 export function tickAch() { const s = S(); if (!s.playing || s.busy || s.dialog) return; const a = ACH.find(x => !D().ach[x.id] && x.v() >= x.g); if (!a) return; mut(d => { d.ach = { ...d.ach, [a.id]: d.day }; }); money(a.cash, [`Pencapaian: ${a.t[0]}`, `Prestasi: ${a.t[1]}`, `Achievement: ${a.t[2]}`], true); xp(15); toast(`${a.icon} ${tr(['Pencapaian', 'Prestasi', 'Achievement'])}: ${tr(a.t)}`, 'star'); sfx('sukses'); emit('ach', a.id); }
 /* simpanan lama: yang sudah tercapai diberikan sekaligus dengan satu pemberitahuan */

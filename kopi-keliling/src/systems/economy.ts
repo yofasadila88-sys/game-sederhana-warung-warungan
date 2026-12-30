@@ -1,4 +1,4 @@
-import { D, mut, toast } from '../state/store'; import { tr, rp, ui, type T3 } from '../data/i18n'; import { ITEM, UPG, UPGRADES, DRINKS, FOODS, type Drink } from '../data/items'; import { emit, on, clamp } from './ctx'; import { sfx } from '../engine/audio'; import { setMenuSource, have as inCart } from './stock';
+import { lvOk, repOk, D, mut, toast } from '../state/store'; import { tr, rp, ui, type T3 } from '../data/i18n'; import { ITEM, UPG, UPGRADES, DRINKS, FOODS, type Drink } from '../data/items'; import { emit, on, clamp } from './ctx'; import { sfx } from '../engine/audio'; import { setMenuSource, have as inCart } from './stock';
 export { have, take, haveAll } from './stock';
 /** Uang, inventori, pinjaman, tabungan, kontrakan, dan pengalaman. */
 export const RENT = 175000;
@@ -11,19 +11,19 @@ export function needs(o: Partial<Record<'energi' | 'lapar' | 'bersih' | 'sehat' 
 export const rel = (id: string, n: number) => mut(d => { d.rel[id] = clamp((d.rel[id] ?? 20) + n); });
 export const drinkMenu = (): Drink[] => DRINKS.filter(d => lv('mesin') >= (d.mesin ?? 0) && lv('menu') >= (d.menu ?? 0));
 /** roti dan camilan mulai Level 2; hasil kebun muncul setelah pernah dipanen atau ada di gerobak */
-export const foodMenu = (): Drink[] => FOODS.filter(d => d.cat === 'makan' ? D().level >= 2 : (D().farm.got[d.id] ?? 0) > 0 || inCart(d.id) > 0);
+export const foodMenu = (): Drink[] => FOODS.filter(d => d.cat === 'makan' ? lvOk(2) : (D().farm.got[d.id] ?? 0) > 0 || inCart(d.id) > 0);
 export const sellMenu = (): Drink[] => [...drinkMenu(), ...foodMenu()];
 /** catat penjualan per produk untuk laporan keuntungan */
 export function logSale(id: string, n: number, omzet: number, cost: number) { mut(d => { for (const k of ['prod', 'prodHari'] as const) { const p = d[k][id] ?? { n: 0, omzet: 0, cost: 0 }; d[k] = { ...d[k], [id]: { n: p.n + n, omzet: p.omzet + omzet, cost: p.cost + cost } }; } }); }
 on('day', () => { D().prodHari = {}; });
 setMenuSource(drinkMenu);
 /* ---- peningkatan ---- */
-export function upgradeState(id: string) { const u = UPG[id], l = lv(id), n = u.levels[l + 1], d = D(); if (!n) return { l, next: null, miss: [] as string[] }; const miss: string[] = []; if (n.level && d.level < n.level) miss.push(`Level ${n.level}`); if (n.ch && d.ch < n.ch) miss.push(tr(['Bab {n}', 'Bab {n}', 'Chapter {n}'], { n: n.ch })); if (n.rep && d.rep < n.rep) miss.push(tr(['Reputasi {n}', 'Réputasi {n}', 'Reputation {n}'], { n: n.rep })); if (id !== 'kendaraan' && u.group === 'usaha' && !d.vehicle) miss.push(tr(['Punya sepeda kopi', 'Gaduh sapédah kopi', 'Own a coffee bike'])); return { l, next: n, miss }; }
+export function upgradeState(id: string) { const u = UPG[id], l = lv(id), n = u.levels[l + 1], d = D(); if (!n) return { l, next: null, miss: [] as string[] }; const miss: string[] = []; if (n.level && !lvOk(n.level)) miss.push(`Level ${n.level}`); if (n.ch && d.ch < n.ch) miss.push(tr(['Bab {n}', 'Bab {n}', 'Chapter {n}'], { n: n.ch })); if (n.rep && !repOk(n.rep)) miss.push(tr(['Reputasi {n}', 'Réputasi {n}', 'Reputation {n}'], { n: n.rep })); if (id !== 'kendaraan' && u.group === 'usaha' && !d.vehicle) miss.push(tr(['Punya sepeda kopi', 'Gaduh sapédah kopi', 'Own a coffee bike'])); return { l, next: n, miss }; }
 export function buyUpgrade(id: string) { const { l, next, miss } = upgradeState(id); if (!next) return false; if (miss.length) { toast(`${ui('need')}: ${miss.join(', ')}`, 'bad'); sfx('salah'); return false; } const u = UPG[id]; if (!money(-next.price, [`Upgrade: ${next.name[0]}`, `Upgrade: ${next.name[1]}`, `Upgrade: ${next.name[2]}`])) return false; mut(d => { if (id === 'kendaraan') d.vehicle = l + 1; else d.up = { ...d.up, [id]: l + 1 }; }); toast(tr(['{n} terpasang', '{n} geus dipasang', '{n} installed'], { n: tr(next.name) }), 'star'); sfx('sukses'); xp(25); emit('upgrade', { id, l: l + 1, group: u.group }); return true; }
 export const upgradesDone = (g: string) => UPGRADES.filter(u => u.group === g && u.id !== 'rumah').reduce((a, u) => a + (u.id === 'kendaraan' ? 0 : lv(u.id)), 0);
 /* ---- pinjaman & tabungan ---- */
 /** batas awal Rp2.000.000, dibuka bertahap menurut level; tenor lebih panjang berarti bunga lebih besar */
-export const LOAN_MAX = 2000000; export const loanLimit = () => D().level >= 5 ? LOAN_MAX : D().level >= 3 ? 1000000 : 500000; export const loanNext = () => D().level >= 5 ? null : D().level >= 3 ? 5 : 3;
+export const LOAN_MAX = 2000000; export const loanLimit = () => lvOk(5) ? LOAN_MAX : lvOk(3) ? 1000000 : 500000; export const loanNext = () => lvOk(5) ? null : lvOk(3) ? 5 : 3;
 export const TENOR: { n: number; r: number }[] = [{ n: 5, r: .1 }, { n: 8, r: .14 }, { n: 12, r: .18 }]; export const LOAN_GAP = 3;
 export const loanPlan = (a: number, t: number) => { const total = Math.round(a * (1 + TENOR[t].r)); return { total, inst: Math.ceil(total / TENOR[t].n / 100) * 100, days: TENOR[t].n * LOAN_GAP }; };
 export function takeLoan(a: number, t = 0) { if (D().loan || a <= 0 || a > loanLimit()) return false; const { total, inst } = loanPlan(a, t), T = TENOR[t]; mut(d => { d.loan = { left: total, inst, due: d.day + LOAN_GAP, n: T.n, a, total, tenor: T.n, bunga: T.r, start: d.day, late: 0 }; d.loanPay = []; }); money(a, ['Pencairan pinjaman koperasi', 'Pinjeman koperasi', 'Cooperative loan']); toast(tr(['Pinjaman cair {a}. Cicilan {b} tiap 3 hari', 'Pinjeman cair {a}. Cicilan {b} unggal 3 poé', 'Loan of {a} received. Pay {b} every 3 days'], { a: rp(a), b: rp(inst) }), 'info'); emit('loan'); return true; }

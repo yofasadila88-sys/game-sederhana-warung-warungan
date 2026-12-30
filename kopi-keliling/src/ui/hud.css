@@ -99,3 +99,5 @@ body:has(.coach) .toasts { top: calc(var(--T) + 158px); }
 /* HP kecil mendatar */
 body:has(.toast) .rot { display: none; }
 @media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) { .make { max-width: calc(100% - 172px); } .ings { gap: 4px; flex-wrap: nowrap; } .ings button { width: 46px; } body:not(:has(.coach)) .toasts.st { left: var(--L); right: auto; translate: none; justify-items: start; top: calc(var(--T) + 98px); } .toasts.st .toast { max-width: 200px; } }
+/* HP mendatar: layar HP lebar, jadi kartu panduan pindah ke bawah baris misi */
+@media (max-height: 560px) and (orientation: landscape) { .coach.ph-on { left: var(--L); top: calc(var(--T) + 146px); width: clamp(150px, calc(100vw - 512px - var(--L)), 236px); min-width: 0; } .coach.ph-on footer { flex-wrap: wrap; } }

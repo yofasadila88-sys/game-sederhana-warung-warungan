@@ -1,4 +1,4 @@
-import { D, mut } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { ITEM } from '../data/items'; import { on } from './ctx'; import { tierNo } from './reputation'; import { news } from './time'; import { isOpen } from './hours';
+import { lvOk, D, mut } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { ITEM } from '../data/items'; import { on } from './ctx'; import { tierNo } from './reputation'; import { news } from './time'; import { isOpen } from './hours';
 /** Toko-toko di kampung: masing-masing punya barang, stok, harga, dan nilai sendiri. Harga bergerak pelan mengikuti stok dan keadaan pasar. */
 export interface ShopDef { id: string; npc: string; hours: string; name: T3; note: T3; lvl: number; /** barang: [pengali harga dasar, stok penuh] */ k: Record<string, [number, number]>; online: boolean; r: number; }
 export const SHOPS: Record<string, ShopDef> = {
@@ -11,7 +11,7 @@ export const SHOPS: Record<string, ShopDef> = {
 export const MARKET = ['koh', 'erna', 'adie']; const clampN = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v)); const r100 = (n: number) => Math.round(n / 100) * 100;
 const fresh = (s: ShopDef) => ({ s: Object.fromEntries(Object.entries(s.k).map(([i, [, m]]) => [i, m])), p: Object.fromEntries(Object.keys(s.k).map(i => [i, 1])), r: s.r, n: 0 });
 export const shopSt = (id: string) => { const d = D(); if (!d.toko[id]) d.toko = { ...d.toko, [id]: fresh(SHOPS[id]) }; const t = d.toko[id]; for (const i in SHOPS[id].k) { t.s[i] ??= SHOPS[id].k[i][1]; t.p[i] ??= 1; } return t; };
-export const shopOpen = (id: string) => !SHOPS[id].hours || isOpen(SHOPS[id].hours); export const shopLocked = (id: string) => D().level < SHOPS[id].lvl;
+export const shopOpen = (id: string) => !SHOPS[id].hours || isOpen(SHOPS[id].hours); export const shopLocked = (id: string) => !lvOk(SHOPS[id].lvl);
 /** potongan langganan: mitra reputasi di Koh Liem, atau sudah akrab dengan pemiliknya */
 export const loyal = (id: string) => Math.max(id === 'koh' && tierNo() >= 4 ? .08 : 0, (D().rel[SHOPS[id].npc] ?? 20) >= 60 ? .03 : 0);
 /** diskon borongan Mas Adie menurut jumlah kemasan sekali beli */

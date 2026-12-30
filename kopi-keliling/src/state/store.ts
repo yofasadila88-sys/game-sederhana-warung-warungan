@@ -3,8 +3,9 @@ import { setLangIndex, type Lang, type T3 } from '../data/i18n'; import { PRODUC
 export interface Tx { d: number; m: number; label: T3; amt: number; }
 export interface ChatMsg { me?: boolean; t: T3; d: number; m: number; }
 export interface Mission { id: string; goal: number; cur: number; done: boolean; reward: number; }
+export type Mode = 'cerita' | 'bebas';
 export interface SaveData {
-  v: 1; name: string; day: number; min: number; weather: 'cerah' | 'berawan' | 'hujan'; pos: [number, number, number, number]; playSec: number; savedAt: number;
+  v: 1; /** cerita = delapan bab; bebas = tanpa cerita, semua fitur terbuka */ mode: Mode; name: string; day: number; min: number; weather: 'cerah' | 'berawan' | 'hujan'; pos: [number, number, number, number]; playSec: number; savedAt: number;
   money: number; saving: number; loan: null | Loan; rentDue: number; late: number; tx: Tx[]; inv: Record<string, number>;
   needs: { energi: number; lapar: number; bersih: number; sehat: number; mood: number }; wudhu: boolean; prayed: string[]; prayTotal: number;
   vehicle: number; vpos: [number, number, number]; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
@@ -32,7 +33,7 @@ export type Weather = SaveData['weather']; export type Part = 'ban' | 'rem' | 'r
 export interface Review { n: string; id?: string; s: number; t: T3; d: number; drink: string; } export interface Memo { k: string; d: number; v?: string; told?: boolean; }
 export interface Cater { npc: string; drink: string; n: number; by: number; pay: number; ready: boolean; } export interface StaffDay { d: number; st: 'hadir' | 'telat' | 'libur' | 'kosong'; from: number; to: number; n: number; omzet: number; good: number; wage: number; }
 export const newSave = (): SaveData => ({
-  v: 1, name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 500000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
+  v: 1, mode: 'cerita', name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 500000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
   inv: {}, needs: { energi: 92, lapar: 62, bersih: 48, sehat: 96, mood: 72 }, wudhu: false, prayed: [], prayTotal: 0,
   vehicle: 0, vpos: [18.6, 14.0, Math.PI], cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
   sold: 0, omzet: 0, today: { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }, hist: [], rel: {}, regular: {}, chats: {}, unread: {}, pend: {}, talked: {}, ch: 1, flags: {}, missions: [], side: {}, carrying: null, notes: '', packages: [], news: [], ended: false,
@@ -56,6 +57,10 @@ export interface UIState {
 }
 export const useStore = create<UIState>(() => ({ screen: 'load', progress: 0, d: newSave(), slot: 0, set: loadS(), touch: mobile, playing: false, panel: null, shop: 'koh', store: 'home', phone: false, app: null, dialog: null, prompt: null, toasts: [], busy: null, busySkip: false, fade: 1, title: null, intro: { n: 0, logo: false }, stall: null, riding: false, camMode: false, hud: 0, inside: null, marks: [], bars: false, coach: null }));
 export const S = () => useStore.getState(); export const D = () => useStore.getState().d; export const put = (p: Partial<UIState>) => useStore.setState(p);
+/** Mode Bebas: syarat level, bab, dan reputasi tidak berlaku. */
+export const bebas = () => D().mode === 'bebas'; export const lvOk = (n = 0) => bebas() || D().level >= n; export const repOk = (n = 0) => bebas() || D().rep >= n;
+/** simpanan awal Mode Bebas: sepeda dan bahan sudah siap, modal lebih besar, cerita tidak dijalankan */
+export const newBebas = (): SaveData => ({ ...newSave(), mode: 'bebas', ch: 9, money: 2000000, vehicle: 1, vpos: [2.5, 11.2, Math.PI / 2], cartClean: 100, inv: { kompor: 1, gas: 8, biji: 8, gula: 8, air: 8, gelas: 10 }, flags: { first: 1 } });
 /** Ubah data simpanan lalu beri tahu UI. */
 /** simpanan yang selalu terkini: mut() mengganti objeknya, jadi fungsi panjang yang memancing kejadian lain memakai ini */
 export const live = new Proxy({} as SaveData, { get: (_, k) => (D() as any)[k], set: (_, k, v) => { (D() as any)[k] = v; return true; } });

@@ -69,6 +69,8 @@ Suara azan dari proyek Minbar (GNU GPL v2+), lihat `public/audio/azan-lisensi.tx
 | `tutorial.ts` | Panduan pemain baru (`GROUPS`) |
 | `stats.ts` | Statistik dan pencapaian (`ACH`) |
 
+Permainan Baru punya dua mode (`mode` di `SaveData`). Mode Cerita menjalankan delapan bab dan membuka fitur bertahap. Mode Bebas (`newBebas()` di `src/state/store.ts`) mulai dengan sepeda, bahan, dan Rp2.000.000; syarat level, bab, dan reputasi dilewati lewat `bebas()`, `lvOk()`, dan `repOk()`. Simpanan lama dibaca sebagai Mode Cerita.
+
 Cuaca berganti pukul 11.00 dan 16.00 (`SEG` di `time.ts`). Simpanan lama dipindahkan otomatis oleh `migrate()` di `src/state/store.ts`.
 
 ## Ekonomi dan pengembangan usaha
