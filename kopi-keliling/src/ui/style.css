@@ -65,3 +65,5 @@ footer.sticky { padding-inline: 14px; background: #111930; } .panel footer.stick
 @media (max-width: 480px) { .panel .seg:has(button:nth-child(5)) button { min-width: 0; flex: 1 1 auto; font-size: 12px; padding: 3px 2px; } .panel .brg .hrg { gap: 2px; } .panel .brg .hrg .ib { width: 32px; height: 36px; } .panel .brg .hrg b { font-size: 13px; } }
 
 .lir { display: flex; gap: 6px; align-items: stretch; } .lir .li { flex: 1; min-width: 0; } .lir > .btn { min-width: 62px; }
+
+.pergi .tuju{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.pergi .tuju .card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;margin:0;border:2px solid transparent;color:inherit;font:inherit}.pergi .tuju .card.on{border-color:#ffc83d}.pergi .tuju small{opacity:.75;line-height:1.3}.pergi .moda{gap:10px}.pergi .moda span{flex:1}.pergi footer .ta-r{text-align:right}@media(max-width:520px){.pergi .tuju{grid-template-columns:1fr}.pergi .tuju small{display:none}.pergi .tuju .card{flex-direction:row;align-items:center;gap:10px}}

@@ -14,3 +14,4 @@ import { tepiSawah } from '../world/titik'; export const sawahTepi = tepiSawah(0
 
 export * as kws from './kawasan';
 export * as ush from './usaha'; export * as krj from './kerja'; export * as blj from './belanja'; export * as kar from './karaoke'; export * as cer2 from './cerita2'; export * as bis from '../data/bisnis';
+export * as pgi from './pergi'; export * as lay from './layanan'; export { wilDi, WIL } from '../data/wilayah'; export { mut } from '../state/store'; export * as nia from '../data/niaga';

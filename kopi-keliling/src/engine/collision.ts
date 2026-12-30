@@ -21,7 +21,8 @@ export const ROOMS: { b: number[]; ceil: number; id: string }[] = [
   { id: 'mandi', b: [-16, -8, -13, -1.5], ceil: 3.1 }, { id: 'kamar', b: [-13, -8, -8.5, -1.5], ceil: 3.1 }, { id: 'dapur', b: [-8.5, -8, -5, -1.5], ceil: 3.1 },
   { id: 'masjid', b: [7, -21, 18, -8.9], ceil: 4.5 }, { id: 'toko', b: [-17, 11, -7, 19], ceil: 3.45 }, { id: 'bengkel', b: [13, 11.5, 22, 18], ceil: 3.25 }, { id: 'rumahku', b: [24.4, -9.5, 34.4, -2.1], ceil: 3.1 }];
 /** pergeseran rumah di kavling terhadap rumah asli */
-export const KAV: [number, number][] = [[66.5 - 29.4, -17.5 + 5], [80 - 29.4, -17.5 + 5]];
+/** titik tengah kavling: dua di timur kampung, satu di Pusat Kota, satu di Desa Dayeuhluhur */ export const KAVP: [number, number, ('kota' | 'desa')?][] = [[66.5, -17.5], [80, -17.5], [1080, 31, 'kota'], [2938, 31, 'desa']];
+export const KAV: [number, number][] = KAVP.map(([x, z]) => [x - 29.4, z + 5]);
 export const roomAt = (x: number, z: number) => ROOMS.find(r => x > r.b[0] && x < r.b[2] && z > r.b[1] && z < r.b[3]) ?? null;
 
 /** di dalam rumah, kamera tidak boleh keluar menembus lubang jendela: jarak sampai dinding luar rumah */

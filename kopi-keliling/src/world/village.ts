@@ -1,7 +1,7 @@
 import { hoursTexture } from '../engine/signs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { A, prop } from '../engine/assets'; import { addBox, addFloor, dropFloor, floorY, KAV, ROOMS, SAWAH, type Box } from '../engine/collision'; import { material, tex, windUniform } from '../engine/materials'; import world from '../data/world.json'; import { buildNav } from '../engine/nav';
+import { A, prop } from '../engine/assets'; import { addBox, addFloor, dropFloor, floorY, KAV, KAVP, ROOMS, SAWAH, type Box } from '../engine/collision'; import { material, tex, windUniform } from '../engine/materials'; import world from '../data/world.json'; import { buildNav } from '../engine/nav';
 import { damp } from '../engine/char';
 /** Perakitan kampung: tanah, bangunan, pepohonan, pagar batas, tempat duduk, dan lampu. */
 export const PT = world.points as unknown as Record<string, [number, number, number, number]>;
@@ -39,10 +39,10 @@ export class Village {
     this.setupDoors(); this.ground(); this.trees(); this.bounds(); this.furnish(); this.hourBoards(); this.backdrop(); this.lights(); this.makeRain(); buildNav(); g.traverse(o => { if (!(o.userData.dyn)) { o.updateMatrix(); } });
   }
   /** dirikan rumah jadi di kavling k (0/1): salinan rumah lengkap dengan pintu, dinding, lantai, dan titik kegiatannya */
-  private rumah: Record<number, { o: THREE.Object3D; b: Box[]; f: number[][]; on: boolean }> = {};
+  /** induk rumah di luar kampung */ luar!: THREE.Object3D; private rumah: Record<number, { o: THREE.Object3D; b: Box[]; f: number[][]; on: boolean }> = {};
   houseShow(k: number, on: boolean) { if (on && !this.rumah[k]) { this.house(k); return; } const r = this.rumah[k]; if (!r || r.on === on) return; r.on = r.o.visible = on; for (const b of r.b) b.off = !on; for (const f of r.f) if (on) addFloor(f); else dropFloor(f); buildNav(); }
   private house(k: number) {
-    const id = 'rumahku' + (k + 1), bx: Box[] = [], fl: number[][] = []; const [dx, dz] = KAV[k], o = A.m.rumahku.clone(true); o.name = id; o.getObjectByName('papan_dijual')?.removeFromParent(); o.position.x += dx; o.position.z += dz; o.updateMatrixWorld(true); this.group.add(o);
+    const id = 'rumahku' + (k + 1), bx: Box[] = [], fl: number[][] = []; const [dx, dz] = KAV[k], o = A.m.rumahku.clone(true); o.name = id; o.getObjectByName('papan_dijual')?.removeFromParent(); o.position.x += dx; o.position.z += dz; o.updateMatrixWorld(true); (KAVP[k][2] ? this.luar : this.group).add(o);
     const R = world.groups.rumahku as { colliders: number[][]; floors: number[][] }; for (const [x0, z0, x1, z1, y0, y1] of R.colliders) if (z1 < .4) bx.push(addBox({ x0: x0 + dx, z0: z0 + dz, x1: x1 + dx, z1: z1 + dz, y0, y1 })); for (const f of R.floors) fl.push(addFloor([f[0] + dx, f[1] + dz, f[2] + dx, f[3] + dz, f[4]]));
     for (const n in PT) if (n.startsWith('lampu_r_') && !n.includes('@')) this.lampPos.push(new THREE.Vector3(PT[n][0] + dx, PT[n][1] - .12, PT[n][2] + dz)); ROOMS.push({ id, b: [24.4 + dx, -9.5 + dz, 34.4 + dx, -2.1 + dz], ceil: 3.1 });
     const box = (b: Box) => { bx.push(b); return addBox(b); }; for (const [d, w] of [['door_rumahku', 1], ['door_r_kamar', 1], ['door_r_mandi', .9]] as [string, number][]) { const q = o.getObjectByName(d)!, x = q.position.x + dx, z = q.position.z + dz, y = q.position.y; q.name = d + '@' + (k + 1); q.userData.dyn = 1; this.doors.push({ id: q.name, o: q, open: 0, want: false, base: q.rotation.y, auto: 0, x: x + w / 2, z, box: box({ x0: x, z0: z - .06, x1: x + w, z1: z + .06, y0: y, y1: y + 2.1, soft: true, id: q.name }) }); } this.rumah[k] = { o, b: bx, f: fl, on: true }; buildNav();

@@ -9,7 +9,7 @@ export interface SaveData {
   v: 1; /** cerita = delapan bab; bebas = tanpa cerita, semua fitur terbuka */ mode: Mode; name: string; day: number; min: number; weather: 'cerah' | 'berawan' | 'hujan'; pos: [number, number, number, number]; playSec: number; savedAt: number;
   money: number; saving: number; loan: null | Loan; rentDue: number; late: number; tx: Tx[]; inv: Record<string, number>;
   needs: { energi: number; lapar: number; bersih: number; sehat: number; mood: number }; wudhu: boolean; prayed: string[]; prayTotal: number;
-  vehicle: number; vpos: [number, number, number]; /** letak motor pribadi */ mpos: [number, number, number]; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
+  vehicle: number; vpos: [number, number, number]; /** letak motor pribadi */ mpos: [number, number, number]; /** bensin CRF dalam liter */ bbm: number; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
   sold: number; omzet: number; today: { sold: number; omzet: number; cost: number; served: number; happy: number }; hist: { d: number; omzet: number; profit: number; sold: number }[];
   rel: Record<string, number>; regular: Record<string, number>; chats: Record<string, ChatMsg[]>; unread: Record<string, number>; pend: Record<string, string>; talked: Record<string, number>;
   ch: number; flags: Record<string, any>; missions: Mission[]; side: Record<string, number>; carrying: string | null; notes: string; packages: Pkg[]; news: { t: T3; d: number }[]; ended: boolean;
@@ -45,11 +45,11 @@ export interface Cater { npc: string; drink: string; n: number; by: number; pay:
 export const newSave = (): SaveData => ({
   v: 1, mode: 'cerita', name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 650000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
   inv: {}, needs: { energi: 92, lapar: 62, bersih: 48, sehat: 96, mood: 72 }, wudhu: false, prayed: [], prayTotal: 0,
-  vehicle: 0, vpos: [18.6, 14.0, Math.PI], mpos: [-14.8, 1.5, Math.PI / 2], cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
+  vehicle: 0, vpos: [18.6, 14.0, Math.PI], mpos: [-14.8, 1.5, Math.PI / 2], bbm: 5, cartClean: 60, up: {}, outfit: 'kasual', outfits: ['kasual', 'muslim'], prices: Object.fromEntries(PRODUCTS.map(d => [d.id, d.base])), rep: 0, xp: 0, level: 1,
   sold: 0, omzet: 0, today: { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }, hist: [], rel: {}, regular: {}, chats: {}, unread: {}, pend: {}, talked: {}, ch: 1, flags: { eko: 2, upah: 1 }, missions: [], side: {}, carrying: null, notes: '', packages: [], news: [], ended: false,
   gud: { sabun: 4, odol: 6, bahan: 2 }, tas: { roti: 1 }, lots: {}, wear: { ban: 100, rem: 100, rantai: 100, badan: 100 }, reviews: [], stars: [0, 0, 0, 0, 0], mem: {}, cater: null, wx: ['cerah', 'cerah', 'cerah'], wxn: ['cerah', 'cerah', 'cerah'],
   st: { cust: 0, profit: 0, km: 0, cater: 0, serv: 0 }, ach: {}, tut: {}, staffLog: [], prod: {}, prodHari: {}, toko: {}, eco: 1, loanLog: [], loanPay: [], kirim: [], crew: {}, farm: { land: 0, plots: [], can: 0, sold: 0, got: {}, mk: 1 }, reqs: [],
-  sawah: [0, 1, 2, 3].map(paddy0), panen: { gabah: 0, sold: 0 }, pancing: { n: 0, w: {}, best: {}, tiket: 0, sold: 0 }, kav: [0, 1].map(() => ({ own: false, b: 0, sisa: 0, sewa: 0 })), tinggal: 0, jajan: {}, biz: biz0(),
+  sawah: [0, 1, 2, 3].map(paddy0), panen: { gabah: 0, sold: 0 }, pancing: { n: 0, w: {}, best: {}, tiket: 0, sold: 0 }, kav: [0, 1, 2, 3].map(() => ({ own: false, b: 0, sisa: 0, sewa: 0 })), tinggal: 0, jajan: {}, biz: biz0(),
 });
 export interface Settings { lang: Lang; gfx: 'low' | 'medium' | 'high' | 'ultra'; res: number; shadow: 0 | 1 | 2; music: number; sfx: number; amb: number; azan: number; cam: number; ctl: number; }
 const SK = 'kks_settings'; const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
@@ -63,7 +63,7 @@ export interface Marker { id: string; x: number; y: number; icon: string; label:
 export interface PancingUI { st: 'lempar' | 'tunggu' | 'gigit' | 'tarik' | 'dapat' | 'lepas'; ten: number; prog: number; msg: string; ikan?: string; kg?: number; umpan: number; }
 export interface UIState {
   screen: 'load' | 'intro' | 'menu' | 'game'; progress: number; d: SaveData; slot: number; set: Settings; touch: boolean; playing: boolean;
-  panel: null | 'pause' | 'shop' | 'wardrobe' | 'stall' | 'storage' | 'house' | 'end' | 'rak' | 'kasirb' | 'sajian' | 'ruang' | 'lagu' | 'sewa' | 'grosirb' | 'usaha'; /** konteks panel kawasan: toko, kategori, atau unit */ kw: { n: string; k?: string }; keranjang: { shop: string; items: Record<string, number> } | null; jaga: { u: string; antre: string | null; nama: string; sibuk: boolean } | null; nyanyi: import('../systems/karaoke').NyanyiUI | null; shop: string; store: 'home' | 'cart'; phone: boolean; app: string | null; dialog: DialogUI | null; prompt: { label: string; icon: string } | null; toasts: { id: number; t: string; k: string }[];
+  panel: null | 'pause' | 'shop' | 'wardrobe' | 'stall' | 'storage' | 'house' | 'end' | 'rak' | 'kasirb' | 'sajian' | 'ruang' | 'lagu' | 'sewa' | 'grosirb' | 'usaha' | 'pergi'; /** konteks panel kawasan: toko, kategori, atau unit */ kw: { n: string; k?: string }; keranjang: { shop: string; items: Record<string, number> } | null; jaga: { u: string; antre: string | null; nama: string; sibuk: boolean } | null; nyanyi: import('../systems/karaoke').NyanyiUI | null; shop: string; store: 'home' | 'cart'; phone: boolean; app: string | null; dialog: DialogUI | null; prompt: { label: string; icon: string } | null; toasts: { id: number; t: string; k: string }[];
   intro: { n: number; logo: boolean };
   busy: string | null; busySkip: boolean; fade: number; title: { a: string; b: string } | null; pancing: PancingUI | null; stall: { open: boolean; orders: Order[]; cur: number | null; steps: string[]; fill: number; hold: string | null; msg: string } | null; riding: boolean; camMode: boolean; hud: number; inside: string | null; marks: Marker[]; bars: boolean; coach: null | { g: string; i: number; n: number; title: string; text: string; low: boolean };
 }
@@ -94,7 +94,7 @@ function upahNyata(d: SaveData) {
   const t: T3 = ['Harga barang, sewa, dan upah di kampung menyesuaikan harga pasar. Gaji pegawai Anda ikut disesuaikan.', 'Harga barang, séwa, jeung buruhan di lembur nyaluyukeun harga pasar. Gajih pagawé ogé dirobah.', 'Prices, rents and wages now follow the real market. Your staff wages were adjusted.']; d.news = [{ t, d: d.day }, ...d.news].slice(0, 30);
 }
 function migrate(j: any): SaveData {
-  const d: SaveData = { ...newSave(), ...j }; d.prices = { ...newSave().prices, ...d.prices }; d.flags = { ...(j.flags ?? {}) }; eko(d); upahNyata(d);
+  const d: SaveData = { ...newSave(), ...j }; d.prices = { ...newSave().prices, ...d.prices }; d.flags = { ...(j.flags ?? {}) }; eko(d); upahNyata(d); /* dua kavling baru di kota dan desa */ while (d.kav.length < 4) d.kav = [...d.kav, { own: false, b: 0, sisa: 0, sewa: 0 }];
   /* pesanan versi lama belum mengenal toko dan kurir */ d.packages = (d.packages as any[]).map((p, i) => p.st ? p : { id: 900 + i, items: p.items, shop: 'koh', kur: 'reguler', fee: 3000, total: 0, at: p.at, st: p.ready ? 'teras' : 'proses', lok: 'rumah', d: d.day }); if (j.gud) return d;
   d.gud = {}; d.tas = {}; d.inv = {}; for (const k in j.inv ?? {}) (PERSONAL.has(k) ? d.gud : d.inv)[k] = j.inv[k];
   d.st = { cust: j.sold ?? 0, profit: (j.hist ?? []).reduce((a: number, h: any) => a + h.profit, 0) + (j.today?.omzet ?? 0) - (j.today?.cost ?? 0), km: 0, cater: 0, serv: 0 }; d.tut = { off: 1 }; d.wx = [d.weather, d.weather, d.weather]; return d;
