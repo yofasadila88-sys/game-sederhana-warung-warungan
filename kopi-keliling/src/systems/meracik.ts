@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import { G } from './ctx'; import { D } from '../state/store'; import { wait, sampai, dilewati } from './script'; import { sfx } from '../engine/audio'; import { BIT, type BitId } from '../world/bits'; import type { Char } from '../engine/char'; import { floorY } from '../engine/collision';
+/** Alat racik: menunggu di meja, diambil tangan kanan, dituang di atas gelas, lalu dikembalikan ke tempatnya. */
+interface Tool { bit: BitId; clip: 'Sendok' | 'TuangBotol'; drop: string; grains?: boolean; snd: string; }
+const bubuk = (drop: string, bit: BitId = 'takar'): Tool => ({ bit, clip: 'Sendok', drop, grains: true, snd: 'sendok' }), botol = (drop: string, bit: BitId = 'sirup'): Tool => ({ bit, clip: 'TuangBotol', drop, snd: 'tuang' });
+const TOOLS: Record<string, Tool> = { biji: bubuk('#3a2115'), gula: bubuk('#f6f1e6', 'takarGula'), coklat: bubuk('#4a2a1a'), teh: bubuk('#6b3a1c'), matcha: bubuk('#7fa650', 'takarMatcha'), es: { ...bubuk('#dff2fb', 'capit'), snd: 'es' }, susu: botol('#fbf7ec', 'susu'), aren: botol('#5a2f14'), karamel: botol('#b86a1e'), vanila: botol('#e9d49a'), air: botol('#3b2417', 'teko') };
+/** posisi lokal di depan penyeduh: sumber bahan di kanan, gelas di tengah agak kiri (sama dengan pose pada klip) */
+export const GELAS: [number, number] = [.1, .55]; const SUMBER: [number, number] = [-.25, .5]; const P = (c: Char, x: number, z: number, y: number) => { const r = c.root, s = Math.sin(r.rotation.y), k = Math.cos(r.rotation.y); return new THREE.Vector3(r.position.x + k * x + s * z, y, r.position.z - s * x + k * z); };
+/** tinggi meja tiap penyeduh; bawaannya meja kendaraan Egi */
+const mejaDari = new WeakMap<Char, number>(); export const setMeja = (c: Char, yc: number) => mejaDari.set(c, yc); const tinggi = (c?: Char) => (c && mejaDari.get(c)) ?? G.veh.spec.yc;
+/** nama klip sesuai tinggi meja */
+export const kl = (n: string, c?: Char) => { const h = (tinggi(c) - 1.06) * 100, k = h < 3 ? 0 : h < 8 ? 6 : h < 13 ? 10 : 16; return n + (k ? '_' + k : ''); };
+const live = new Set<{ o: THREE.Object3D; to: number; end?: () => void }>(); let kirim: { o: THREE.Object3D; w: Char; from: THREE.Vector3; t: number; T: number; res: () => void } | null = null; const show = (o: THREE.Object3D) => { o.scale.setScalar(.01); const t = { o, to: 1 }; live.add(t); return t; };
+const mats: Record<string, THREE.MeshStandardMaterial> = {}; const tint = (c: string) => mats[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: .35 }); const gs = new THREE.CylinderGeometry(.0045, .003, 1, 8), gb = new THREE.IcosahedronGeometry(.0055, 0);
+interface Stream { g: THREE.Object3D; tool: THREE.Object3D; lip: THREE.Vector3; a: THREE.Vector3; to: THREE.Vector3; t: number; on: boolean; grains: boolean } let streams: Stream[] = [];
+export const topY = (c?: Char) => { const p = c ? c.root.position : G.veh.root.position; return floorY(p.x, p.z) + tinggi(c) + .012; };
+/** aliran dari bibir alat (titik lip, ikut gerakan tangan) ke dalam gelas */
+const A0 = new THREE.Vector3(), B0 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function stream(tool: THREE.Object3D, to: THREE.Vector3, col: string, grains: boolean) { const g = new THREE.Group(); if (grains) for (let i = 0; i < 9; i++) g.add(new THREE.Mesh(gb, tint(col))); else g.add(new THREE.Mesh(gs, tint(col))); G.gfx.scene.add(g); const s: Stream = { g, tool, lip: new THREE.Vector3(...(tool.userData.lip as [number, number, number])), a: new THREE.Vector3(), to, t: 0, on: true, grains }; streams.push(s); tickStreams(0); return s; }
+function tickStreams(dt: number) { streams = streams.filter(s => { s.t += dt; if (s.on) { s.tool.updateMatrixWorld(true); s.a.copy(s.lip); s.tool.localToWorld(s.a); } if (s.grains) s.g.children.forEach((m, i) => { const u = (s.t * 2.6 + i / 9) % 1; m.position.lerpVectors(s.a, s.to, u); m.position.y = s.a.y - (s.a.y - s.to.y) * u * u; m.position.x += Math.sin(i * 2.4) * .011 * (1 - u * .5); m.position.z += Math.cos(i * 2.4) * .011 * (1 - u * .5); m.visible = s.on || u > .5; }); else { const m = s.g.children[0], k = Math.min(1, s.t / .13); A0.lerpVectors(s.a, s.to, s.on ? 0 : k); B0.lerpVectors(s.a, s.to, s.on ? k : 1); m.position.lerpVectors(A0, B0, .5); m.scale.set(1 + .18 * Math.sin(s.t * 31), Math.max(.001, A0.distanceTo(B0)), 1); m.quaternion.setFromUnitVectors(UP, B0.sub(A0).negate().normalize()); } if (!s.on && s.t > (s.grains ? .2 : .13)) { s.g.removeFromParent(); return false; } return true; }); }
+const stop = (s: { on: boolean; t: number } | null) => { if (s && s.on) { s.on = false; s.t = 0; } };
+export function tickRacik(dt: number) { tickTuang(dt); for (const t of live) { const k = t.o.scale.x + Math.sign(t.to - t.o.scale.x) * dt * 6; if (t.to ? k >= 1 : k <= .02) { t.o.scale.setScalar(t.to || .01); live.delete(t); if (!t.to) { t.o.removeFromParent(); t.end?.(); } } else t.o.scale.setScalar(k); } tickStreams(dt); if (kirim) { const k = kirim; k.t += dt; const u = Math.min(1, k.t / k.T), e = u * u * (3 - 2 * u); k.w.palm('R', V); V.y -= .05; k.o.position.lerpVectors(k.from, V, e); /* diletakkan, digeser di atas meja, lalu diambil pembeli */ { const m = topY(), d = Math.min(1, u / .28, (1 - u) / .28), y = k.o.position.y; k.o.position.y = y + (Math.min(y, m) - y) * d * d * (3 - 2 * d); } if (u >= 1) { kirim = null; k.res(); } } }
+const V = new THREE.Vector3();
+/** gelas berpindah dari tangan penyeduh ke tangan pembeli */
+export const oper = (o: THREE.Object3D, w: Char, T = .52) => new Promise<void>(res => { kirim?.res(); G.gfx.scene.attach(o); kirim = { o, w, from: o.position.clone(), t: 0, T, res }; });
+const put = (o: THREE.Object3D, c: Char, grip: number) => { G.gfx.scene.add(o); o.position.copy(P(c, SUMBER[0], SUMBER[1], topY(c) + grip)); o.rotation.set(0, c.root.rotation.y, 0); };
+const away = (o: THREE.Object3D, end?: () => void) => { for (const t of live) if (t.o === o) live.delete(t); live.add({ o, to: 0, end }); };
+/** satu langkah racikan lengkap. onDrop dipanggil saat bahan mulai jatuh ke gelas */
+export async function pakai(c: Char, id: string, sp: number, onDrop: () => void) {
+  if (dilewati()) { onDrop(); return; }
+  const t = TOOLS[id] ?? TOOLS.gula, o = BIT[t.bit](), grip = o.userData.grip as number, T = t.clip === 'Sendok' ? { ambil: .42, tuang: 1.12, henti: 1.5, taruh: 2.05 } : { ambil: .42, tuang: 1.06, henti: 1.72, taruh: 2.3 }; put(o, c, grip); show(o); let s: ReturnType<typeof stream> | null = null;
+  try { const an = c.once(kl(t.clip, c), { speed: sp, fade: .22 }); await wait(T.ambil / sp); c.hold(o, 'R', 'tuang'); o.scale.setScalar(1); await wait((T.tuang - T.ambil) / sp); onDrop(); sfx(id === 'biji' && (D().up.grinder ?? 0) ? 'giling' : t.snd); s = stream(o, P(c, ...GELAS, topY(c) + .03), t.drop, !!t.grains); await wait((T.henti - T.tuang) / sp); stop(s); await wait((T.taruh - T.henti) / sp); c.hold(null); put(o, c, grip); away(o); sfx('taruh'); await sampai(an); } finally { stop(s); if (c.held.some(h => h.o === o)) c.hold(null); if (![...live].some(x => x.o === o)) o.removeFromParent(); }
+}
+/* ---------- tuangan utama: ditahan selama tombol ditekan ---------- */
+let jug: { o: THREE.Object3D; c: Char; s: ReturnType<typeof stream> | null; id: string; t: number } | null = null;
+export function tuangMulai(c: Char, id: string) { tuangSelesai(); const o = BIT[TOOLS[id]?.bit ?? 'teko'](); G.gfx.scene.add(o); show(o); c.hold(o, 'R', 'tuang'); jug = { o, c, s: null, id, t: 0 }; c.play(kl('TuangTahan'), { fade: .24 }); }
+function tickTuang(dt: number) { if (!jug) return; jug.t += dt; if (!jug.s && jug.t > .26) jug.s = stream(jug.o, P(jug.c, ...GELAS, topY(jug.c) + .03), TOOLS[jug.id]?.drop ?? '#3b2417', false); }
+export function tuangSelesai() { if (!jug) return; const j = jug; jug = null; stop(j.s); away(j.o, () => { if (j.c.held.some(h => h.o === j.o)) j.c.hold(null); }); }
+/** aduk dengan sendok panjang */
+export async function aduk(c: Char, sp: number) { if (dilewati()) return; const o = BIT.pengaduk(); show(o); c.hold(o, 'R', 'tuang'); try { await sampai(c.once(kl('AdukMeja', c), { speed: sp, fade: .22 })); } finally { if (c.held.some(h => h.o === o)) c.hold(null); } }
+export const uangDi = (c: Char) => { const o = BIT.uang(); c.hold(o, 'R', 'palm'); return o; };
+export function bersihRacik() { tuangSelesai(); for (const t of live) { t.o.removeFromParent(); t.end?.(); } live.clear(); if (kirim) { kirim.o.removeFromParent(); kirim.res(); kirim = null; } streams.forEach(s => s.g.removeFromParent()); streams = []; }

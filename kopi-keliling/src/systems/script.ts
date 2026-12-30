@@ -5,6 +5,8 @@ let skipped = false, running_ = false; let waits: { t: number; res: () => void }
 export const inScene = () => running_;
 export function skipScene() { if (!running_ || skipped || !S().busySkip) return; put({ fade: 1 }); sfx('klik'); setTimeout(() => { if (!running_) return; skipped = true; fire(); waits.forEach(w => w.res()); waits = []; }, 380); }
 export function tickScript(dt: number) { if (!waits.length) return; waits = waits.filter(w => { if ((w.t -= dt) <= 0) { w.res(); return false; } return true; }); }
+/** menunggu gerakan, tetapi langsung selesai bila adegan dilewati */
+export const sampai = (p: Promise<unknown>): Promise<unknown> => running_ ? Promise.race([p, sig]) : p; export const dilewati = () => skipped && running_;
 export const wait = (t: number) => skipped && running_ ? Promise.resolve() : new Promise<void>(r => waits.push({ t, res: r }));
 export class Scene {
   props: THREE.Object3D[] = []; private temp: (() => void)[] = []; get skip() { return skipped; }
