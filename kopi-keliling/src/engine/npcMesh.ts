@@ -1,3 +1,4 @@
+import { furGeometry, furMaterial } from './fur';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rig } from './rig'; import { tex } from './materials';
@@ -45,7 +46,8 @@ export class NpcFactory {
   /** model utuh: bobot dari GLB dipetakan ke urutan tulang rangka bersama, jadi semua klip gerak langsung cocok */
   private whole(root: THREE.Group, skeleton: THREE.Skeleton, src: THREE.Object3D) {
     src.traverse(o => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const g = m.geometry, k = 'whole_' + m.name; if (!g.userData[k]) { g.userData[k] = 1; const at = g.getAttribute('skinIndex'), n = new Uint16Array(at.count * 4); for (let i = 0; i < at.count; i++) for (let j = 0; j < 4; j++) n[i * 4 + j] = this.bi[m.skeleton.bones[at.getComponent(i, j)].name] ?? 0; g.setAttribute('skinIndex', new THREE.BufferAttribute(n, 4)); const mt = m.material as THREE.MeshStandardMaterial; mt.metalness = 0; mt.side = THREE.DoubleSide; mt.shadowSide = THREE.BackSide; }
-      const me = new THREE.SkinnedMesh(g, m.material); me.bind(skeleton, new THREE.Matrix4()); me.castShadow = me.receiveShadow = true; me.frustumCulled = false; me.name = m.name; root.add(me); });
+      const hair = m.name.startsWith('rambut'); if (hair && !g.userData.fur) { g.userData.fur = furGeometry(g); g.userData.mat = furMaterial('#1d1714'); } else if (!hair) (m.material as THREE.MeshStandardMaterial).color.setScalar(.9);
+      const me = new THREE.SkinnedMesh(hair ? g.userData.fur : g, hair ? g.userData.mat : m.material); me.bind(skeleton, new THREE.Matrix4()); me.castShadow = me.receiveShadow = true; me.frustumCulled = false; me.name = m.name; root.add(me); });
   }
   build(look: Look): { root: THREE.Group; skeleton: THREE.Skeleton } {
     const clones = new Map<THREE.Object3D, THREE.Bone>(); this.sk.bones.forEach(b => { const c = new THREE.Bone(); c.name = b.name; clones.set(b, c); });

@@ -81,7 +81,7 @@ let ot = 0, lh = -1; export function tickStall(dt: number) {
   if ((ot += dt) > .25) { ot = 0; orders(); if (D().needs.energi < 3) { toast(tr(['Egi kelelahan. Lapak ditutup.', 'Egi kacapéan. Lapak ditutup.', 'Egi is exhausted. Closing up.']), 'bad'); void closeStall(); } }
 }
 /** tempat berdiri di belakang gerobak: 0 = penyeduh utama, 1 = pembantu */
-export const opSpot = (i: number): [number, number] => { const v = G.veh, s = v.spec, p = v.at(s.x0 - .46, 0, (s.z0 + s.z1) / 2 - .26 + i * .86); return [p.x, p.z]; };
+export const opSpot = (i: number): [number, number] => { const v = G.veh, s = v.spec, p = v.at(s.x0 - .46, 0, (s.z0 + s.z1) / 2 - .26 + i * 1.02); return [p.x, p.z]; };
 /** karyawan mengambil pesanan yang paling lama menunggu dan bukan yang sedang diracik pemain */
 export async function helperServe(n: Walker, settle: (w: Walker, drink: string, alone: boolean) => void) {
   const c = cs.filter(x => x.st === 'wait' && !x.first && x.id !== S().stall?.cur && stockFor(DRINK[x.drink]) >= 1).sort((a, b) => a.t - b.t)[0]; if (!c || n.busy) return; const Z = zone; c.st = 'drink'; orders(); n.busy = true; bark(n.id, ['Yang ini saya bantu, Mas!', 'Nu ieu ku abdi, Kang!', 'I will take this one!'], 2.4);
