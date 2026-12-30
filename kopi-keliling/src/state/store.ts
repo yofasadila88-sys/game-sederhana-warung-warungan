@@ -10,7 +10,7 @@ export interface SaveData {
   vehicle: number; vpos: [number, number, number]; cartClean: number; up: Record<string, number>; outfit: string; outfits: string[]; prices: Record<string, number>; rep: number; xp: number; level: number;
   sold: number; omzet: number; today: { sold: number; omzet: number; cost: number; served: number; happy: number }; hist: { d: number; omzet: number; profit: number; sold: number }[];
   rel: Record<string, number>; regular: Record<string, number>; chats: Record<string, ChatMsg[]>; unread: Record<string, number>; pend: Record<string, string>; talked: Record<string, number>;
-  ch: number; flags: Record<string, number>; missions: Mission[]; side: Record<string, number>; carrying: string | null; notes: string; packages: { items: Record<string, number>; at: number; ready: boolean }[]; news: { t: T3; d: number }[]; ended: boolean;
+  ch: number; flags: Record<string, any>; missions: Mission[]; side: Record<string, number>; carrying: string | null; notes: string; packages: { items: Record<string, number>; at: number; ready: boolean }[]; news: { t: T3; d: number }[]; ended: boolean;
 }
 export const newSave = (): SaveData => ({
   v: 1, name: 'Egi Yofasadila', day: 1, min: 4 * 60 + 40, weather: 'cerah', pos: [-11.2, .16, -5.4, 0], playSec: 0, savedAt: 0, money: 500000, saving: 0, loan: null, rentDue: 8, late: 0, tx: [],
@@ -30,9 +30,10 @@ export interface Marker { id: string; x: number; y: number; icon: string; label:
 export interface UIState {
   screen: 'load' | 'intro' | 'menu' | 'game'; progress: number; d: SaveData; slot: number; set: Settings; touch: boolean; playing: boolean;
   panel: null | 'pause' | 'shop' | 'wardrobe' | 'stall' | 'storage' | 'house' | 'end'; shop: 'grosir' | 'pribadi'; phone: boolean; app: string | null; dialog: DialogUI | null; prompt: { label: string; icon: string } | null; toasts: { id: number; t: string; k: string }[];
+  intro: { n: number; logo: boolean };
   busy: string | null; busySkip: boolean; fade: number; title: { a: string; b: string } | null; stall: { open: boolean; orders: Order[]; cur: number | null; steps: string[]; fill: number; hold: string | null; msg: string } | null; riding: boolean; camMode: boolean; hud: number; inside: string | null; marks: Marker[]; bars: boolean;
 }
-export const useStore = create<UIState>(() => ({ screen: 'load', progress: 0, d: newSave(), slot: 0, set: loadS(), touch: mobile, playing: false, panel: null, shop: 'grosir', phone: false, app: null, dialog: null, prompt: null, toasts: [], busy: null, busySkip: false, fade: 1, title: null, stall: null, riding: false, camMode: false, hud: 0, inside: null, marks: [], bars: false }));
+export const useStore = create<UIState>(() => ({ screen: 'load', progress: 0, d: newSave(), slot: 0, set: loadS(), touch: mobile, playing: false, panel: null, shop: 'grosir', phone: false, app: null, dialog: null, prompt: null, toasts: [], busy: null, busySkip: false, fade: 1, title: null, intro: { n: 0, logo: false }, stall: null, riding: false, camMode: false, hud: 0, inside: null, marks: [], bars: false }));
 export const S = () => useStore.getState(); export const D = () => useStore.getState().d; export const put = (p: Partial<UIState>) => useStore.setState(p);
 /** Ubah data simpanan lalu beri tahu UI. */
 export const mut = (f: (d: SaveData) => void) => { const d = D(); f(d); useStore.setState({ d: { ...d } }); };

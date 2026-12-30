@@ -1,0 +1,7 @@
+import { G } from '../systems/ctx'; import { put, newSave, S } from '../state/store'; import { music, loop, stopLoops, setAmbient } from '../engine/audio';
+/** Latar menu utama: Egi dan sepeda kopinya di depan kontrakan saat fajar. */
+let t = 0;
+export function enterMenu() {
+  const d = newSave(); d.min = 353; d.vehicle = 1; put({ d, screen: 'menu', playing: false, panel: null, fade: 1 }); stopLoops(); loop('hujan', false); G.gfx.alt = null; G.veh.setLevel(1, { hias: 1 }); G.veh.root.visible = true; G.veh.ridden = false; G.veh.place(-2.2, 1.9, -2.35); G.player.mode = 'script'; G.egi.root.visible = true; G.egi.clearHands(); G.player.spawn(-4.6, 3.1, .55); G.player.dress('celemek'); G.egi.play('Idle', { fade: 0 }); G.npcs.guests.forEach(g => g.show(false)); G.npcs.list.forEach(n => { n.busy = n.override = false; }); G.npcs.snapAll(); for (const n of G.npcs.list) if (n.dist(-4, 3) < 4) n.show(false); G.gfx.sky.update(353, 'cerah', G.player.pos, .016, true); music('menu'); setAmbient(6, 1); t = 0; setTimeout(() => put({ fade: 0 }), 120);
+}
+export function menuTick(dt: number) { if (S().screen !== 'menu') return; t += dt; G.egi.update(dt); const c = G.cam.cam, w = c.aspect < 1; const a = Math.sin(t * .11) * .16, d = w ? 7.4 : 5.6; c.fov = w ? 56 : 44; c.position.set(-5.2 + Math.sin(a + .42) * d, 1.55 + Math.sin(t * .17) * .12, 2.4 + Math.cos(a + .42) * d); c.lookAt(w ? -4.4 : -5.6, w ? .9 : 1.45, .6); c.updateProjectionMatrix(); G.cam.focus = G.player.pos; }

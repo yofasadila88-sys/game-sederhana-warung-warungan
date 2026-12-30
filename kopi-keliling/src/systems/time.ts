@@ -1,0 +1,26 @@
+import { D, S, mut, toast } from '../state/store'; import { tr, rp, type T3 } from '../data/i18n'; import { G, on, emit, pick } from './ctx'; import { PRAYERS } from './prayer'; import { money, needs, have, lv, RENT, rel } from './economy'; import { azan, sfx } from '../engine/audio';
+/** Waktu permainan: 1 menit gim = 1,5 detik nyata. Berhenti saat dialog, HP, atau jeda. */
+export const RATE = 1 / 1.5; let awake = 0;
+export function news(t: T3) { mut(d => { d.news.unshift({ t, d: d.day }); d.news.length = Math.min(d.news.length, 30); }); }
+/** majukan waktu (menit); memicu pergantian hari dan azan */
+export function advance(m: number, o: { sleep?: boolean; quiet?: boolean } = {}) {
+  const d = D(), a = d.min; let b = a + m; const cross = (x: number) => (a < x && b >= x) || (b >= 1440 && b - 1440 >= x);
+  for (const p of PRAYERS) if (p.wajib && cross(p.from) && !o.quiet) { emit('azan', p); }
+  const k = m / 60, sl = !!o.sleep; const bored = lv('perabot') ? .8 : 1.3; d.needs.energi = Math.max(0, Math.min(100, d.needs.energi + (sl ? [9.5, 12, 15][lv('kasur')] * k : -3.2 * k))); d.needs.lapar = Math.max(0, d.needs.lapar - (sl ? 2.2 : 4.6) * k); d.needs.bersih = Math.max(0, d.needs.bersih - (sl ? 1.4 : 3) * k); d.needs.mood = Math.max(0, Math.min(100, d.needs.mood + (sl ? 1.6 : -bored) * k)); d.needs.sehat = Math.max(0, Math.min(100, d.needs.sehat + (d.needs.lapar < 12 ? -5 : d.needs.bersih < 12 ? -2 : d.needs.energi < 8 ? -3 : .7) * k)); if (d.wudhu && sl) d.wudhu = false;
+  while (b >= 1440) { b -= 1440; d.min = 0; newDay(); } d.min = b; awake = sl ? 0 : awake + m;
+}
+function newDay() {
+  const d = D(); d.hist.push({ d: d.day, omzet: d.today.omzet, profit: d.today.omzet - d.today.cost, sold: d.today.sold }); if (d.hist.length > 30) d.hist.shift(); emit('dayEnd', d.today); d.day++; d.today = { sold: 0, omzet: 0, cost: 0, served: 0, happy: 0 }; d.prayed = []; d.talked = {}; d.weather = d.day < 3 ? 'cerah' : pick(['cerah', 'cerah', 'cerah', 'berawan', 'berawan', 'hujan']);
+  if (have('es') > 0 && !lv('kulkas')) { d.inv.es = 0; news(['Es batu kemarin mencair karena belum ada kulkas.', 'És batu kamari leeh sabab can aya kulkas.', 'Yesterday’s ice melted because there is no fridge.']); }
+  if (d.saving > 0) d.saving = Math.round(d.saving * 1.002);
+  if (!lv('rumah')) { if (d.day === d.rentDue - 1) { news(['Besok jatuh tempo kontrakan ' + rp(RENT) + '.', 'Isukan waktuna mayar kontrakan ' + rp(RENT) + '.', 'Rent of ' + rp(RENT) + ' is due tomorrow.']); emit('rentSoon'); } else if (d.day > d.rentDue && (d.day - d.rentDue) % 7 === 1) { d.late = Math.min(3, d.late + (d.day - d.rentDue > 7 ? 1 : 0)); rel('bukos', -8); emit('rentLate'); } }
+  const L = d.loan; if (L && d.day > L.due) { if (d.money >= L.inst) { const a = Math.min(L.inst, L.left); money(-a, ['Cicilan otomatis koperasi', 'Cicilan otomatis koperasi', 'Automatic loan installment'], true); L.left -= a; L.due = d.day + 3; if (L.left <= 0) d.loan = null; } else { L.left = Math.round(L.left * 1.03); needs({ mood: -6 }); news(['Cicilan koperasi terlambat, denda 3%.', 'Cicilan koperasi telat, denda 3%.', 'Loan installment late, 3% penalty.']); emit('loanLate'); } }
+  mut(() => { }); emit('day', d.day);
+}
+let slow = 0;
+export function tickTime(dt: number) {
+  const s = S(); if (!s.playing || s.phone || s.dialog || s.panel || s.busy) return; advance(dt * RATE); if ((slow += dt) > .5) { slow = 0; mut(() => { }); const d = D(); if (d.needs.energi <= 0) emit('faint'); else if (d.needs.energi < 12 && Math.random() < .01) toast(tr(['Egi sangat lelah. Istirahatlah.', 'Egi cape pisan. Istirahat heula.', 'Egi is exhausted. Get some rest.']), 'bad'); else if (d.needs.lapar < 12 && Math.random() < .01) toast(tr(['Egi lapar. Makanlah sesuatu.', 'Egi lapar. Tuang heula.', 'Egi is hungry. Eat something.']), 'bad'); }
+}
+on('azan', p => { toast(tr(['Waktu {n} telah tiba', 'Waktos {n} parantos dugi', 'It is time for {n}'], { n: tr(p.name) }), 'pray'); if (S().playing) { azan(true, .8); sfx('notif'); } });
+export const partOfDay = (m: number) => m < 240 ? 'night' : m < 360 ? 'dawn' : m < 660 ? 'morning' : m < 900 ? 'noon' : m < 1080 ? 'afternoon' : 'night';
+export const awakeMin = () => awake; export { G };

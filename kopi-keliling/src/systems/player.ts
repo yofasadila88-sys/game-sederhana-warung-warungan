@@ -1,0 +1,35 @@
+import * as THREE from 'three';
+import { G, emit, on } from './ctx'; import { S, D, put, toast } from '../state/store'; import { tr } from '../data/i18n'; import { axis, running, inp } from '../engine/input'; import { resolve, floorY } from '../engine/collision'; import { damp, dampA, wrapPi } from '../engine/char'; import { A, prop } from '../engine/assets'; import { ridePose } from '../engine/clips'; import { sfx, loop, loopPitch } from '../engine/audio'; import type { Seat } from '../world/village'; import { OUTFITS, DRINK } from '../data/items'; import { makeCup } from './cup';
+/** Pengendali karakter utama: jalan, lari, lompat, duduk, membawa barang, dan mengendarai. */
+export type Mode = 'free' | 'ride' | 'sit' | 'script';
+export class Player {
+  pos = new THREE.Vector3(); ry = 0; vy = 0; y = 0; sp = 0; mode: Mode = 'free'; air = false; seat: Seat | null = null; private step = 0; private acc: Record<string, THREE.Group> = {}; private rideK = 0; private idleT = 0; private land = 0; private bump = 0;
+  constructor() { on('outfit', () => this.dress()); }
+  get root() { return G.egi.root; }
+  spawn(x: number, z: number, ry: number) { this.pos.set(x, floorY(x, z), z); this.y = this.pos.y; this.ry = ry; this.vy = 0; this.sp = 0; this.air = false; this.apply(); }
+  apply() { this.root.position.copy(this.pos); this.root.rotation.set(0, this.ry, 0); }
+  /** aksesori pakaian di atas model asli (wajah & pakaian dasar tidak pernah diganti) */
+  dress(force?: string) { const id = force ?? D().outfit, o = OUTFITS.find(x => x.id === id) ?? OUTFITS[0]; const want = new Set(o.acc); if (this.mode === 'ride' && G.veh?.level >= 3 && G.veh.level < 5) { want.delete('topi_peci_egi'); want.add('topi_helm_egi'); } for (const k of ['luar_celemek_egi', 'rok_sarung_egi', 'topi_peci_egi', 'topi_helm_egi']) { if (want.has(k) && !this.acc[k]) { const g = A.npc.accessory(k, A.skeleton, A.bind); this.acc[k] = g; A.egi.add(g); } if (this.acc[k]) this.acc[k].visible = want.has(k); } }
+  /** perbarui benda yang dibawa sesuai simpanan */
+  carryModel() { const c = D().carrying; if (!c) G.egi.clearHands(); else if (c.startsWith('kopi:')) G.egi.hold(makeCup(DRINK[c.slice(5)] ?? DRINK.hitam, 1), 'R', 'upright', [0, -.05, 0]); else G.egi.hold(prop('kardus'), 'R', 'upright', [0, -.16, .0], true); }
+  mount() { const v = G.veh; this.mode = 'ride'; v.ridden = true; v.sync(); this.rideK = 0; put({ riding: true }); this.dress(); sfx(v.level < 3 ? 'belsepeda' : 'klakson'); G.cam.dist = Math.max(G.cam.dist, v.level === 5 ? 6.2 : 4.6); if (v.level >= 3) loop('mesin', true); emit('ride'); }
+  dismount() { const v = G.veh, [x, z] = v.exit(); v.ridden = false; v.v = 0; v.lean = 0; v.sync(); this.mode = 'free'; G.cam.dist = 3.5; loop('mesin', false); loop('roda', false); this.spawn(x, z, v.ry); G.egi.play('Diam', { fade: .3 }); put({ riding: false }); this.dress(); const d = D(); d.vpos = [v.root.position.x, v.root.position.z, v.ry]; emit('park'); }
+  async sit(s: Seat) { if (s.used) return; s.used = 'egi'; this.mode = 'script'; this.pos.set(s.x, floorY(s.x, s.z), s.z); this.y = this.pos.y; this.ry = s.ry; this.apply(); await G.egi.once('KeDuduk', { fade: .3 }); if (this.seat || this.mode !== 'script') return; G.egi.play('Duduk', { fade: .2 }); this.seat = s; this.mode = 'sit'; emit('sit'); }
+  async stand() { const s = this.seat; if (!s) return; this.seat = null; this.mode = 'script'; const p = G.egi.once('DariDuduk', { fade: .15 }); const t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / 1100); this.pos.x = s.x + Math.sin(s.ry) * .5 * k; this.pos.z = s.z + Math.cos(s.ry) * .5 * k; this.apply(); if (k < 1) requestAnimationFrame(f); }; f(); await p; s.used = null; this.mode = 'free'; }
+  update(dt: number) {
+    if (this.mode === 'ride') return this.ride(dt); const d = D(), can = this.mode === 'free' && !S().dialog && !S().panel && !S().phone && !S().busy; let [x, y] = can ? axis() : [0, 0]; const l = Math.hypot(x, y); const heavy = !!d.carrying, tired = d.needs.energi < 8;
+    if (this.mode === 'sit') { const a = axis(); if (Math.hypot(a[0], a[1]) > .5 && !S().dialog && !S().phone && !S().panel) void this.stand(); return; } if (this.mode === 'script') return;
+    const run = running() && l > .4 && !heavy && !tired, tgt = l > .08 ? (run ? 4.1 : heavy ? 1.45 : 1.75) * Math.max(.45, Math.min(1, l)) : 0; this.sp = damp(this.sp, tgt, tgt > this.sp ? 9 : 13, dt); if (l > .08) this.ry = dampA(this.ry, Math.atan2(x, -y) + G.cam.yaw - 0 + (0), 11, dt) ;
+    if (this.sp > .02) { const s = this.sp * dt; let nx = this.pos.x + Math.sin(this.ry) * s, nz = this.pos.z + Math.cos(this.ry) * s; for (const n of G.npcs.near(nx, nz, .55)) { const dx = nx - n.pos.x, dz = nz - n.pos.z, q = Math.hypot(dx, dz) || .01; if (q < .5) { nx = n.pos.x + dx / q * .5; nz = n.pos.z + dz / q * .5; } } [nx, nz] = resolve(nx, nz, .24, this.pos.y); this.pos.x = nx; this.pos.z = nz; }
+    const fl = floorY(this.pos.x, this.pos.z); if (inp.jump) { inp.jump = false; if (!this.air && can && !heavy) { this.vy = 3.5; this.air = true; G.egi.play('JumpAir', { fade: .12 }); sfx('lompat'); } }
+    if (this.air) { this.vy -= 10.5 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= fl) { this.pos.y = fl; this.air = false; this.land = .18; sfx('mendarat'); } } else this.pos.y = Math.abs(this.pos.y - fl) < .5 ? damp(this.pos.y, fl, 14, dt) : fl;
+    this.land -= dt; const e = G.egi; if (!this.air) { const cup = d.carrying?.startsWith('kopi:'); if (this.sp > .25) { this.idleT = 0; if (run && this.sp > 2.4) e.play('Run', { fade: .2, speed: this.sp / 3.9 }); else e.play(cup ? 'JalanGelas' : heavy ? 'JalanBawa' : 'Walk', { fade: .22, speed: Math.max(.5, this.sp / 1.45) }); this.step += this.sp * dt; if (this.step > (run ? 1.25 : .72)) { this.step = 0; sfx(G.vil.surf(this.pos.x, this.pos.z)); } } else e.play(cup ? 'PegangGelas' : heavy ? 'Bawa' : 'Idle', { fade: .3 }); } this.apply();
+  }
+  private ride(dt: number) {
+    const v = G.veh, free = !S().dialog && !S().panel && !S().phone && !S().busy; const [x, y] = free ? axis() : [0, 0]; const hit = v.drive(dt, x, y, running()); if (hit && Math.abs(v.v) > .6 && (this.bump -= dt) < 0) { sfx('taruh'); this.bump = .8; } loopPitch('mesin', Math.abs(v.v) / 7); loop('roda', v.level < 3 && Math.abs(v.v) > .4, Math.min(1, Math.abs(v.v) / 4)); if (Math.abs(v.v) > .5) emit('riding', Math.abs(v.v) * dt);
+    this.pos.copy(v.root.position); this.ry = v.ry; this.y = this.pos.y; this.pose(dt); if (inp.jump) { inp.jump = false; sfx(v.level < 3 ? 'belsepeda' : 'klakson'); }
+  }
+  /** pose berkendara dihitung langsung ke tulang */
+  pose(dt: number, k0?: number) { const v = G.veh; this.root.position.copy(v.root.position); this.root.quaternion.copy(v.root.quaternion); this.rideK = k0 ?? Math.min(1, this.rideK + dt * 2.2); const k = this.rideK * this.rideK, { q, hip } = A.rig.solve(ridePose(v.spec, v.crank, v.steer, v.lean)); const b = G.egi.bones; for (const n in q) if (b[n]) b[n].quaternion.slerp(q[n], k); b.hips.position.lerp(hip, k); }
+}
+export { wrapPi, toast, tr };

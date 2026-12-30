@@ -33,6 +33,7 @@ export function makeClips(rig: Rig): THREE.AnimationClip[] {
   const C: THREE.AnimationClip[] = []; const add = (n: string, k: Key[], m?: (p: Pose, t: number) => Pose, fps?: number) => C.push(buildClip(rig, n, k, m, fps));
   add('Diam', seq([0, STAND], [4, STAND]), sway());
   add('Shalat', PRAYER_KEYS(2), sway(.001, .22), 10);
+  add('ShalatSingkat', PRAYER_KEYS(1), sway(.001, .22), 10);
   add('Doa', seq([0, DUDUK], [1.2, DOA], [6.5, DOA], [.9, USAP(DUDUK, .93)], [.9, USAP(DUDUK, .84)], [1, DUDUK], [.9, TURUN], [1.4, STAND]), sway(.001));
   add('DoaBerdiri', seq([0, STAND], [1.1, DOA_BERDIRI], [3.4, DOA_BERDIRI], [.8, USAP(STAND, 1.62)], [.7, USAP(STAND, 1.5)], [1, STAND]), sway());
   /* wudhu di keran depan (keran ~1.0 m, 0.6 m di depan) */

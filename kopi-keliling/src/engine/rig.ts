@@ -20,7 +20,7 @@ const swing = (d0: THREE.Vector3, p0: THREE.Vector3, d1: THREE.Vector3, p1: THRE
 export type Solved = Record<string, THREE.Quaternion>;
 export class Rig {
   restP: Record<string, THREE.Vector3> = {}; restQ: Record<string, THREE.Quaternion> = {}; parent: Record<string, string> = {}; names: string[] = [];
-  private pole: Record<string, THREE.Vector3> = {}; private palm: Record<string, THREE.Vector3> = {}; private handDir: Record<string, THREE.Vector3> = {}; private curlAx: Record<string, THREE.Vector3> = {};
+  private pole: Record<string, THREE.Vector3> = {}; palm: Record<string, THREE.Vector3> = {}; handDir: Record<string, THREE.Vector3> = {}; private curlAx: Record<string, THREE.Vector3> = {};
   constructor(sk: THREE.Skeleton) {
     sk.bones.forEach((b, i) => { const m = sk.boneInverses[i].clone().invert(), p = new V(), q = new Q(), s = new V(); m.decompose(p, q, s); this.restP[b.name] = p; this.restQ[b.name] = q; this.names.push(b.name); if (b.parent && (b.parent as THREE.Bone).isBone) this.parent[b.name] = b.parent.name; });
     const P = this.restP;

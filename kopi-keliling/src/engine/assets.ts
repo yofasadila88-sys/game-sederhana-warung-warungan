@@ -1,0 +1,35 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; import { NpcFactory } from './npcMesh'; import { dress } from './materials';
+/** Pemuat aset dengan progres nyata (berdasarkan byte yang diterima). */
+export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; }
+export const A = {} as Assets;
+const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 698, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
+const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku'];
+const url = (n: string) => `${import.meta.env.BASE_URL}models/${n}.glb`;
+const nap = () => new Promise<void>(r => setTimeout(r, 0));
+async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<ArrayBuffer> {
+  for (let i = 0; ; i++) try {
+    const r = await fetch(url(n)); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); if (!r.body) { const b = await r.arrayBuffer(); on(b.byteLength); return b; }
+    const rd = r.body.getReader(), parts: Uint8Array[] = []; let len = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); len += value.length; on(len); }
+    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+  } catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
+}
+export async function loadAssets(light: boolean, on: (p: number) => void) {
+  const eg = light ? 'egi_ringan' : 'egi', names = [eg, 'npc', ...AO, 'kendaraan', 'alam', 'properti', 'panda']; const got: Record<string, number> = {}, total = names.reduce((a, n) => a + SIZE[n] * 1024, 0);
+  const upd = () => on(Math.min(.86, Object.values(got).reduce((a, b) => a + b, 0) / total * .86)); const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const fonts = ["700 20px 'Baloo 2'", "600 20px 'Baloo 2'", "700 20px 'Plus Jakarta Sans'", "600 20px 'Plus Jakarta Sans'"].map(f => document.fonts.load(f).catch(() => []));
+  const res = await Promise.all(names.map(async n => { const b = await fetchBuf(n, x => { got[n] = x; upd(); }); return L.parseAsync(b, ''); })); await Promise.all(fonts); on(.88); await nap();
+  A.m = {}; let egi = res[0]; names.forEach((n, i) => { A.m[n] = res[i].scene as THREE.Group; if (i === 0) A.m.egi = res[i].scene as THREE.Group; });
+  for (const n of names.slice(2)) { dress(A.m[n], AO.includes(n) ? 'ao_' + n : undefined); await nap(); } on(.92);
+  A.egi = egi.scene as THREE.Group; A.face = null; let sk: THREE.SkinnedMesh | null = null;
+  A.egi.traverse(o => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; if (m.isSkinnedMesh) { sk ??= m; if (m.morphTargetInfluences) { m.morphTargetInfluences.fill(0); if (m.morphTargetDictionary && 'kedip' in m.morphTargetDictionary) A.face = m; } } });
+  if (!sk) throw new Error('Karakter utama tidak memiliki rig'); A.skeleton = (sk as THREE.SkinnedMesh).skeleton; A.bind = (sk as THREE.SkinnedMesh).bindMatrix.clone();
+  A.rig = new Rig(A.skeleton); const base = egi.animations.map(c => { c.tracks = c.tracks.filter(t => !/morph/i.test(t.name)); return c; }); await nap(); const custom = makeClips(A.rig); on(.96); await nap();
+  const walk = base.find(c => c.name === 'Walk')!, bw = custom.find(c => c.name === 'Bawa')!, gl = custom.find(c => c.name === 'PegangGelas')!;
+  A.clips = [...base, ...custom, mergeArms(A.rig, walk, bw, 'JalanBawa'), mergeArms(A.rig, walk, gl, 'JalanGelas')];
+  A.npc = new NpcFactory(A.m.npc, A.rig, A.skeleton); on(1); await nap();
+}
+/** Ambil salinan properti berdasarkan nama. */
+export function prop(name: string, lib = 'properti'): THREE.Object3D { const o = A.m[lib].getObjectByName(name); if (!o) { console.warn('properti tidak ada', name); return new THREE.Object3D(); } const c = o.clone(true); return c; }
