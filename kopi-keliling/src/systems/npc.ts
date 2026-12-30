@@ -21,7 +21,7 @@ export class Walker {
     } else { this.sp = 0; if (this.goalRy != null && !this.seat) { this.ry = dampA(this.ry, this.goalRy, 7, dt); if (Math.abs(wrapPi(this.goalRy - this.ry)) < .02) this.goalRy = null; } if (this.act && !this.busy) { if (this.seat) this.sit -= dt; else { this.ch.play(this.act, { fade: .35, at: this.act === 'Shalat' && this.ch.curName !== 'Shalat' ? SH.t % this.ch.dur('Shalat') : 0 }); } } }
     this.pos.y = damp(this.pos.y, floorY(this.pos.x, this.pos.z), 12, dt); this.sync(); this.lookAt -= dt; if (this.talkT > 0) this.talkT -= dt;
     this.skip++; const every = !seen ? 0 : camD < 14 ? 1 : camD < 28 ? 2 : 4; if (every && this.skip % every === 0) this.ch.update(dt * every);
-    if (every === 1 && this.act !== 'Shalat') { const near = this.dist(P.x, P.z) < 2.6; let t = 0; if (near || this.lookAt > 0) { const a = wrapPi(Math.atan2(P.x - this.pos.x, P.z - this.pos.z) - this.ry); t = Math.abs(a) < 1.6 ? THREE.MathUtils.clamp(a, -.9, .9) : 0; } this.head = damp(this.head, t, 5, dt); const b = this.ch.bones.head; b.rotateY(this.head * .75); if (this.talkT > 0) b.rotateX(Math.sin(performance.now() * .012) * .05); }
+    if (every === 1 && this.act !== 'Shalat') { const near = this.dist(P.x, P.z) < 2.6; let t = 0; if (near || this.lookAt > 0) { const a = wrapPi(Math.atan2(P.x - this.pos.x, P.z - this.pos.z) - this.ry); t = Math.abs(a) < 1.6 ? THREE.MathUtils.clamp(a, -.9, .9) : 0; } this.head = damp(this.head, t, 5, dt); if (Math.abs(this.head) > .01 || this.talkT > 0) this.ch.yawHead(this.head * .75, this.talkT > 0 ? Math.sin(performance.now() * .012) * .05 : 0); }
   }
 }
 export class Npc extends Walker {

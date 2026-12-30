@@ -32,6 +32,8 @@ export class Char {
   }
   clearHands() { this.held.forEach(h => h.o.removeFromParent()); this.held = []; }
   palm(s: 'L' | 'R', out: THREE.Vector3) { const h = this.bones['hand_' + s]; h.getWorldPosition(out); h.getWorldQuaternion(q).multiply(this.invRest[s]); const k = this.root.scale.x; return out.addScaledVector(v2.copy(A.rig.handDir[s]).applyQuaternion(q), .085 * k).addScaledVector(v2.copy(A.rig.palm[s]).applyQuaternion(q), .035 * k); }
+  /** menoleh pada sumbu tegak dunia, apa pun orientasi tulangnya */
+  yawHead(a: number, nod = 0) { const b = this.bones.head, par = b.parent!; par.getWorldQuaternion(q); const ax = v2.set(0, 1, 0).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax, a)); if (nod) { this.root.getWorldQuaternion(q2); par.getWorldQuaternion(q); ax.set(1, 0, 0).applyQuaternion(q2).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax, nod)); } }
   headPos(out: THREE.Vector3) { return this.bones.head.getWorldPosition(out); }
   update(dt: number, anim = true) {
     dt *= this.speed; if (anim) { this.mixer.update(dt); if (this.feet.length) for (const s of ['L', 'R']) this.bones['foot_' + s].scale.setScalar(.02); } if (this.wait && (this.wait.t -= dt) <= 0) this.finish();
