@@ -8,8 +8,9 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const Q = quantize({ pattern: /^(NORMAL|TEXCOORD|TANGENT|WEIGHTS)/, quantizeTexcoord: 14, quantizeNormal: 10 });
 async function save(doc, out) { await doc.transform(reorder({ encoder: MeshoptEncoder }), Q); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); await io.write(out, doc); console.log(out, (fs.statSync(out).size / 1024) | 0, 'KB'); }
 fs.mkdirSync('public/models', { recursive: true });
-for (const f of fs.readdirSync('blender/out').filter(f => f.endsWith('.glb'))) { const d = await io.read('blender/out/' + f); await d.transform(weld()); await save(d, 'public/models/' + f); }
-if (process.argv[2] !== '--world') for (const [name, size, ratio] of [['egi', 2048, 0], ['egi_ringan', 1024, .4]]) {
+const only = process.argv.find(a => a.startsWith('--hanya='))?.slice(8);
+for (const f of fs.readdirSync('blender/out').filter(f => f.endsWith('.glb') && (!only || f === only + '.glb'))) { const d = await io.read('blender/out/' + f); await d.transform(weld()); if (f === 'anto.glb') await d.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 88 })); await save(d, 'public/models/' + f); }
+if (process.argv[2] !== '--world' && !only) for (const [name, size, ratio] of [['egi', 2048, 0], ['egi_ringan', 1024, .4]]) {
   const d = await io.read('assets-src/Egi_Kasual.glb');
   await d.transform(resample(), textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 90, resize: [size, size] }));
   if (ratio) await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: .0012 }));

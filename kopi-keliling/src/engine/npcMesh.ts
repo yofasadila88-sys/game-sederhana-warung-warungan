@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rig } from './rig'; import { tex } from './materials';
 /** Merakit NPC dari potongan npc.glb dan memberi skin ke rig humanoid. Mesh NPC 100% terpisah dari karakter utama. */
-export interface Look { fem?: boolean; torso: 'badan_m' | 'badan_bapak' | 'badan_f'; parts: string[]; colors: Record<string, string>; scale?: number; wide?: number; }
+export interface Look { /** karakter utuh ber-rig dari GLB sendiri (bukan rakitan) */ model?: string; fem?: boolean; torso: 'badan_m' | 'badan_bapak' | 'badan_f'; parts: string[]; colors: Record<string, string>; scale?: number; wide?: number; }
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 type W = [string, number][];
 export function skinGeometry(name: string, src: THREE.BufferGeometry, rig: Rig, boneIndex: Record<string, number>) {
@@ -28,7 +28,7 @@ export function skinGeometry(name: string, src: THREE.BufferGeometry, rig: Rig, 
 const FIX: Record<string, [string, number]> = { mata_putih: ['#f6f3ee', .25], iris: ['#3a2114', .15], pupil: ['#070505', .1], kilau: ['#ffffff', .1], bulu_mata: ['#1a1210', .8], kancing: ['#e8e2d6', .3], hitam_kilap: ['#0b0b0c', .15], hitam: ['#19191a', .5], pita: ['#d6456a', .6], sol: ['#e6e0d4', .7], peci: ['#17171b', .85], sandal: ['#5a3a26', .7], celemek: ['#8a4f2a', .85], celemek2: ['#a3673a', .85], helm: ['#9c2a22', .2] };
 export class NpcFactory {
   private geo = new Map<string, { mat: string; g: THREE.BufferGeometry }[]>(); private bi: Record<string, number> = {}; private mats = new Map<string, THREE.MeshStandardMaterial>();
-  constructor(private lib: THREE.Object3D, private rig: Rig, private sk: THREE.Skeleton) { sk.bones.forEach((b, i) => this.bi[b.name] = i); }
+  constructor(private lib: THREE.Object3D, private rig: Rig, private sk: THREE.Skeleton, private models: Record<string, THREE.Object3D> = {}) { sk.bones.forEach((b, i) => this.bi[b.name] = i); }
   private part(name: string) {
     let r = this.geo.get(name); if (r) return r; r = []; const o = this.lib.getObjectByName(name); if (!o) { console.warn('bagian NPC tidak ada', name); return []; }
     o.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh) r!.push({ mat: (m.material as THREE.Material).name.replace(/\.\d+$/, ''), g: skinGeometry(name, m.geometry, this.rig, this.bi) }); }); this.geo.set(name, r); return r;
@@ -42,6 +42,11 @@ export class NpcFactory {
   }
   /** potongan ber-skin untuk aksesori karakter utama (peci, sarung, celemek, helm) */
   accessory(name: string, skeleton: THREE.Skeleton, bind: THREE.Matrix4, colors: Record<string, string> = {}) { const g = new THREE.Group(); g.name = name; for (const { mat, g: ge } of this.part(name)) { const m = new THREE.SkinnedMesh(ge, this.mat(mat, colors[mat])); m.bind(skeleton, bind); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); } return g; }
+  /** model utuh: bobot dari GLB dipetakan ke urutan tulang rangka bersama, jadi semua klip gerak langsung cocok */
+  private whole(root: THREE.Group, skeleton: THREE.Skeleton, src: THREE.Object3D) {
+    src.traverse(o => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const g = m.geometry, k = 'whole_' + m.name; if (!g.userData[k]) { g.userData[k] = 1; const at = g.getAttribute('skinIndex'), n = new Uint16Array(at.count * 4); for (let i = 0; i < at.count; i++) for (let j = 0; j < 4; j++) n[i * 4 + j] = this.bi[m.skeleton.bones[at.getComponent(i, j)].name] ?? 0; g.setAttribute('skinIndex', new THREE.BufferAttribute(n, 4)); const mt = m.material as THREE.MeshStandardMaterial; mt.metalness = 0; mt.side = THREE.DoubleSide; mt.shadowSide = THREE.BackSide; }
+      const me = new THREE.SkinnedMesh(g, m.material); me.bind(skeleton, new THREE.Matrix4()); me.castShadow = me.receiveShadow = true; me.frustumCulled = false; me.name = m.name; root.add(me); });
+  }
   build(look: Look): { root: THREE.Group; skeleton: THREE.Skeleton } {
     const clones = new Map<THREE.Object3D, THREE.Bone>(); this.sk.bones.forEach(b => { const c = new THREE.Bone(); c.name = b.name; clones.set(b, c); });
     this.sk.bones.forEach(b => { const c = clones.get(b)!; const p = b.parent && clones.get(b.parent); if (p) p.add(c); });
@@ -49,6 +54,7 @@ export class NpcFactory {
     this.sk.bones.forEach(b => { const c = clones.get(b)!; const rp = this.rig.parent[b.name]; const m = new THREE.Matrix4().compose(this.rig.restP[b.name], this.rig.restQ[b.name], new THREE.Vector3(1, 1, 1)); if (rp) m.premultiply(new THREE.Matrix4().compose(this.rig.restP[rp], this.rig.restQ[rp], new THREE.Vector3(1, 1, 1)).invert()); m.decompose(c.position, c.quaternion, c.scale); });
     const root = new THREE.Group(); const top = this.sk.bones.filter(b => !this.rig.parent[b.name]).map(b => clones.get(b)!); top.forEach(t => root.add(t));
     const skeleton = new THREE.Skeleton(this.sk.bones.map(b => clones.get(b)!), this.sk.boneInverses.map(m => m.clone()));
+    if (look.model) { this.whole(root, skeleton, this.models[look.model]); if (look.scale) root.scale.setScalar(look.scale); return { root, skeleton }; }
     // semua warna dipanggang ke vertex color -> 1 draw call per NPC (sarung bertekstur dipisah)
     const plain: THREE.BufferGeometry[] = [], tex_: THREE.BufferGeometry[] = []; const list = [look.torso, look.fem ? 'kepala_f' : 'kepala_m', 'tangan', ...look.parts]; const col = new THREE.Color();
     for (const n of list) for (const { mat, g } of this.part(n)) {

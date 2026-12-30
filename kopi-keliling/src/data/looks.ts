@@ -19,6 +19,7 @@ export const LOOKS: Record<string, Look> = {
   hendra: { torso: 'badan_m', parts: ['aks_kemeja', 'lengan_panjang', 'celana_panjang', 'sepatu', 'rambut_belah'], colors: m(K.d, { baju: '#a9c4dc', baju2: '#a9c4dc', bawahan: '#23262e' }), scale: 1 },
   maya: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_sekolah', 'kaki_kulit', 'sepatu', 'rambut_panjang'], colors: m(K.d, { baju: '#f3ece1', bawahan: '#2b2f42' }), scale: .93 },
   ibu: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_gamis', 'sandal', 'rambut_hijab'], colors: m(K.b, { baju: '#8a6a3f', hijab: '#e6d3a8' }), scale: .91, wide: 1.06 },
+  anto: { model: 'anto', torso: 'badan_m', parts: [], colors: { kulit_npc: '#a06a48' }, scale: .98 },
   joko: { torso: 'badan_m', parts: ['lengan_pendek', 'lengan_kulit', 'celana_pendek', 'kaki_kulit', 'sandal', 'rambut_pendek'], colors: m(K.c, { baju: '#b8322c', bawahan: '#3a4a3a' }), scale: .97 },
 };
 /** Pelanggan lewat (warga kampung sebelah) dirakit acak dari variasi ini. */

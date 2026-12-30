@@ -54,3 +54,5 @@
 /* gerak tutup: salinan panel memudar lalu dibuang */
 .bye { pointer-events: none !important; animation: bye .2s forwards ease-in !important; } .bye * { animation: none !important; pointer-events: none !important; } .bye.dlg, .bye.make { animation-name: byeC !important; } .center.bye .panel, .phwrap.bye .ph { animation: drop2 .2s forwards ease-in !important; } @keyframes bye { to { opacity: 0; } } @keyframes byeC { to { opacity: 0; transform: translateX(-50%) translateY(12px); } } @keyframes drop2 { to { transform: translateY(22px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .prompt, .toast, .bye, .nd.low span { animation-duration: .01s !important; } .mx, .mis { transition: none; } }
+
+.staff { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--edge); } .staff > div { display: grid; gap: 6px; margin-top: 7px; } .staff .btn { width: 100%; }

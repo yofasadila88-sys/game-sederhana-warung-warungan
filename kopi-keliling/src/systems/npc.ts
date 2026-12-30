@@ -30,8 +30,8 @@ export class Walker {
 export class Npc extends Walker {
   stop = ''; inMosque = false; override = false; private chk = Math.random(); constructor(public def: NpcDef) { super(def.id, A.npc.build(LOOKS[def.id])); this.pace = def.walk ?? 1.3; }
   target(): { key: string; pos: [number, number, number] | null; act: string } {
-    const d = D(), h = d.min / 60, f = this.def; if (f.mosque != null && !(D().weather === 'hujan' && f.mosque > 1)) { const c = callTime(); if (c) { const p = pt(f.mosque < 0 ? 'imam' : `saf0_${f.mosque}`); return { key: 'masjid', pos: [p[0], p[2], p[3]], act: 'Shalat' }; } }
-    if (f.days && !f.days.includes((d.day - 1) % 7)) return { key: 'pergi', pos: null, act: '' }; const st = f.day.filter(s => s[0] <= h).pop() ?? f.day[f.day.length - 1]; const [, w, act] = st; if (typeof w !== 'string') return { key: String(st[0]), pos: w, act }; if (w === 'rumah') return { key: 'rumah', pos: null, act: '' }; if (w === 'kursi') return { key: 'kursi' + st[0], pos: null, act: 'Duduk' }; if (w === 'toko_antre') return { key: w, pos: [-11.4, 13, 2], act }; const p = SPOTS[w + '/' + f.id] ?? PLACES[w]; if (p) return { key: w, pos: p, act: w === 'timur' || w === 'barat' ? '' : act }; const q = pt(w); return { key: w, pos: [q[0], q[2], q[3]], act };
+    const d = D(), h = d.min / 60, f = this.def; const plan = G.npcs?.plans[f.id]?.(); if (f.mosque != null && !(D().weather === 'hujan' && f.mosque > 1)) { const c = callTime(); if (c) { const p = pt(f.mosque < 0 ? 'imam' : `saf0_${f.mosque}`); return { key: 'masjid', pos: [p[0], p[2], p[3]], act: 'Shalat' }; } }
+    if (plan) return plan; if (f.days && !f.days.includes((d.day - 1) % 7)) return { key: 'pergi', pos: null, act: '' }; const st = f.day.filter(s => s[0] <= h).pop() ?? f.day[f.day.length - 1]; const [, w, act] = st; if (typeof w !== 'string') return { key: String(st[0]), pos: w, act }; if (w === 'rumah') return { key: 'rumah', pos: null, act: '' }; if (w === 'kursi') return { key: 'kursi' + st[0], pos: null, act: 'Duduk' }; if (w === 'toko_antre') return { key: w, pos: [-11.4, 13, 2], act }; const p = SPOTS[w + '/' + f.id] ?? PLACES[w]; if (p) return { key: w, pos: p, act: w === 'timur' || w === 'barat' ? '' : act }; const q = pt(w); return { key: w, pos: [q[0], q[2], q[3]], act };
   }
   homePos(): [number, number] { const h = this.def.home; if (PLACES[h]) return [PLACES[h][0], PLACES[h][1]]; if (h === 'toko') return [-8.6, 15.6]; if (h === 'bengkel') return [16.2, 14.3]; if (h === 'masjid') return [9.6, -5.4]; const p = pt(h); return [p[0], p[2]]; }
   /** pindahkan langsung ke tempat seharusnya (setelah lompat waktu) */
@@ -42,6 +42,7 @@ export class Npc extends Walker {
   }
 }
 export class NpcSystem {
+  /** jadwal pengganti (mis. karyawan yang sedang bertugas) */ plans: Record<string, () => { key: string; pos: [number, number, number] | null; act: string } | null> = {};
   list: Npc[] = []; guests: Walker[] = []; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4(); private sph = new THREE.Sphere(new THREE.Vector3(), 1.2);
   build() { for (const d of VILLAGERS) this.list.push(new Npc(d)); this.snapAll(); on('skip', () => this.snapAll()); }
   get(id: string): Walker | null { return this.list.find(n => n.id === id) ?? this.guests.find(n => n.id === id) ?? null; }

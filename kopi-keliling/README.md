@@ -51,3 +51,7 @@ Model yang dipakai gim ada di `public/models/*.glb`. Ganti berkas dengan nama ya
 
 Konsep, arahan, dan karakter Egi: YOFASADILA STUDIO. Musik dan efek suara dibangkitkan lewat WebAudio.
 Suara azan dari proyek Minbar (GNU GPL v2+), lihat `public/audio/azan-lisensi.txt`. Huruf Baloo 2 dan Plus Jakarta Sans (SIL OFL).
+
+## Anto, warga yang bisa direkrut
+- Model: `assets-src/Anto.blend` -> `python -I blender/build_anto.py` -> `node scripts/pack.mjs --hanya=anto`. Skrip itu merampingkan mesh, memanggang tekstur, mengubah rambut helai menjadi mesh, dan memasang bobot tulang ke rangka bersama.
+- Sistem: `src/systems/staff.ts` (syarat rekrut, tugas, upah, jaga lapak). Upah dan jam kerja ada di `WAGE` dan `WORK`.
