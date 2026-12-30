@@ -34,7 +34,7 @@ export const WIL: Record<Wid, Wil> = {
     lalin: [[0, ['truk_oxywater', 'mobil_mpv', 'truk_cimory', 'mobil_bak', 'truk_kriim', 'mobil_kecil', 'truk_umum']]],
   },
   desa: {
-    id: 'desa', n: ['Desa Dayeuhluhur', 'Désa Dayeuhluhur', 'Dayeuhluhur Village'], ox: 3000, b: [-90, -56, 90, 60], hw: 3.4, tr: 1.8, H: [[0, -90, 90], [46, -72, 34]], V: [[0, -56, 46]],
+    id: 'desa', n: ['Desa Dayeuhluhur', 'Désa Dayeuhluhur', 'Dayeuhluhur Village'], ox: 3000, b: [-90, -56, 90, 60], hw: 3.4, tr: 1.8, H: [[0, -90, 90], [46, -90, 34]], V: [[0, -56, 46]],
     taruh: [['gapura_desa', 'gapura_desa', -82, 0, 1], ['tugu', 'tugu', 0, 0, 0], ['jembatan', 'jembatan', 40, 0, 0], ['kecamatan', 'kecamatan', -70, -16.4, 0], ['puskesmas', 'puskesmas', -52.6, -14.6, 0], ['polsek', 'polsek', -38.6, -16.4, 0], ['koramild', 'koramil', -14.4, -36, 1], ['tower', 'tower', 80, -46, 0],
       ['eyang', 'eyang', -53, 14.4, 2], ['pasard', 'pasar', 58.4, -15.4, 0], ['ortu', 'ortu', 19, 34.6, 0], ['gazebod', 'gazebo', 27, 9.6, 2],
       ['hd1', 'rmh1', 13.4, -40, 3], ['hd2', 'rmh2', 13.4, -29, 3], ['hd3', 'rmh3', -12, 36.6, 0], ['hd4', 'rmh4', -23, 36.6, 0], ['hd5', 'rmh2', -34, 36.6, 0], ['hd6', 'rmh1', -10, 54, 2], ['hd7', 'rmh3', -21.6, 54, 2], ['hd8', 'rmh4', -33, 54, 2], ['hd9', 'rmh1', -45, 54, 2], ['hd10', 'rmh2', 11, 54, 2], ['hd11', 'rmh4', 22, 54, 2]],
