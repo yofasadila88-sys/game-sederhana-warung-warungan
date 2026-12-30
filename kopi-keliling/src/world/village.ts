@@ -5,6 +5,7 @@ import { A, prop } from '../engine/assets'; import { addBox, addFloor, dropFloor
 import { damp } from '../engine/char';
 /** Perakitan kampung: tanah, bangunan, pepohonan, pagar batas, tempat duduk, dan lampu. */
 export const PT = world.points as unknown as Record<string, [number, number, number, number]>;
+/** wilayah yang jauh dari kampung */ export const JAUH = 500;
 export const pt = (n: string) => { const p = PT[n]; if (!p) throw new Error('titik tidak ada: ' + n); return p; };
 type Pl = [number, number, number?, number?]; // x, z, rotasi, skala
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
@@ -68,9 +69,9 @@ export class Village {
     const me = new THREE.Mesh(geo, m); me.receiveShadow = true; const uv = geo.getAttribute('uv'), ps = geo.getAttribute('position'); for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) * .52, ps.getZ(i) * .52); this.group.add(me);
   }
   wet = { value: 0 }; nt = { value: 0 };
-  surf(x: number, z: number) { if (floorY(x, z) > .02) return 'langkahLantai'; if (!this.splat) return 'langkah'; const i = Math.min(this.sw - 1, Math.max(0, Math.round((x + 134) / 230 * this.sw))), j = Math.min(this.sh - 1, Math.max(0, Math.round((z + 26) / 58 * this.sh))); return this.splat[(j * this.sw + i) * 4] > 120 ? 'langkah' : 'langkahRumput'; }
-  inst(src: THREE.Object3D, list: { x: number; y: number; z: number; r: number; s: number }[], shadow = true) {
-    src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); src.traverse(c => { const m = c as THREE.Mesh; if (!m.isMesh) return; const rel = inv.clone().multiply(m.matrixWorld), im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((l, i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(l.x, l.y, l.z), Q.setFromAxisAngle(up, l.r), new THREE.Vector3(l.s, l.s, l.s)).multiply(rel))); im.castShadow = shadow && m.castShadow; im.receiveShadow = true; im.computeBoundingSphere(); this.group.add(im); });
+  surf(x: number, z: number) { if (x > JAUH) return floorY(x, z) > .02 ? 'langkahLantai' : 'langkah'; if (floorY(x, z) > .02) return 'langkahLantai'; if (!this.splat) return 'langkah'; const i = Math.min(this.sw - 1, Math.max(0, Math.round((x + 134) / 230 * this.sw))), j = Math.min(this.sh - 1, Math.max(0, Math.round((z + 26) / 58 * this.sh))); return this.splat[(j * this.sw + i) * 4] > 120 ? 'langkah' : 'langkahRumput'; }
+  inst(src: THREE.Object3D, list: { x: number; y: number; z: number; r: number; s: number }[], shadow = true, group: THREE.Object3D = this.group) {
+    src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); src.traverse(c => { const m = c as THREE.Mesh; if (!m.isMesh) return; const rel = inv.clone().multiply(m.matrixWorld), im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((l, i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(l.x, l.y, l.z), Q.setFromAxisAngle(up, l.r), new THREE.Vector3(l.s, l.s, l.s)).multiply(rel))); im.castShadow = shadow && m.castShadow; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); });
   }
   private trees() {
     const lib = A.m.alam; for (const k in TREES) for (const n of [k, k + '_daun']) { const o = lib.getObjectByName(n); if (o) for (const far of [false, true]) { const l = TREES[k].filter(t => !dalam(t[0], t[1]) === far); if (l.length) this.inst(o, l.map(([x, z, r = 0, s = 1]) => ({ x, y: 0, z, r, s })), !far); } }

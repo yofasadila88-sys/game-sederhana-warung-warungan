@@ -1,0 +1,51 @@
+import type { T3 } from './i18n';
+/** Tata letak tiga wilayah di luar kampung: Pusat Kota, Kawasan Industri, dan Desa Dayeuhluhur. Koordinat setempat; pusat tiap wilayah ada di (ox, 0). */
+export type Wid = 'kota' | 'industri' | 'desa';
+/** nama titik, jenis bangunan, x, z, arah muka (0 selatan, 1 timur, 2 utara, 3 barat), ganti papan */
+export type Taruh = [string, string, number, number, number, Record<string, string>?];
+/** salinan gedung kawasan bisnis: nama baru, asal, x, z titik tengah */ export type Salin = [string, 'alfa' | 'indo' | 'super' | 'karaoke' | 'warteg' | 'kafe' | 'roti' | 'ruko' | 'masjid', number, number];
+export type Kotak = [number, number, number, number];
+export interface Wil { id: Wid; n: T3; ox: number; b: Kotak; hw: number; tr: number; H: [number, number, number][]; V: [number, number, number][]; taruh: Taruh[]; salin: Salin[]; paving: Kotak[]; rumput: Kotak[]; pohon: [string, number, number, number][]; lampu: [number, number, number][]; bangku: [number, number, number][]; datang: [number, number, number]; /** ujung jalan tempat bepergian */ pergi: [number, number, number][]; /** ujung pejalan kaki datang dan pulang */ ujung: [number, number][]; parkir: [string, number, number, number][]; lalin: [number, string[]][]; }
+const deret = (a: number, b: number, s: number) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
+const jln = (z: number, a: number, b: number, hw: number, lewat: (x: number) => boolean = () => false): [number, number, number][] => deret(a, b, 15).filter(x => !lewat(x)).flatMap((x, i): [number, number, number][] => i % 2 ? [[x, z - hw - .5, 0]] : [[x, z + hw + .5, Math.PI]]);
+export const WIL: Record<Wid, Wil> = {
+  kota: {
+    id: 'kota', n: ['Pusat Kota Gemati', 'Puseur Kota Gemati', 'Gemati City Center'], ox: 1000, b: [-90, -32, 90, 76], hw: 4, tr: 2.6, H: [[0, -90, 90], [46, -90, 90]], V: [[-24, 0, 46], [24, 0, 46]],
+    taruh: [['bupati', 'bupati', 0, -18, 0], ['bank', 'bank', -21, -15, 0], ['rs', 'rs', -41, -16.6, 0], ['polres', 'polres', -61.5, -17, 0], ['koramil', 'koramil', -76.5, -16.4, 0], ['kampus', 'kampus', 25, -15.6, 0], ['airmancur', 'airmancur', 0, 23, 0], ['gapura_kota', 'gapura_kota', -84.5, 0, 1],
+      ['kios_roti', 'kios_roti', -13, 11.6, 0], ['kios_buah', 'kios_buah', 13, 11.6, 0], ['gazebo0', 'gazebo', -13.4, 35, 2], ['gazebo1', 'gazebo', 13.4, 35, 2], ['mergosari', 'mergosari', 45.5, 15.4, 2], ['kriim_kota', 'kriim_kota', 62.6, 15.4, 2], ['corner', 'corner', 75.6, 14.8, 2],
+      ['depot88', 'depot88', -53, 31.4, 0], ['spbu', 'spbu', -41, 30, 0], ['pasark', 'pasar', 42, 29.4, 0, { sign_pasar2: 'sign_pasar_kota' }], ['sumberjaya', 'sumberjaya', 59.4, 31.4, 0],
+      ['stasiun', 'stasiun', 0, 60.4, 2], ['terminal', 'terminal', 46, 63.4, 2], ['hk1', 'rmh2', 60, 59.4, 2], ['hk2', 'rmh1', 70.4, 59.4, 2], ['hk3', 'rmh3', 80.4, 59.4, 2], ['hk4', 'rmh3', -28, 59.4, 2], ['hk5', 'rmh4', -38, 59.4, 2], ['hk6', 'rmh1', -48, 59.4, 2], ['hk7', 'rmh2', -58.4, 59.4, 2], ['hk8', 'rmh4', -68.6, 59.4, 2], ['hk9', 'rmh3', -78.6, 59.4, 2]],
+    salin: [['superk', 'super', 50, -16], ['alfak', 'alfa', 68.4, -13.6], ['indok', 'indo', 81.6, -13.6], ['karaokek', 'karaoke', -70.6, 28.4], ['rukok', 'ruko', -64, 14.6], ['rotik', 'roti', -44, 14.2], ['kafek', 'kafe', -34.6, 14.6], ['wartegk', 'warteg', 34.6, 13.6]],
+    paving: [[-90, -9.4, 90, -4], [-90, 4, 90, 9.4], [-90, 36, 90, 42], [-90, 50, 90, 55], [-19.6, 4, 19.6, 42], [-30.6, 4, -17.4, 42], [17.4, 4, 30.6, 42], [30, 15, 90, 38], [-90, 15, -30, 38], [-14, -32, 14, -4], [-60, -32, 90, -9], [23, 54, 54, 74]], rumput: [[-18, 13.6, -8.4, 32], [8.4, 13.6, 18, 32]],
+    pohon: [['pohon_c', -16.4, 17, .8], ['pohon_c', -16.4, 28.6, .8], ['pohon_c', 16.4, 17, .8], ['pohon_c', 16.4, 28.6, .8], ['pohon_b', -10.6, 22.8, .7], ['pohon_b', 10.6, 22.8, .7], ...[-13.4, -30.6, 13.4, 36.4, 61.6, -53, -69].map((x): [string, number, number, number] => ['pohon_b', x, -7.4, .55]), ['pohon_c', -30, 52.6, .6], ['pohon_c', 20.6, 52.6, .6], ['pohon_b', -84, 12, .7], ['kelapa', 86, 30, .9], ['pohon_a', 72, 33, .8], ['pohon_a', 82, 30, .8], ['pohon_a', -84, 33, .7]],
+    lampu: [...jln(0, -82, 82, 4, x => Math.abs(Math.abs(x) - 24) < 6), ...jln(46, -82, 82, 4, x => Math.abs(Math.abs(x) - 24) < 6), [-7.4, 14.4, Math.PI], [7.4, 14.4, Math.PI], [-7.4, 32, 0], [7.4, 32, 0]],
+    bangku: [[-7.4, 23, Math.PI / 2], [7.4, 23, -Math.PI / 2], [0, 15.6, 0], [0, 30.4, Math.PI], [-5, 36.8, Math.PI], [5, 36.8, Math.PI]], datang: [-78, 5.4, Math.PI / 2], pergi: [[-87, 0, -Math.PI / 2], [87, 0, Math.PI / 2]], ujung: [[-88, 5.6], [-88, -5.6], [88, 5.6], [88, -5.6], [-88, 40.6], [88, 40.6], [-88, 51.6], [88, 51.6]],
+    parkir: [['mobil_mpv', -21, -7.2, 1], ['mobil_sedan', 6.4, -7, 1], ['mobil_kecil', 47, -7, 1], ['mobil_mpv', 55, -7, 1], ['motor_matic', -34, 8.6, 0], ['motor_matic', -61, 8.4, 0], ['mobil_mpv', -72, 38.6, 1], ['motor_matic', 36, 39.4, 0], ['motor_matic', 37, 39.4, 0], ['bus', 33.6, 60, 2], ['mobil_angkot', 26, 57, 0]],
+    lalin: [[0, ['mobil_mpv', 'mobil_angkot', 'mobil_kecil', 'bus', 'mobil_sedan', 'mobil_bak']], [46, ['mobil_kecil', 'truk_umum', 'mobil_mpv', 'mobil_angkot']]],
+  },
+  industri: {
+    id: 'industri', n: ['Kawasan Industri Gemati', 'Kawasan Industri Gemati', 'Gemati Industrial Estate'], ox: 2000, b: [-90, -48, 90, 34], hw: 5, tr: 2.4, H: [[0, -90, 90]], V: [],
+    taruh: [['gapura_ind', 'gapura_kota', -84.6, 0, 1, { sign_gapura_kota: 'sign_gapura_industri' }], ['oxywater', 'oxywater', -60, -30, 0], ['cimory', 'cimory', -20.4, -30, 0], ['kriim', 'kriim', 19.2, -30, 0], ['kriim_pusat', 'kriim_pusat', 53, -17.4, 0], ['gudang', 'gudang', 74, -17, 0],
+      ['sembako', 'sembako', -64, 16.4, 2], ['perkantoran', 'perkantoran', -42, 16.6, 2], ['spbui', 'spbu', -20.6, 17.4, 2], ['jono', 'jono', 21, 15, 2], ['hi1', 'rmh4', 34, 14.6, 2], ['hi2', 'rmh2', 44.4, 14.6, 2], ['hi3', 'rmh1', 55, 14.6, 2], ['hi4', 'rmh3', 65.4, 14.6, 2], ['hi5', 'rmh4', 75.4, 14.6, 2]],
+    salin: [['wartegi', 'warteg', 8.4, 14.6]], paving: [[-90, -8, 90, -5], [-90, 5, 90, 9.6], [-78, -48, 90, -8], [-76, 9, 28, 26]], rumput: [[-90, -48, -77.4, -8], [28.6, 9.8, 90, 34]],
+    pohon: [...[-80.6, -39.9, -.6, 40.4].map((x): [string, number, number, number] => ['pohon_b', x, -9.4, .55]), ['pohon_a', -83, -24, .9], ['pohon_c', -82, -36, .9], ['pohon_a', 86, 18, .9], ['kelapa', 86, 26, 1], ['pohon_c', -82, 20, .9], ['pohon_b', 27.2, 22, .7], ['pohon_b', -52.4, 22, .7]],
+    lampu: jln(0, -80, 82, 5), bangku: [[2, 9.2, 0], [28, 8.6, 0]], datang: [-78, 6.6, Math.PI / 2], pergi: [[-87, 0, -Math.PI / 2], [87, 0, Math.PI / 2]], ujung: [[-88, 6.6], [88, 6.6], [-88, -6.6], [88, -6.6]],
+    parkir: [['truk_oxywater', -50.7, -15.4, 2], ['truk_cimory', -11.1, -15.4, 2], ['truk_kriim', 28.5, -15.4, 2], ['truk_kriim', 65, -6.6, 1], ['forklift', -47, -12, 1], ['forklift', 45, -7.4, 1], ['truk_umum', -76.6, 13, 0], ['motor_matic', -52, 9, 0], ['motor_matic', 4, 9, 0], ['mobil_mpv', -34, 8.2, 1]],
+    lalin: [[0, ['truk_oxywater', 'mobil_mpv', 'truk_cimory', 'mobil_bak', 'truk_kriim', 'mobil_kecil', 'truk_umum']]],
+  },
+  desa: {
+    id: 'desa', n: ['Desa Dayeuhluhur', 'Désa Dayeuhluhur', 'Dayeuhluhur Village'], ox: 3000, b: [-90, -56, 90, 60], hw: 3.4, tr: 1.8, H: [[0, -90, 90], [46, -72, 34]], V: [[0, -56, 46]],
+    taruh: [['gapura_desa', 'gapura_desa', -82, 0, 1], ['tugu', 'tugu', 0, 0, 0], ['jembatan', 'jembatan', 40, 0, 0], ['kecamatan', 'kecamatan', -70, -16.4, 0], ['puskesmas', 'puskesmas', -52.6, -14.6, 0], ['polsek', 'polsek', -38.6, -16.4, 0], ['koramild', 'koramil', -14.4, -36, 1], ['tower', 'tower', 80, -46, 0],
+      ['eyang', 'eyang', -53, 14.4, 2], ['pasard', 'pasar', 58.4, -15.4, 0], ['ortu', 'ortu', 19, 34.6, 0], ['gazebod', 'gazebo', 27, 9.6, 2],
+      ['hd1', 'rmh1', 13.4, -40, 3], ['hd2', 'rmh2', 13.4, -29, 3], ['hd3', 'rmh3', -12, 36.6, 0], ['hd4', 'rmh4', -23, 36.6, 0], ['hd5', 'rmh2', -34, 36.6, 0], ['hd6', 'rmh1', -10, 54, 2], ['hd7', 'rmh3', -21.6, 54, 2], ['hd8', 'rmh4', -33, 54, 2], ['hd9', 'rmh1', -45, 54, 2], ['hd10', 'rmh2', 11, 54, 2], ['hd11', 'rmh4', 22, 54, 2]],
+    salin: [['indod', 'indo', -22, -13], ['masjidd', 'masjid', 24, -17], ['alfad', 'alfa', 78, -13], ['wartegd', 'warteg', -76, 13], ['kafed', 'kafe', -67, 14], ['rukod', 'ruko', -27, 14]],
+    paving: [[-90, -8, 34, -3.4], [-90, 3.4, 34, 8.4], [46, -8, 90, -3.4], [46, 3.4, 90, 7], [-90, 8, -11, 19], [-7, -56, 7, 46], [-72, 40, 34, 52], [12, -20, 34, -5], [46, -24, 88, -5], [-90, -20, -14, -6]], rumput: [[12, 9, 34, 24]],
+    pohon: [['pohon_a', 9, 14, .9], ['pohon_c', 33, 16, .8], ['kelapa', 31, 26, 1.1], ['kelapa', -8.6, 30, 1], ['pohon_b', 9.6, -22, .8], ['pohon_a', -28, -40, 1.1], ['pohon_b', -40, -38, 1.2], ['pohon_c', -56, -40, 1.1], ['pohon_a', -74, -38, 1.2], ['pohon_b', 22, -48, 1], ['kelapa', 28, -36, 1.1], ['pisang', 31, 34, 1], ['pisang', 32, 38, .9], ['pisang', -52, 34, 1], ['pohon_a', -70, 54, 1], ['pohon_c', -58, 56, 1], ['pohon_b', 50, -40, 1.1], ['pohon_a', 62, -44, 1.2], ['kelapa', 48, 11, 1.1], ['pohon_c', 87, 10, .9], ['pohon_b', 87, -30, 1]],
+    lampu: [...jln(0, -78, 82, 3.4, x => Math.abs(x) < 13 || Math.abs(x - 40) < 9), ...jln(46, -66, 30, 3.4, x => Math.abs(x) < 5), [-4, -24, Math.PI / 2], [4, 24, -Math.PI / 2], [-4, -46, Math.PI / 2]],
+    bangku: [[-9, 9.6, Math.PI], [28, 6.4, 0], [50, 6, 0], [-6, -14, Math.PI / 2]], datang: [-76, 4.4, Math.PI / 2], pergi: [[-87, 0, -Math.PI / 2]], ujung: [[-88, 4.4], [-88, -4.4], [88, 4.4], [88, -4.4], [4.6, -54], [-70, 42], [-70, 50]],
+    parkir: [['mobil_mpv', -70, -6.2, 1], ['mobil_bak', 58, -6, 1], ['motor_matic', 66, -6.4, 0], ['motor_matic', -45, 5.4, 0], ['motor_matic', -46, 5.4, 0], ['mobil_angkot', -30, -5.8, 1], ['motor_matic', 26.4, 34.6, 0]],
+    lalin: [[0, ['mobil_angkot', 'mobil_bak', 'mobil_kecil', 'mobil_mpv']]],
+  },
+};
+export const WIDS = Object.keys(WIL) as Wid[]; export const wilDi = (x: number): Wid | null => x < 500 ? null : WIDS.find(w => Math.abs(x - WIL[w].ox) < 300) ?? null;
+/** sungai di Desa Dayeuhluhur dan sawah berundaknya */ export const SUNGAI: [number, number] = [36, 44]; export const UNDAK: [number, number, number, number, number][] = [[48, 14, 66, 22, .25], [69, 14, 88, 22, .25], [48, 25, 66, 33, .6], [69, 25, 88, 33, .6], [48, 36, 66, 44, 1], [69, 36, 88, 44, 1], [48, 47, 88, 55, 1.5]];

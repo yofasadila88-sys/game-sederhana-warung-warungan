@@ -1,3 +1,4 @@
+import { DEFS2 } from './merek2';
 import * as THREE from 'three'; import { DEFS } from './merek';
 /** Semua papan nama digambar di canvas supaya mudah diganti teksnya. */
 export const FONT = "'Baloo 2'", UI = "'Plus Jakarta Sans'";
@@ -76,6 +77,6 @@ const defs: Record<string, [number, number, Draw]> = {
 };
 export function signTexture(name: string): THREE.Texture | null {
   if (name === 'sign_menu') return menuTex ?? drawMenu([['Kopi Hitam', 5000], ['Kopi Susu', 8000], ['Es Kopi', 8000], ['Kopi Gula Aren', 10000], ['Teh Manis', 4000]]);
-  const df = defs[name] ?? DEFS[name]; if (!df) return null;
-  if (!cache.has(name)) cache.set(name, make(...df)); return cache.get(name)!;
+  const df = defs[name] ?? DEFS[name] ?? DEFS2[name]; if (!df) return null;
+  if (!cache.has(name)) { const t = make(...df); if (name === 'rak_botol') t.wrapS = THREE.RepeatWrapping; cache.set(name, t); } return cache.get(name)!;
 }

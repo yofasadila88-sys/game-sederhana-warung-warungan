@@ -22,6 +22,8 @@ async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<
 let L0: GLTFLoader; let barat: Promise<void> | null = null;
 /** kawasan bisnis dimuat di latar setelah gim jalan, supaya layar muat awal tetap cepat */
 export function loadBarat() { return barat ??= (async () => { for (const n of ['barat', 'barat2', 'isi', 'mobil']) { const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, n.startsWith('barat') ? 'ao_' + n : undefined); await nap(); A.m[n] = g.scene as THREE.Group; } })().catch(e => { barat = null; throw e; }); }
+/** bangunan kota, industri, dan desa: dimuat saat pertama kali bepergian */ let kit: Promise<void> | null = null;
+export function loadKit(on: (p: number) => void = () => { }) { return kit ??= (async () => { await loadBarat(); let n = 0; for (const k of ['kit1', 'kit2', 'kit3']) { const b = await fetchBuf(k, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, 'ao_' + k); A.m[k] = g.scene as THREE.Group; on(++n / 3); await nap(); } })().catch(e => { kit = null; throw e; }); }
 export async function loadAssets(light: boolean, on: (p: number) => void) {
   const eg = light ? 'egi_ringan' : 'egi', names = [eg, 'npc', 'anto', ...AO, 'kendaraan', 'crf', 'alam', 'properti', 'panda']; const got: Record<string, number> = {}, total = names.reduce((a, n) => a + SIZE[n] * 1024, 0);
   const upd = () => on(Math.min(.86, Object.values(got).reduce((a, b) => a + b, 0) / total * .86)); const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
