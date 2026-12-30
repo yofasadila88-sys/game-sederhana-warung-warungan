@@ -305,4 +305,49 @@ def rumahku():
     o=[m.build(),door('door_rumahku',cx-.5,z1+.05,1.0,2.12,y),door('door_r_kamar',x0+2.6,cz-.56,1.0,2.12,y),door('door_r_mandi',cx+2.9,cz-1.56,.9,2.12,y)]
     q=M('papan_dijual'); q.box(cx-3.2,0,cz+5.6,cx-3.12,1.6,cz+5.68,'kayu'); q.box(cx-1.98,0,cz+5.6,cx-1.9,1.6,cz+5.68,'kayu'); q.box(cx-3.3,.85,cz+5.68,cx-1.8,1.65,cz+5.72,'kayu_muda',.01); q.sign(cx-3.25,.88,cz+5.725,cx-1.85,1.62,'sign_dijual'); o.append(q.build()); P('papan_dijual',cx-2.55,0,cz+6.4,pi)
     bake_ao(o,'rumahku',2048,1.6,32); export('rumahku',o); save_data('rumahku')
+def kios(m,cx,cz,w,d,ry,wallm,roof,sign,stock,seed):
+    """kios terbuka: dinding tiga sisi, meja layan di muka (+z lokal), atap seng miring, papan nama"""
+    r=random.Random(seed); m.push((cx,0,cz),(0,ry,0)); y=.12; H=2.75; x0,x1,z0,z1=-w/2,w/2,-d/2,d/2; W='plester_putih'
+    m.box(x0-.08,-.05,z0-.08,x1+.08,y,z1+.06,'beton',.012,mats={'T':'tegel'}); q=m.T[-1]; A=q@Vector((x0,0,z0)); B=q@Vector((x1,0,z1)); F(min(A.x,B.x),min(A.z,B.z),max(A.x,B.x),max(A.z,B.z),y)
+    m.push((0,y,0)); wall(m,'x',z0+.06,x0,x1,H,.12,(wallm,W)); wall(m,'z',x0+.06,z0+.12,z1-.5,H,.12,(wallm,W)); wall(m,'z',x1-.06,z0+.12,z1-.5,H,.12,(W,wallm))
+    for x in(x0+.06,x1-.06): m.box(x-.06,0,z1-.12,x+.06,H-.1,z1,'kayu',.01)
+    c0,c1=x0+.12,x1-.95; m.box(c0,0,z1-.52,c1,.86,z1-.1,'papan',.012,True); m.box(c0-.04,.86,z1-.58,c1+.06,.92,z1-.04,'kayu',.012)
+    u=c0+.2
+    while u<c1-.2:
+        jar(m,u,.92,z1-.2,r.choice(stock),.065,.19); u+=.2
+    m.pop(); product_rack(m,-.1,z0+.34,0,w-.5,1.9,seed,y)
+    m.box(x0-.35,H+.02,z0-.3,x1+.35,H+.1,z1+.75,'kayu_gelap',.01); q=[(x0-.4,H+.32,z0-.35),(x0-.4,H+.12,z1+.95),(x1+.4,H+.12,z1+.95),(x1+.4,H+.32,z0-.35)]; m.face(q,[(0,0),(0,d+1.3),(w+.8,d+1.3),(w+.8,0)],'seng'); q2=[(a,b_-.05,c) for a,b_,c in reversed(q)]; m.face(q2,[(a,c) for a,b_,c in q2],'papan')
+    for i in range(int((w+.8)/.3)): a=x0-.4+.3*i; k='kain_merah' if i%2 else 'kain_putih'; m.quad((a,H-.16,z1+.94),(a+.3,H-.16,z1+.94),(a+.3,H+.12,z1+.95),(a,H+.12,z1+.95),k)
+    m.box(-w/2+.1,H+.2,z1+.6,w/2-.1,H+.78,z1+.66,'kayu',.012); m.quad((-w/2+.14,H+.23,z1+.665),(w/2-.14,H+.23,z1+.665),(w/2-.14,H+.75,z1+.665),(-w/2+.14,H+.75,z1+.665),sign); lamp(m,0,H+.02,.1,.2); m.pop(); return y
+def tambahan():
+    m=M('tambahan')
+    # gudang Juragan Mas Adie (antara rumah Pak RT dan kontrakan), menghadap jalan
+    kios(m,-19.2,-2.6,3.3,3.8,0,'plester_biru','seng','sign_adie',['biji','gula','teh'],31)
+    for i,(x,z) in enumerate([(-20.5,-.25),(-20.5,-.25),(-17.95,-.2)]): sack(m,x+(i%2)*.04,.0+.22*(i==1),z,.2*i)
+    for i in range(3): carton(m,-17.6,.12+.31*i,-3.1,.42,.3,.5)
+    # warung Ibu Erna (sebelah barat rumah di timur)
+    kios(m,22.05,-2.2,2.9,3.0,0,'plester_hijau','seng','sign_erna',['gula','teh','cabai'],47)
+    bench(m,20.75,.25,pi/2,1.1); carton(m,23.15,.12,-1.5,.34,.26,.4)
+    # rumah Pak Sriyanto: paling megah di kampung
+    house(m,30.2,-17.6,9.6,7.6,0,'plester_krem','hip','genteng_tua',9); 
+    for x,z in((27.2,-13.1),(33.4,-13.1)): pot(m,x,z,1.25,0)
+    for x0,x1 in((25.3,28.6),(31.0,34.6)):
+        m.box(x0,0,-12.25,x1,.6,-12.1,'plester_putih',.015,True); m.box(x0-.03,.6,-12.3,x1+.03,.68,-12.05,'batu_alam',.01); n=int((x1-x0)/.2); [m.box(x0+.06+i*.2,.68,-12.2,x0+.09+i*.2,1.2,-12.16,'baja_gelap') for i in range(n)]; m.box(x0,1.17,-12.2,x1,1.21,-12.16,'kuningan')
+    for x in(28.7,30.9): m.box(x-.16,0,-12.34,x+.16,1.5,-12.02,'batu_alam',.02,True); m.ball(x,1.62,-12.18,.13,'kuningan',12,8)
+    # kios bibit di ujung gang masjid, menghadap ke barat
+    kios(m,3.3,-15.6,2.6,2.3,-pi/2,'plester_oranye','seng','sign_bibit',['teh','biji'],53)
+    for i,z in enumerate((-17.4,-16.9,-14.3,-13.8)): pot(m,1.65,z,.62,0)
+    # lapak pengepul buah: timbangan dan peti kayu
+    m.push((-1.2,0,-20.6)); m.box(-.75,0,-.35,.55,.62,.35,'papan',.012,True); m.box(-.4,.62,-.2,.2,.7,.2,'baja',.01); m.cyl(-.1,.7,-.05,.03,.35,'baja_gelap',8); m.push((-.1,1.1,0),(pi/2,0,0)); m.cyl(0,-.04,0,.16,.07,'krom',18); m.pop(); m.pop()
+    for i,(x,z,h) in enumerate([(-2.5,-20.9,0),(-2.5,-20.9,.32),(-2.45,-20.2,0),(.15,-21.2,0)]):
+        for k in range(3): m.box(x-.3,h+.02+k*.1,z-.22,x+.3,h+.09+k*.1,z-.2,'kayu_muda'); m.box(x-.3,h+.02+k*.1,z+.2,x+.3,h+.09+k*.1,z+.22,'kayu_muda'); m.box(x-.3,h+.02+k*.1,z-.2,x-.28,h+.09+k*.1,z+.2,'kayu_muda'); m.box(x+.28,h+.02+k*.1,z-.2,x+.3,h+.09+k*.1,z+.2,'kayu_muda')
+        m.box(x-.28,h,z-.2,x+.28,h+.03,z+.2,'kayu_muda'); m.collide(x-.3,z-.22,x+.3,z+.22,0,h+.32)
+        for j in range(8): m.ball(x-.2+.13*(j%4),h+.24,z-.09+.17*(j//4),.075,['plastik_merah','plastik_hijau','plastik_kuning','plastik_merah'][i],8,6)
+    # kebun: papan nama, gentong air, dan pagar bambu
+    m.box(-4.86,0,-12.35,-4.78,1.5,-12.27,'kayu'); m.box(-4.86,0,-11.15,-4.78,1.5,-11.07,'kayu'); m.box(-4.79,.8,-12.45,-4.74,1.5,-10.97,'kayu_muda',.01); m.face([(-4.735,.83,-11.0),(-4.735,.83,-12.42),(-4.735,1.47,-12.42),(-4.735,1.47,-11.0)],[(0,0),(1,0),(1,1),(0,1)],'sign_kebun')
+    m.push((-6.4,0,-17.6)); m.lathe([(.0,0),(.3,0),(.42,.3),(.44,.6),(.36,.84),(.4,.88),(.37,.88),(.33,.8),(.33,.72),(0,.72)],'tanah_liat',18); m.lathe([(0,.73),(.33,.73)],'air',18); m.collide(-.4,-.4,.4,.4,0,.88); m.pop()
+    P('toko_adie',-18.5,.12,-1.7,0); P('beli_adie',-18.5,0,.35,pi); P('toko_erna',22.35,.12,-1.75,0); P('beli_erna',22.35,0,.35,pi)
+    P('toko_bibit',3.0,.12,-15.0,-pi/2); P('beli_bibit',1.35,0,-15.2,pi/2); P('pengepul',-1.4,0,-21.35,0); P('jual_panen',-1.3,0,-19.5,pi); P('rumah_sri',30.2,.2,-14.9,0); P('papan_kebun',-4.2,0,-11.7,-pi/2); P('gentong',-5.8,0,-17.2,-pi/2)
+    P('lampu_adie',-19.2,2.6,-2.6); P('lampu_erna',22.05,2.6,-2.2); P('lampu_sri',32.1,3,-14.6)
+    o=[m.build()]; bake_ao(o,'tambahan',1024,1.6,20); export('tambahan',o); save_data('tambahan')
 reset(); globals()[sys.argv[1]]()

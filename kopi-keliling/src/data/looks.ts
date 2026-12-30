@@ -20,6 +20,17 @@ export const LOOKS: Record<string, Look> = {
   maya: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_sekolah', 'kaki_kulit', 'sepatu', 'rambut_panjang'], colors: m(K.d, { baju: '#f3ece1', bawahan: '#2b2f42' }), scale: .93 },
   ibu: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_gamis', 'sandal', 'rambut_hijab'], colors: m(K.b, { baju: '#8a6a3f', hijab: '#e6d3a8' }), scale: .91, wide: 1.06 },
   anto: { model: 'anto', torso: 'badan_m', parts: [], colors: { kulit_npc: '#a06a48' }, scale: .98 },
+  erna: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_gamis', 'sandal', 'rambut_hijab', 'luar_celemek'], colors: m(K.b, { baju: '#2f8f5b', hijab: '#f3e3b8' }), scale: .92, wide: 1.1 },
+  adie: { torso: 'badan_bapak', parts: ['aks_kemeja_bapak', 'lengan_pendek', 'lengan_kulit', 'celana_panjang', 'sepatu', 'rambut_belah', 'aks_kumis', 'aks_kacamata'], colors: m(K.b, { baju: '#a33a32', baju2: '#a33a32', bawahan: '#26282e' }), scale: .99, wide: 1.1 },
+  sriyanto: { torso: 'badan_bapak', parts: ['aks_kemeja_bapak', 'lengan_panjang', 'celana_panjang', 'sepatu', 'rambut_belah', 'aks_kumis'], colors: m(K.a, { baju: '#5a4a86', baju2: '#c9a54a', bawahan: '#1f2026', sepatu: '#5a3a22', rambut_npc: H.uban }), scale: 1 },
+  rara: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'rok_gamis', 'sepatu', 'rambut_hijab'], colors: m(K.d, { baju: '#c25d8b', hijab: '#f7d9e4', sepatu: '#e8c66a' }), scale: .94, wide: .97 },
+  dadang: { torso: 'badan_m', parts: ['lengan_pendek', 'lengan_kulit', 'celana_pendek', 'kaki_kulit', 'sandal', 'topi_topi', 'rambut_tipis', 'aks_kumis'], colors: m(K.e, { baju: '#4d7a2f', bawahan: '#5a4a3a', topi: '#c9a86a' }), scale: .96 },
+  karta: { torso: 'badan_bapak', parts: ['aks_kemeja_bapak', 'lengan_pendek', 'lengan_kulit', 'rok_sarung', 'kaki_kulit', 'sandal', 'topi_peci', 'rambut_tipis', 'aks_jenggot'], colors: m(K.c, { baju: '#d9c48f', baju2: '#d9c48f', rambut_npc: H.uban }), scale: .97, wide: 1.12 },
+  ratna: { fem: true, torso: 'badan_f', parts: ['lengan_f_pendek', 'lengan_kulit', 'rok_gamis', 'sandal', 'rambut_kuncir', 'luar_celemek'], colors: m(K.c, { baju: '#c7782f', bawahan: '#5d3a5e' }), scale: .91, wide: 1.08 },
+  dewi: { fem: true, torso: 'badan_f', parts: ['lengan_f', 'celana_f', 'sepatu', 'rambut_hijab'], colors: m(K.d, { baju: '#3f8f8a', hijab: '#27474d', bawahan: '#2c2f38', sepatu: '#efe9e0' }), scale: .93 },
+  rizal: { torso: 'badan_m', parts: ['lengan_pendek', 'lengan_kulit', 'celana_panjang', 'sepatu', 'rambut_belah', 'aks_jenggot'], colors: m(K.b, { baju: '#46607d', bawahan: '#3a3630' }), scale: .99 },
+  ...Object.fromEntries([['kur_udin', '#c98a2b', K.e], ['kur_dodi', '#2f7fc4', K.b], ['kur_wawan', '#c4382f', K.c]].map(([id, c, k]): [string, Look] => [id, { torso: 'badan_m', parts: ['lengan_panjang', 'celana_panjang', 'sepatu', 'topi_topi', 'rambut_pendek'], colors: m(k, { baju: c, topi: c, bawahan: '#26282e' }), scale: .97 }])),
+  ayah: { torso: 'badan_bapak', parts: ['aks_kemeja_bapak', 'lengan_pendek', 'lengan_kulit', 'rok_sarung', 'kaki_kulit', 'sandal', 'topi_peci', 'rambut_tipis', 'aks_kumis'], colors: m(K.c, { baju: '#5d6b45', baju2: '#5d6b45', rambut_npc: H.uban }), scale: .97 },
   joko: { torso: 'badan_m', parts: ['lengan_pendek', 'lengan_kulit', 'celana_pendek', 'kaki_kulit', 'sandal', 'rambut_pendek'], colors: m(K.c, { baju: '#b8322c', bawahan: '#3a4a3a' }), scale: .97 },
 };
 /** Pelanggan lewat (warga kampung sebelah) dirakit acak dari variasi ini. */

@@ -3,7 +3,7 @@ import { D, mut, toast } from '../state/store'; import { tr, type T3 } from '../
 export type Place = 'cart' | 'home' | 'bag'; type Bin = Record<string, number>;
 export const PLACE: Record<Place, T3> = { cart: ['Gerobak', 'Gerobak', 'Cart'], home: ['Gudang Rumah', 'Gudang Imah', 'Home Storage'], bag: ['Tas Egi', 'Kantong Egi', "Egi's Bag"] };
 const KEY = { cart: 'inv', home: 'gud', bag: 'tas' } as const; const up = (k: string) => D().up[k] ?? 0; const PLACES: Place[] = ['cart', 'home', 'bag'];
-export const bin = (p: Place): Bin => D()[KEY[p]]; const own = (id: string) => ITEM[id]?.cat === 'pribadi';
+export const bin = (p: Place): Bin => D()[KEY[p]]; const own = (id: string) => ITEM[id]?.cat === 'pribadi' || ITEM[id]?.cat === 'kebun';
 export const cap = (p: Place) => p === 'bag' ? 8 : p === 'home' ? 40 + (up('lemari') ? 10 : 0) + (up('rumah') ? 40 : 0) : 40 + [0, 25, 60][up('simpan')] + [0, 0, 20, 30, 60, 90][D().vehicle];
 const size = (id: string, n: number) => ITEM[id].size * n / ITEM[id].pack;
 export const usedIn = (p: Place) => Math.round(Object.entries(bin(p)).reduce((a, [k, n]) => a + (ITEM[k] && n > 0 ? size(k, n) : 0), 0) * 10) / 10;
@@ -23,7 +23,7 @@ export function move(id: string, from: Place, to: Place) { const n = Math.min(at
 export function takeOut(id: string, from: Place, n: number) { mut(d => set(d, from, id, at(from, id) - n)); }
 /* ---------- kedaluwarsa ---------- */
 /** umur simpan (hari); dua kali lebih lama bila ada kulkas */
-export const LIFE: Record<string, number> = { susu: 4, bahan: 5, roti: 3, nasi: 1 }; const life = (id: string) => LIFE[id] * (up('kulkas') ? 2 : 1);
+export const LIFE: Record<string, number> = { susu: 4, bahan: 5, roti: 3, nasi: 1, rotijual: 3, jambu: 4, rambutan: 4, durian: 5 }; const life = (id: string) => LIFE[id] * (up('kulkas') ? 2 : 1);
 /** cocokkan catatan tanggal beli dengan jumlah barang: yang terpakai selalu yang paling lama */
 function sync() { const d = D(); for (const id in LIFE) { const n = haveAll(id), l = (d.lots[id] ?? []).map(x => ({ ...x })); let s = l.reduce((a, x) => a + x.q, 0); while (l.length && s > n + .001) { const q = Math.min(l[0].q, s - n); l[0].q -= q; s -= q; if (l[0].q <= .001) l.shift(); } if (n > s + .001) l.push({ q: n - s, b: d.day }); if (l.length) d.lots[id] = l; else delete d.lots[id]; } }
 /** sisa hari untuk kemasan tertua, atau null bila tidak bisa basi */
@@ -38,7 +38,7 @@ export function expireDay(say: (t: T3) => void) {
 /* ---------- stok menipis ---------- */
 let menu: () => { use: Record<string, number> }[] = () => []; export const setMenuSource = (f: typeof menu) => { menu = f; };
 const LOW = 5; /** bahan jualan di gerobak yang cukup untuk kurang dari lima gelas */
-export const lowStock = () => { const u: Bin = { gas: .5 }; for (const x of menu()) for (const k in x.use) u[k] = Math.max(u[k] ?? 0, x.use[k]); return Object.keys(u).filter(k => k !== 'sedotan' && haveAll(k) + ((D().flags.pernah ?? {})[k] ? 1 : 0) > 0 && at('cart', k) < u[k] * LOW); };
+export const lowStock = () => { const u: Bin = { gas: .5 }; for (const x of menu()) for (const k in x.use) if (k !== 'sedotan') u[k] = Math.max(u[k] ?? 0, x.use[k]); return Object.keys(u).filter(k => k !== 'sedotan' && haveAll(k) + ((D().flags.pernah ?? {})[k] ? 1 : 0) > 0 && at('cart', k) < u[k] * LOW); };
 function checkLow() { const d = D(), seen: Record<string, number> = { ...(d.flags.low ?? {}) }, ever: Record<string, number> = { ...(d.flags.pernah ?? {}) }; for (const k in d.inv) if (d.inv[k] > 0) ever[k] = 1; d.flags.pernah = ever; const l = lowStock(), fresh = l.filter(k => !seen[k]); d.flags.low = Object.fromEntries(l.map(k => [k, 1])); if (fresh.length) { toast(tr(['Stok menipis: {s}', 'Stok ngurangan: {s}', 'Running low: {s}'], { s: names(fresh) }), 'bad'); emit('low', fresh); } }
 for (const e of ['served', 'staffSold', 'stallOpen', 'items', 'stored']) on(e, () => checkLow());
 export { PLACES };

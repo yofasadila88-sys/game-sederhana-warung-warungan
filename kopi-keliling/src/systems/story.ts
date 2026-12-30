@@ -3,7 +3,7 @@ import { S, D, put, mut, toast } from '../state/store'; import { tr, type T3 } f
 export interface Step { t: T3; ok: () => boolean; at?: () => [number, number] | null; val?: () => [number, number]; }
 export interface Chapter { n: number; title: T3; sum: T3; steps: Step[]; cash: number; start?: () => Promise<void>; end?: () => Promise<void>; }
 const f = (k: string) => D().flags[k] ?? 0, P = (n: string) => (): [number, number] => [pt(n)[0], pt(n)[2]]; const npcAt = (id: string) => (): [number, number] | null => { const n = G.npcs.get(id); return n?.vis ? [n.pos.x, n.pos.z] : null; }; const veh = (): [number, number] => [G.veh.root.position.x, G.veh.root.position.z];
-export const NEED = ['kompor', 'gas', 'biji', 'gula', 'air', 'gelas']; const inBox = (k: string) => (D().flags.box?.[k] ?? 0) > 0 || D().packages.some(p => p.items[k]); const regs = () => Object.values(D().regular).filter(n => n >= 2).length;
+export const NEED = ['kompor', 'gas', 'biji', 'gula', 'air', 'gelas']; const inBox = (k: string) => (D().flags.box?.[k] ?? 0) > 0 || D().packages.some(p => p.st !== 'selesai' && p.items[k]); const regs = () => Object.values(D().regular).filter(n => n >= 2).length;
 const e = (t: T3) => say('egi', t);
 export const CH: Chapter[] = [
   { n: 1, title: ['Memulai Hidup di Kontrakan', 'Ngamimitian Hirup di Kontrakan', 'A New Life in a Rented Room'], sum: ['Hari pertama Egi di Kampung Melati. Mulai pagi dengan baik dan kenalan dengan pemilik kontrakan.', 'Poé kahiji Egi di Kampung Melati. Mimitian isuk kalawan hadé.', "Egi's first day in Kampung Melati. Start the morning right and meet the landlady."], cash: 25000, steps: [

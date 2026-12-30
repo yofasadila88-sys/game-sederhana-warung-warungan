@@ -4,14 +4,14 @@ export interface Tier { at: number; name: T3; open: T3; }
 export const TIERS: Tier[] = [
   { at: 0, name: ['Pendatang Baru', 'Nu Anyar', 'Newcomer'], open: ['Berjualan di Halaman Kampung', 'Jualan di Buruan Kampung', 'Sell at the Village Yard'] },
   { at: 8, name: ['Mulai Dikenal', 'Mimiti Kawanoh', 'Getting Known'], open: ['Boleh berjualan di depan masjid', 'Meunang jualan hareupeun masigit', 'Sell in front of the mosque'] },
-  { at: 18, name: ['Dipercaya Warga', 'Dipercaya Warga', 'Trusted'], open: ['Boleh berjualan di gapura timur', 'Meunang jualan di gapura wétan', 'Sell at the east gate'] },
+  { at: 18, name: ['Dipercaya Warga', 'Dipercaya Warga', 'Trusted'], open: ['Boleh berjualan di gapura timur dan barat', 'Meunang jualan di gapura wétan jeung kulon', 'Sell at the east and west gates'] },
   { at: 30, name: ['Langganan Kampung', 'Langganan Kampung', 'Village Favorite'], open: ['Pesanan kopi untuk acara warga', 'Pesenan kopi keur acara warga', 'Coffee orders for village events'] },
   { at: 50, name: ['Mitra Grosir', 'Mitra Grosir', 'Wholesale Partner'], open: ['Harga mitra 8% lebih murah di toko', 'Harga mitra 8% leuwih murah di toko', '8% partner discount at the shop'] },
   { at: 75, name: ['Kebanggaan Kampung', 'Kareueus Kampung', 'Pride of the Village'], open: ['Pesanan acara besar, bayaran lebih tinggi', 'Pesenan acara gedé, bayaran leuwih luhur', 'Big event orders with better pay'] },
 ];
 /** tingkat tertinggi yang pernah dicapai: izin yang sudah didapat tidak dicabut lagi */
 export const tierNo = () => { const d = D(); let n = d.flags.tier ?? 0; TIERS.forEach((t, i) => { if (d.rep >= t.at) n = Math.max(n, i); }); return n; };
-export const zoneNeed = (id: string) => id === 'masjid' ? 1 : id === 'gapura' ? 2 : 0; export const zoneOpen = (id: string) => tierNo() >= zoneNeed(id) || (D().flags['z_' + id] ?? 0) > 0;
+export const zoneNeed = (id: string) => id === 'masjid' ? 1 : id === 'gapura' || id === 'barat' ? 2 : 0; export const zoneOpen = (id: string) => tierNo() >= zoneNeed(id) || (D().flags['z_' + id] ?? 0) > 0;
 export const zoneLock = (id: string): string => tr(['Belum dapat izin berjualan di sini. Reputasi {n} dulu.', 'Can meunang izin jualan di dieu. Réputasi {n} heula.', 'No permit to sell here yet. Reach reputation {n}.'], { n: TIERS[zoneNeed(id)].at });
 export const reviewCount = () => D().stars.reduce((a, b) => a + b, 0); export const avgStars = () => { const s = D().stars, n = reviewCount(); return n ? s.reduce((a, x, i) => a + x * (i + 1), 0) / n : 0; };
 /** ulasan bagus mendatangkan lebih banyak pembeli, ulasan buruk sebaliknya */
