@@ -26,7 +26,7 @@ const jarak = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const low = { gfx: 'low', res: .7, shadow: 0 };
 /** buang adegan bangun tidur dan percakapan pembuka, lalu taruh Egi di jalan */
 async function keJalan(p) {
-  for (let i = 0; i < 60 && await p.evaluate(() => KKS.S().busy || !!KKS.S().dialog); i++) { await p.evaluate(() => { if (KKS.S().dialog) KKS.answer(0); else KKS.skipScene(); }); await p.waitForTimeout(250); }
+  /* kalimat pembuka muncul sesaat setelah adegan bangun: tunggu sampai kalimat itu ditutup lalu tenang 1,5 detik */ for (let i = 0, sepi = 0, bicara = false; i < 120 && sepi < (bicara ? 6 : 48); i++) { bicara ||= await p.evaluate(() => !!KKS.S().dialog); if (!await p.evaluate(() => KKS.S().busy || !!KKS.S().dialog)) { sepi++; await p.waitForTimeout(250); continue; } sepi = 0; await p.evaluate(() => { if (KKS.S().dialog) KKS.answer(0); else KKS.skipScene(); }); await p.waitForTimeout(250); }
   await p.evaluate(() => { KKS.G.player.spawn(0, 6, 1.57); KKS.G.cam.snap(0, 0, 6, 4.71); }); await p.waitForTimeout(400);
 }
 
