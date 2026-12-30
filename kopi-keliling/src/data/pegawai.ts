@@ -1,12 +1,12 @@
 import type { Look } from '../engine/npcMesh'; import type { T3 } from './i18n'; import { N, NPCS, KEEPERS, type NpcDef, type Stop } from './npcs'; import { LOOKS } from './looks'; import { TALK } from './talk'; import { CALON } from './bisnis';
 /** Pegawai kawasan bisnis: identitas, penampilan, jadwal kerja, dan obrolan. Ditambahkan ke daftar warga saat kawasan dimuat. */
-const K = { a: '#c98f68', b: '#b57a52', c: '#9c6440', d: '#dba883', e: '#8a5636' };
+export const K = { a: '#c98f68', b: '#b57a52', c: '#9c6440', d: '#dba883', e: '#8a5636' };
 const m = (k: string, o: Record<string, string>) => ({ kulit_npc: k, kulit_npc2: k, rambut_npc: '#17120f', bibir_m: '#a8604c', bibir: '#c4565a', baju2: '#ece6d8', sepatu: '#2b2a2c', ...o });
-type G = 'p' | 'l'; const L = (g: G, kulit: string, baju: string, o: { b2?: string; bw?: string; r?: string; parts?: string[]; rok?: boolean; hijab?: string; panjang?: boolean; kemeja?: boolean; bapak?: boolean; topi?: string; s?: number; w?: number; uban?: string } = {}): Look => g === 'p'
+type G = 'p' | 'l'; export const L = (g: G, kulit: string, baju: string, o: { b2?: string; bw?: string; r?: string; parts?: string[]; rok?: boolean; hijab?: string; panjang?: boolean; kemeja?: boolean; bapak?: boolean; topi?: string; s?: number; w?: number; uban?: string } = {}): Look => g === 'p'
   ? { fem: true, torso: 'badan_f', parts: [...(o.panjang === false ? ['lengan_f_pendek', 'lengan_kulit'] : ['lengan_f']), ...(o.rok ? ['rok_sekolah', 'kaki_kulit'] : ['celana_f']), 'sepatu', o.hijab ? 'rambut_hijab' : o.r ?? 'rambut_kuncir', ...(o.parts ?? [])], colors: m(kulit, { baju, bawahan: o.bw ?? '#23252c', ...(o.hijab ? { hijab: o.hijab } : {}), ...(o.uban ? { rambut_npc: o.uban } : {}) }), scale: o.s ?? .92, wide: o.w ?? 1 }
   : { torso: o.bapak ? 'badan_bapak' : 'badan_m', parts: [...(o.kemeja ? [o.bapak ? 'aks_kemeja_bapak' : 'aks_kemeja'] : []), ...(o.panjang ? ['lengan_panjang'] : ['lengan_pendek', 'lengan_kulit']), 'celana_panjang', 'sepatu', o.r ?? 'rambut_pendek', ...(o.topi ? ['topi_topi'] : []), ...(o.parts ?? [])], colors: m(kulit, { baju, baju2: o.b2 ?? baju, bawahan: o.bw ?? '#23252c', ...(o.topi ? { topi: o.topi } : {}), ...(o.uban ? { rambut_npc: o.uban } : {}) }), scale: o.s ?? .98, wide: o.w ?? 1 };
 /** jam kerja: datang 12 menit sebelum buka, pulang begitu tutup */
-const SH = (a: number, b: number, ...s: Stop[]): Stop[] => [[0, 'rumah', ''], [a - .85, s[0][1], s[0][2]], ...s.slice(1), [b, 'rumah', '']];
+export const SH = (a: number, b: number, ...s: Stop[]): Stop[] => [[0, 'rumah', ''], [a - .85, s[0][1], s[0][2]], ...s.slice(1), [b, 'rumah', '']];
 interface P { d: NpcDef; l: Look; hi: T3; first: T3[]; chat: T3[][]; } const P: P[] = [];
 const T = (id: string, name: string, warna: string, job: T3, fav: string, day: Stop[], bio: T3, l: Look, hi: T3, first: T3, chat: T3[], o: Partial<NpcDef> = {}) => P.push({ d: N(id, name, warna, job, 'barat', fav, 'pegawai', day, bio, { phone: false, wallet: 60000, ...o }), l, hi, first: [first], chat: chat.map(c => [c]) });
 const KSR: T3 = ['Kasir', 'Kasir', 'Cashier'], PRM: T3 = ['Pramuniaga', 'Pramuniaga', 'Store clerk'];
