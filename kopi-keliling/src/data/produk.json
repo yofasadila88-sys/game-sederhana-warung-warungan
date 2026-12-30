@@ -35,7 +35,7 @@
 "nama": "Teh Melati",
 "isi": "350 ml",
 "cat": "minum",
-"harga": 4500,
+"harga": 4000,
 "bentuk": "botol",
 "dim": [
 6.2,
@@ -65,7 +65,7 @@
 "nama": "Minuman Soda",
 "isi": "330 ml",
 "cat": "minum",
-"harga": 7500,
+"harga": 7000,
 "bentuk": "kaleng",
 "dim": [
 6.4,
@@ -140,7 +140,7 @@
 "nama": "Susu UHT Full Cream",
 "isi": "1 L",
 "cat": "minum",
-"harga": 19500,
+"harga": 22000,
 "bentuk": "kotak",
 "dim": [
 8.6,
@@ -290,7 +290,7 @@
 "nama": "Roti Tawar",
 "isi": "370 g",
 "cat": "roti",
-"harga": 16500,
+"harga": 17000,
 "bentuk": "plastik",
 "dim": [
 12.0,
@@ -365,7 +365,7 @@
 "nama": "Beras Pulen",
 "isi": "5 kg",
 "cat": "sembako",
-"harga": 77500,
+"harga": 74500,
 "bentuk": "karung",
 "dim": [
 28.0,
@@ -380,7 +380,7 @@
 "nama": "Minyak Goreng",
 "isi": "1 L",
 "cat": "sembako",
-"harga": 20500,
+"harga": 22000,
 "bentuk": "botol",
 "dim": [
 8.0,
@@ -395,7 +395,7 @@
 "nama": "Gula Pasir",
 "isi": "1 kg",
 "cat": "sembako",
-"harga": 18500,
+"harga": 17500,
 "bentuk": "plastik",
 "dim": [
 12.0,
@@ -440,7 +440,7 @@
 "nama": "Kecap Manis",
 "isi": "520 ml",
 "cat": "sembako",
-"harga": 23500,
+"harga": 25000,
 "bentuk": "botol",
 "dim": [
 7.0,
@@ -650,7 +650,7 @@
 "nama": "Popok Bayi M",
 "isi": "30 pcs",
 "cat": "rumah",
-"harga": 62000,
+"harga": 58000,
 "bentuk": "plastik",
 "dim": [
 26.0,
@@ -710,7 +710,7 @@
 "nama": "Es Krim Cokelat",
 "isi": "60 ml",
 "cat": "camilan",
-"harga": 8000,
+"harga": 7000,
 "bentuk": "kotak",
 "dim": [
 7.0,
