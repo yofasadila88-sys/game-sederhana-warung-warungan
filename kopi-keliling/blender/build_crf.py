@@ -74,6 +74,23 @@ def blok(m,A_,B_,ma,mb=None):
     F=lambda q,mt: m.face([tuple(p) for p in q],[(0,0)]*len(q),mt); F(A_,ma); F(B_[::-1],mb)
     for i in range(n): F([A_[i],B_[i],B_[(i+1)%n],A_[(i+1)%n]],mb)
 def dua(m,q,mt): m.face(q,[(0,0)]*4,mt); m.face(q[::-1],[(0,0)]*4,mt)
+def rapat(m,poly,x1,x0,mat,bev=.008,sisi=-1,tepi=None):
+    """pelat tebal dari garis tepi (z,y): muka luar di |x|=x1, belakang di x0, tepi luar membulat. sisi -1 = kanan motor"""
+    if area(poly)<0: poly=poly[::-1]
+    P=[]
+    for i,p in enumerate(poly):   # potong sudut supaya tidak setajam garis jiplakan
+        a,c=poly[i-1],poly[(i+1)%len(poly)]
+        for q in(a,c): L=math.dist(p,q); t=min(.3,bev*.9/L); P.append((p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))
+    n=len(P); V=[Vector(p) for p in P]; N_=[]
+    for i in range(n): t=(V[(i+1)%n]-V[i-1]).normalized(); N_.append(Vector((-t.y,t.x)))
+    R3=[[(sisi*x,(V[i]+N_[i]*o).y,(V[i]+N_[i]*o).x) for i in range(n)] for x,o in((x0,0),(x1-bev*1.15,0),(x1,bev))]
+    F=lambda q,mt: m.face(q if sisi<0 else q[::-1],[(p[2],p[1]) for p in q],mt)
+    F(R3[-1],mat); F(R3[0][::-1],mat)
+    for A_,B_,mt in zip(R3,R3[1:],(mat,tepi or mat)):
+        for i in range(n): j=(i+1)%n; F([A_[i],A_[j],B_[j],B_[i]],mt)
+def baut(m,z,y,x,sisi=-1,r=.0085):
+    with m.push((sisi*x,y,z),(0,0,-sisi*pi/2)): m.lathe([(r*1.35,-.03),(r*1.35,0),(r*1.1,.002),(0,.002)],'crf_mesin_gelap',12)
+    bolt(m,sisi*(x+.002),y,z,sisi,r*.78,'krom')
 def disc(m,x,y,z,r0,r1,w,mat,n=30,holes=0):
     with m.push((x,y,z),(0,0,-pi/2)): m.lathe([(r0,-w/2),(r1,-w/2),(r1,w/2),(r0,w/2),(r0,-w/2)],mat,n)
     for i in range(holes):
@@ -138,48 +155,94 @@ loft(m,R_[::-1],'crf_hitam'); m.box(-.022,.835,-.797,.022,.848,-.785,'crf_lampu_
 fr='logam_hitam'
 for s in(-1,1):
     m.tube(cr([(s*.03,.80,.44),(s*.085,.70,.30),(s*.10,.60,.08),(s*.10,.52,-.16),(s*.095,.36,-.22),(s*.085,.27,-.18)]),.017,fr,8); m.tube(cr([(s*.09,.60,.05),(s*.095,.70,-.25),(s*.06,.80,-.55)]),.011,fr,6); m.tube([(s*.10,.52,-.16),(s*.085,.70,-.36)],.010,fr,6)
-m.tube(cr([(0,.86,.43),(0,.60,.43),(0,.40,.415),(0,.30,.36)]),.022,fr,8); m.box(-.08,.52,-.16,.08,.69,.02,'hitam',.02); m.box(-.105,.50,.40,.105,.73,.455,'crf_hitam',.012)
+m.tube(cr([(0,.86,.43),(0,.62,.415),(0,.50,.335),(0,.41,.262),(0,.33,.20)]),.022,fr,8); m.box(-.08,.52,-.16,.08,.69,.02,'hitam',.02); m.box(-.105,.50,.40,.105,.73,.455,'crf_hitam',.012)
 [bolt(m,s*.106,y,.43,s,.006) for s in(-1,1) for y in(.55,.68)]
 for s in(-1,1): m.box(s*.05,.665,.0,s*.095,.70,.09,'hitam',.01)
-# ---------- mesin ----------
-E_=[(-.19,.40),(-.17,.47),(-.08,.505),(.06,.505),(.16,.495),(.30,.475),(.345,.42),(.33,.33),(.27,.285),(.10,.27),(-.06,.275),(-.16,.31)]
+# ---------- mesin: semua garis sisi kanan dijiplak dari foto ----------
 def slab(poly,x0,x1,mat,bev=.012):
     if area(poly)>0: poly=poly[::-1]
     cz=sum(p[0] for p in poly)/len(poly); cy=sum(p[1] for p in poly)/len(poly); k=1-bev/.12
     rr=[[(x,cy+(y-cy)*q,cz+(z-cz)*q) for z,y in poly] for x,q in((x0,k),(x0+bev,1),(x1-bev,1),(x1,k))]; m.grid(rr,mat,capa=True,capb=True)
-slab(E_,-.105,.105,'crf_mesin',.016); slab([(.05+(z-.05)*.62,.39+(y-.39)*.82) for z,y in E_],-.135,-.09,'crf_mesin_gelap',.016); slab([(.10,.40),(.13,.475),(.25,.465),(.31,.42),(.30,.34),(.22,.31),(.12,.33)],-.130,-.09,'crf_mesin',.012); slab([(-.02+(z-.0)*.6,.39+(y-.39)*.75) for z,y in E_],.09,.13,'crf_mesin_gelap',.016)
-cz,cy=bp(600,602,.16)
-with m.push((-.128,cy,cz),(0,0,pi/2)): m.lathe([(.104,-.01),(.104,.006),(.098,.016),(.093,.018)],'crf_mesin',32); m.lathe([(.093,.018),(.086,.026),(.080,.028)],'crf_mesin_gelap',32)
-def cap(x,r,mat,s=-1):
-    n=32; c=[(x,cy+math.sin(2*pi*i/n)*r,cz+math.cos(2*pi*i/n)*r) for i in range(n)]; u=[uvc('blok',.5+math.cos(2*pi*i/n)*.49,.5-math.sin(2*pi*i/n)*.49) for i in range(n)]; m.face(c[::-1] if s>0 else c,u[::-1] if s>0 else u,mat)
-cap(-.1562,.0805,'crf_stiker')
-for i in range(6): a=2*pi*i/6+.3; bolt(m,-.143,cy+math.sin(a)*.1,cz+math.cos(a)*.1,-1,.0065)
-for z,y in((.17,.47),(.27,.455),(.31,.39),(.28,.32),(.2,.3),(-.04,.31),(-.1,.36),(-.08,.45)): bolt(m,-.127,y,z,-1,.006)
-for i in range(4): m.box(-.142,.345+i*.022,.225,-.128,.353+i*.022,.29,'crf_mesin_gelap',.003)
-m.box(-.14,.288,.02,-.125,.296,.09,'krom',.002)
-with m.push((0,.465,.222),(.10,0,0)):   # silinder condong sedikit ke depan
-    m.box(-.062,0,-.062,.062,.17,.062,'crf_mesin_gelap',.01)
-    for i in range(9): w=.092+.006*math.sin(i*.35); m.box(-w,.012+i*.0125,-.088,w,.0165+i*.0125,.088,'crf_sirip',.0015)
-    m.box(-.078,.125,-.076,.078,.185,.076,'crf_mesin',.014); m.box(-.066,.185,-.060,.066,.222,.060,'crf_mesin_gelap',.016); m.box(-.092,.135,-.03,-.07,.185,.035,'crf_mesin',.008); bolt(m,-.093,.16,.0,-1,.012)
-    m.tube([(-.05,.20,-.03),(-.085,.215,-.05),(-.09,.18,-.05)],.008,'hitam',6)
-for s in(-1,): m.box(-.138,.515,.0,-.06,.615,.095,'crf_abu',.02); m.box(-.115,.545,-.05,-.06,.59,.0,'hitam',.01); m.box(-.12,.52,-.115,-.05,.575,-.05,'baja',.012); m.tube(cr([(-.10,.59,.09),(-.12,.615,.15),(-.1,.60,.21)]),.007,'baja',6)
-m.tube(cr([(-.06,.57,-.02),(0,.58,.06),(.0,.575,.14)]),.026,'hitam',8)
-# pelindung mesin (skid plate)
-sk=[(-.03,.262,.085),(.08,.252,.105),(.2,.250,.118),(.3,.264,.118),(.38,.300,.105),(.43,.355,.085),(.452,.41,.07)]
-R_=[]
-for i in range(13):
-    t=i/12*(len(sk)-1); j=min(int(t),len(sk)-2); q=t-j; z,y,w=[a+(c-a)*q for a,c in zip(sk[j],sk[j+1])]; a=sk[j];c=sk[j+1]; L=math.hypot(c[0]-a[0],c[1]-a[1]); nz,ny=-(c[1]-a[1])/L,(c[0]-a[0])/L; hh=.075; R_.append([(w,y+ny*hh,z+nz*hh),(w,y+ny*.02,z+nz*.02),(w*.82,y,z),(-w*.82,y,z),(-w,y+ny*.02,z+nz*.02),(-w,y+ny*hh,z+nz*hh)])
-m.grid([r[::-1] for r in R_],'crf_matte',closeu=False); m.grid([[(x*.95,y+.006,z-.004) for x,y,z in r] for r in R_],'crf_matte',closeu=False)
-for k_ in(0,-1):   # bibir atas
-    for i in range(len(R_)-1):
-        g=lambda r: (r[k_],(r[k_][0]*.95,r[k_][1]+.006,r[k_][2]-.004)); a,a2=g(R_[i]); c,c2=g(R_[i+1]); dua(m,[a,c,c2,a2],'crf_matte')
-for r in(R_[0],R_[-1]):
-    for a,c in zip(r,r[1:]): h=lambda p:(p[0]*.95,p[1]+.006,p[2]-.004); dua(m,[a,c,h(c),h(a)],'crf_matte')
-for z,y in((.27,.30),(.31,.325),(.35,.35),(.30,.285),(.34,.31),(.385,.345)):
-    j=lerp([(a,c,d_) for a,c,d_ in sk],z); 
-    with m.push((-j[1]-.0004,y+.012,z),(0,.0,pi/2)): m.push(k=(.6,1,1)); m.cyl(0,0,0,.010,.0006,'hitam_kilap',10); m.pop()
+MG,MS='crf_mesin_gelap','crf_mesin'
+slab([(-.265,.46),(-.17,.60),(-.05,.61),(.0,.50),(.06,.49),(.235,.49),(.25,.44),(.225,.35),(.16,.29),(.09,.272),(-.06,.275),(-.20,.31),(-.262,.36)],-.07,.07,'hitam',.01)
+slab([(-.13,.40),(-.11,.45),(-.05,.48),(.06,.485),(.235,.48),(.25,.44),(.225,.35),(.16,.29),(.09,.272),(-.06,.275),(-.11,.31)],-.105,.105,MG,.014)
+rapat(m,tr([(556,545),(572,530),(610,524),(660,532),(682,545),(696,575),(712,590),(712,630),(700,655),(680,678),(655,690),(610,692),(570,684),(545,650),(536,600)],.122),.122,.09,MG,.010)   # rumah kopling
+rapat(m,tr([(545,585),(550,560),(568,544),(592,538),(617,543),(635,560),(649,579),(656,598),(652,620),(640,640),(620,656),(598,660),(570,653),(550,634),(542,608)],.152),.152,.11,MG,.013)   # tutup besar
+rapat(m,tr([(630,549),(662,545),(673,562),(673,580),(657,576)],.136),.136,.11,MS,.005); m.tube([(-.1375,y,z) for z,y in tr([(637,552),(662,573)],.1375)],.0022,'hitam',5)
+cz,cy=.031,.398
+with m.push((-.150,cy,cz),(0,0,pi/2)): m.lathe([(.064,-.01),(.064,.004),(.061,.007),(.0585,.007)],'hitam',36); m.lathe([(.0585,.004),(.0585,.016),(.0545,.021),(.049,.0225)],MG,36)
+n=36; c=[(-.1726,cy+math.sin(2*pi*i/n)*.0492,cz+math.cos(2*pi*i/n)*.0492) for i in range(n)]; m.face(c,[uvc('blok',.5+math.cos(2*pi*i/n)*.49,.5-math.sin(2*pi*i/n)*.49) for i in range(n)],'crf_stiker')
+for a in(62,118,22,-28,200,-90):   # takik di tepi tutup
+    a=math.radians(a); m.tube([(-.1722+.000*k,cy+math.sin(a)*(.0465+k*.010),cz+math.cos(a)*(.0465+k*.010)) for k in(0,1)],.0022,'hitam',5)
+rapat(m,tr([(652,634),(660,615),(674,607),(692,610),(706,622),(704,640),(691,655),(673,669),(652,668),(642,655)],.142),.142,.10,MG,.010)   # tutup pompa bersirip
+for q in([(664,622),(672,630),(684,634),(698,632)],[(655,637),(664,646),(676,651),(690,647)],[(650,652),(657,660),(668,664)]):
+    m.tube(cr([(-.1425,y,z) for z,y in tr(q,.1425)],3),.0045,'hitam',6); m.tube(cr([(-.1432,y-.0055,z) for z,y in tr(q,.1432)],3),.0012,MS,4)
+rapat(m,tr([(587,660),(629,667),(625,677),(587,670)],.134),.134,.11,'baja',.002); rapat(m,tr([(590,662.5),(626,668.5),(623,674.5),(590,668)],.1352),.1352,.13,'hitam_kilap',.001)
+for q in((606,533),(646,540),(690,580),(703,612),(700,645),(683,664),(666,681),(602,688),(568,672)): baut(m,*bp(*q,.124),.124)
+baut(m,*bp(645,586,.140),.140); baut(m,*bp(667,597,.138),.138,r=.011)
+rapat(m,tr([(570,541),(573,530),(585,522),(597,527),(596,540)],.130),.130,.10,'baja',.004); m.tube([(-.13,y,z) for z,y in tr([(612,528),(640,532),(668,536)],.13)],.006,'hitam_kilap',7)
+# silinder: sirip tebal keperakan, tulang tegak, lalu kepala silinder
+CZ,HX,HZ=0,.088,.083
+with m.push((0,.49,.165),(.14,0,0)), m.push((0,-.49,0),(0,0,0)):
+    m.box(-.066,.47,CZ-.060,.066,.62,CZ+.060,MS,.012)
+    for i in range(11):
+        y=.4915+i*.0100; e=.004*math.sin(i*.33); m.box(-HX-e,y,CZ-HZ-e,HX+e,y+.0056,CZ+HZ+e,'crf_sirip',.0022)
+    for z in(-.055,-.012,.030,.064): m.box(-HX+.013,.490,CZ+z-.006,-HX+.03,.598,CZ+z+.006,'crf_sirip',.003); m.box(HX-.02,.490,CZ+z-.006,HX-.004,.598,CZ+z+.006,'crf_sirip',.003)
+    for x in(-.05,.0,.05): m.box(x-.006,.490,CZ+HZ-.02,x+.006,.598,CZ+HZ-.004,'crf_sirip',.003)
+    m.box(-HX+.003,.600,CZ-HZ+.004,HX-.003,.628,CZ+HZ-.002,MS,.009); m.box(-HX+.007,.6265,CZ-HZ+.010,HX-.007,.632,CZ+HZ-.006,'hitam',.002); m.box(-HX+.004,.631,CZ-HZ+.008,HX-.004,.662,CZ+HZ-.004,MS,.014)
+    m.box(-.066,.655,CZ-.058,.066,.690,CZ+.055,MS,.018)
+    for z,y in((-.062,.614),(.02,.614),(.066,.614),(.05,.647)): bolt(m,-HX+.002,y,CZ+z,-1,.0065)
+rapat(m,tr([(709,432),(711,385),(716,374),(728,370),(738,376),(740,404),(738,440)],.090),.090,.045,MS,.007); m.box(-.0925,.622,.118,-.088,.640,.146,'hitam',.003)   # menara tutup klep
+baut(m,.262,.500,.070); m.tube(cr([(-.045,.525,.240),(-.055,.522,.268),(-.075,.500,.282),(-.10,.482,.282),(-.125,.472,.268)]),.0135,'crf_tembaga',10); m.ball(-.10,.482,.282,.0142,'crf_tembaga',10,8)
+# kotak filter udara segi enam, leher karburator, tabung samping
+rapat(m,tr([(609,420),(612,396),(630,386),(646,389),(658,402),(673,424),(652,460),(634,455),(616,441)],.140),.140,.075,MG,.008); rapat(m,tr([(619,432),(628,412),(641,400),(651,402),(667,426),(650,457),(634,452),(620,441)],.156),.156,.13,'crf_abu',.007)
+for q in([(629,420),(664,429)],[(626,432),(655,441)]): m.tube([(-.1565,y,z) for z,y in tr(q,.1565)],.0017,'hitam',5)
+z,y=bp(643,410,.1563)
+with m.push((-.1558,y,z),(0,0,pi/2)): m.cyl(0,0,0,.006,.001,'hitam',10)
+q=[(-.115,y,z) for z,y in tr([(577,411),(592,418),(616,430)],.115)]; m.tube(q,[.013,.0165,.018],'hitam',12); m.tube([tuple(Vector(q[1]).lerp(Vector(q[2]),t)) for t in(.05,.2)],.0205,'baja_gelap',12); m.tube([tuple(Vector(q[1]).lerp(Vector(q[2]),t)) for t in(.45,.6)],.021,'hitam_kilap',12)
+rapat(m,tr([(540,455),(544,438),(552,428),(583,427),(589,436),(581,463),(562,460)],.105),.105,.05,MS,.010)
+m.tube(cr([(-.10,y,z) for z,y in tr([(664,404),(676,397),(692,398),(710,404)],.10)]),.0055,'hitam_kilap',7); m.tube(cr([(-.095,y,z) for z,y in tr([(672,412),(688,406),(708,410)],.095)]),.0045,'baja_gelap',6)
+m.tube(cr([(-.06,.60,-.02),(0,.61,.04),(.0,.60,.10)]),.026,'hitam',8)
+# sisi kiri mesin: tutup magnet & rumah gir
+slab([(-.11,.40),(-.08,.455),(.0,.475),(.09,.47),(.13,.42),(.12,.33),(.05,.29),(-.05,.30)],.09,.128,MG,.014)
+with m.push((.126,.39,.045),(0,0,-pi/2)): m.lathe([(.068,-.01),(.068,.006),(.062,.014),(.052,.016)],MG,32); m.lathe([(.052,.016),(.050,.013),(.020,.013),(.018,.016),(0,.016)],MS,32)
+for i in range(6): a=i*pi/3+.3; baut(m,.045+math.cos(a)*.078,.39+math.sin(a)*.078,.126,1,.007)
+# pelindung mesin: tampak atas berbentuk U, depannya membulat dan condong; tepi atas & lubang dijiplak dari foto
+ST=[(-.045,.291),(.045,.289),(.078,.283),(.109,.292),(.130,.302),(.174,.310),(.201,.328),(.216,.353),(.233,.39),(.250,.43),(.29,.455)]; SF=[(.254,.115),(.262,.140),(.281,.179),(.316,.230),(.352,.262),(.397,.283),(.46,.296)]
+NC,NV=30,9
+def spel(c,v,k=0):
+    """c 0..1 dari ujung belakang kanan, lewat depan, ke ujung belakang kiri; v 0..1 bawah ke atas"""
+    s_=-1 if c<=.5 else 1; t=1-abs(c-.5)*2; w=.119; lz=lambda zf: (-.045+(zf-.125+.045)*t/.55) if t<.55 else zf-.125+.125*math.sin((t-.55)/.45*pi/2)
+    yt=lerp(ST,lz(.296))[0]; y=.254+v*(yt-.254); zf=lerp(SF,y)[0]; z=lz(zf); x=w if t<.55 else w*max(0,math.cos((t-.55)/.45*pi/2))**.75
+    return (s_*(x-k)*(1-.22*(1-min(1,v*3.2))**2) if x>k else 0,y+k*(v==0),z-k*(t>.55))
+G_=[[spel(j_/NC,(i_/NV)**1.25) for j_ in range(NC+1)] for i_ in range(NV+1)]; H_=[[spel(j_/NC,(i_/NV)**1.25,.005) for j_ in range(NC+1)] for i_ in range(NV+1)]
+for i in range(NV):
+    for k in range(NC): q=[G_[i][k],G_[i][k+1],G_[i+1][k+1],G_[i+1][k]]; m.face(q,[(0,0)]*4,'crf_matte'); m.face([H_[i][k],H_[i][k+1],H_[i+1][k+1],H_[i+1][k]][::-1],[(0,0)]*4,'hitam')
+for k in range(NC//2): q=[G_[0][k],G_[0][NC-k],G_[0][NC-k-1],G_[0][k+1]]; m.face(q,[(0,0)]*4,'crf_matte') if k<NC//2-1 else m.face(q[:3],[(0,0)]*3,'crf_matte')
+for k in range(NC): dua(m,[G_[-1][k],G_[-1][k+1],H_[-1][k+1],H_[-1][k]],'crf_matte')
+m.tube(G_[-1],.0028,'crf_matte',6)
+def kena(a,b_):
+    """titik foto -> titik terdekat kamera pada pelindung mesin"""
+    best=None
+    for i in range(NV):
+        for k in range(NC*2//3):
+            q=[Vector(G_[i][k]),Vector(G_[i][k+1]),Vector(G_[i+1][k+1]),Vector(G_[i+1][k])]
+            for t in((0,1,2),(0,2,3)):
+                A_,B_,D_=[q[e] for e in t]; (ax,ay),(bx,by),(dx,dy)=px(A_),px(B_),px(D_); d=(bx-ax)*(dy-ay)-(dx-ax)*(by-ay)
+                if abs(d)<1e-6: continue
+                u=((a-ax)*(dy-ay)-(dx-ax)*(b_-ay))/d; w=((bx-ax)*(b_-ay)-(a-ax)*(by-ay))/d
+                if min(u,w,1-u-w)<-1e-6: continue
+                h=A_+(B_-A_)*u+(D_-A_)*w; l=(h-C).length
+                if best is None or l<best[0]: best=(l,h+(C-h).normalized()*.0012)
+    return best and best[1]
+nl=0
+for a,b_,r in((716,714,9),(737,719,10),(735,697,8),(759,702,9),(751,681,7.5),(778,684,8),(763,659,6),(792,661,8),(806,628,9)):
+    q=[kena(a+math.cos(t)*r*.94+math.sin(t)*r*.25,b_-math.cos(t)*r*.36+math.sin(t)*r*.56) for t in [2*pi*i/14 for i in range(14)]]
+    if all(q):
+        nl+=1; nn=(q[4]-q[0]).cross(q[8]-q[0]); q=q if nn.dot(C-q[0])>0 else q[::-1]; m.face([tuple(p) for p in q],[(0,0)]*14,'crf_lubang'); m.face([(-p.x,p.y,p.z) for p in q[::-1]],[(0,0)]*14,'crf_lubang')
+print('LUBANG',nl)
 # ---------- knalpot ----------
-m.tube(cr([(-.02,.565,.315),(-.05,.555,.36),(-.10,.515,.365),(-.135,.482,.31),(-.142,.472,.22),(-.14,.487,.13),(-.135,.512,.05),(-.13,.500,-.04),(-.125,.485,-.12),(-.115,.51,-.21),(-.095,.56,-.30),(-.084,.60,-.36)],7),.0185,'crf_tembaga',10)
+m.tube(cr([(-.10,.482,.282),(-.125,.472,.268)]+[(-.135,y,z) for z,y in tr([(728,541),(706,540),(684,532),(662,518),(643,503),(622,492),(603,494),(580,503),(558,509)],.135)]+[(-.112,.492,-.12),(-.088,.515,-.20),(-.082,.56,-.29),(-.084,.60,-.36)],6),.0142,'crf_tembaga',12); q=[(-.135,y,z) for z,y in tr([(640,501),(634,497)],.135)]; m.tube(q,.0162,'crf_tembaga',12)
 a=Vector((-.072,.600,-.365)); c=Vector((-.094,.768,-.695)); dr=(c-a).normalized(); q=Vector((0,1,0)).rotation_difference(dr); m.T.append(m.T[-1]@Matrix.Translation(a)@q.to_matrix().to_4x4()); L=(c-a).length
 m.lathe([(.019,-.03),(.03,-.01),(.050,.03),(.058,.05)],'crf_titan',22); m.lathe([(.058,.05),(.060,.052),(.060,.075),(.057,.077)],'baja_gelap',22); m.lathe([(.057,.077),(.059,L-.075)],'crf_titan',22); m.lathe([(.059,L-.075),(.0615,L-.073),(.0615,L-.055),(.059,L-.052)],'baja',22); m.lathe([(.059,L-.052),(.056,L-.02),(.043,L),(.034,L+.004),(.030,L),(.030,L-.04),(0,L-.04)],'crf_titan',22)
 n=6; aa=[-2.35+i*.16 for i in range(n)]; 
@@ -201,18 +264,26 @@ ch=[(.074,RR+.098,GZ),(.074,.44,-.12),(.074,.41,-.085),(.074,.36,-.10),(.074,RR-
 m.tube(cr([(0,.36,-.27),(0,.50,-.245),(0,.62,-.22)],2),.021,'emas',10); m.tube([(math.cos(t*1.3)*.034,.42+t*.0042,-.258+t*.0009+math.sin(t*1.3)*.034) for t in range(40)],.005,'hitam',4)
 m.box(-.112,.345,GZ+.005,-.062,.40,GZ+.065,'crf_hitam',.012); m.tube(cr([(-.09,.378,GZ+.05),(-.1,.385,-.50),(-.115,.41,-.34),(-.11,.42,-.24)]),.0065,'hitam',6) # kaliper & selang rem belakang
 m.quad((-.13,.40,-.27),(-.13,.40,-.27),(-.13,.40,-.27),(-.13,.40,-.27),'hitam') if 0 else None
-slab([(-.265,.46),(-.17,.468),(-.125,.42),(-.13,.33),(-.20,.31),(-.262,.36)],-.142,-.108,'crf_mesin_gelap',.008); slab([(-.265,.46),(-.17,.468),(-.125,.42),(-.13,.33),(-.20,.31),(-.262,.36)],.108,.142,'crf_mesin_gelap',.008)
+
 # pelindung samping (crash bar), pijakan, pedal
+# rangka samping, pelindung kaki, pijakan (kanan dijiplak, kiri dicerminkan)
+def garis(q,x,r,mat,s,n=8,k=5): m.tube(cr([(s*x,y,z) for z,y in tr(q,x)],k),r,mat,n)
 for s in(-1,1):
-    m.tube(cr([(s*.115,.305,-.055),(s*.150,.40,-.05),(s*.165,.485,-.015),(s*.185,.545,.075),(s*.19,.562,.155),(s*.16,.565,.185)]),.0125,'crf_hitam',8); m.tube(cr([(s*.115,.315,-.10),(s*.15,.42,-.09),(s*.165,.505,-.04),(s*.182,.555,.07)]),.0125,'crf_hitam',8)
-    m.tube([(s*.115,.445,-.17),(s*.15,.465,-.20),(s*.155,.485,-.215)],.012,'baja',6); m.tube([(s*.15,.485,-.21),(s*.225,.496,-.255)],.0125,'crf_hitam',8)
-    m.box(s*.125,.275,-.065,s*.215,.292,-.025,'baja_gelap',.004); [m.box(s*(.14+i*.02),.292,-.062,s*(.145+i*.02),.300,-.028,'baja') for i in range(4)]; m.tube([(s*.10,.285,-.05),(s*.14,.283,-.045)],.011,'baja',6)
-m.tube(cr([(-.13,.31,-.13),(-.155,.285,-.05),(-.16,.262,.03),(-.165,.275,.07)]),.0075,'baja',6); m.box(-.19,.272,.06,-.15,.282,.095,'krom',.003); m.tube([(.13,.33,.0),(.155,.325,.1)],.007,'baja',6); m.tube([(.15,.325,.1),(.19,.325,.1)],.0085,'hitam',6)
+    garis([(627,451),(606,455),(590,464),(577,488),(557,534),(539,588),(529,611)],.180,.0078,'crf_hitam',s,10); z,y=bp(628,450.5,.180); m.tube([(s*.180,y,z),(s*.180,y+.001,z+.004)],[.0082,.006],'baja_gelap',10)
+    garis([(580,466),(556,474),(538,488),(528,512),(518,550),(511,585),(510,612)],.135,.0145,'crf_hitam',s,12)
+    rapat(m,tr([(457,536),(472,530),(486,536),(500,561),(517,562),(530,585),(526,606),(505,616),(472,603),(458,586)],.126),.126,.09,'crf_hitam',.006,s); rapat(m,tr([(459,545),(468,538),(478,556),(480,580),(470,598),(460,588)],.130),.130,.12,'crf_abu',.003,s)
+    q=tr([(492,528),(508,531),(502,560)],.128); m.tube([(s*.128,y,z) for z,y in q],.0022,'baja',5,closed=True); m.face([(s*.127,y,z) for z,y in (q if (area(q)>0)==(s<0) else q[::-1])],[(0,0)]*3,'hitam')
+    garis([(472,487),(480,502),(500,513),(522,510)],.118,.0085,'crf_hitam',s); garis([(440,430),(462,470),(478,474)],.125,.0095,'baja_gelap',s); garis([(470,474),(452,488),(430,482)],.150,.0085,'crf_hitam',s)
+    rapat(m,tr([(466,612),(485,615),(518,612),(530,600),(534,630),(520,637),(500,628),(470,630)],.150),.150,.12,'crf_hitam',.004,s)
+    for a_,b_,x_ in((478,619,.151),(468,636,.145),(490,664,.135),(527,690,.13)): baut(m,*bp(a_,b_,x_),x_,s,.0085)
+    garis([(517,658),(521,672),(535,685),(562,691)],.140,.0085,'crf_hitam',s); garis([(538,640),(548,658),(566,672)],.150,.007,'crf_hitam',s); garis([(500,640),(512,660),(520,690),(552,706)],.120,.010,MG,s)
+    m.box(s*.125,.275,-.065,s*.205,.290,-.028,'crf_hitam',.004); [m.box(s*(.14+i*.02),.290,-.062,s*(.144+i*.02),.297,-.031,'baja_gelap') for i in range(4)]; m.tube([(s*.10,.283,-.05),(s*.14,.282,-.045)],.010,'crf_hitam',6)
+m.tube([(.13,.33,.0),(.155,.325,.1)],.007,'baja',6); m.tube([(.15,.325,.1),(.19,.325,.1)],.0085,'hitam',6)
 # pelat nomor, persis letaknya di foto
 pc=Vector((-.185,.452,.50)); 
 with m.push(tuple(pc),(0,math.radians(-39),0)):
-    m.box(-.122,-.048,-.004,.122,.048,.0,'hitam',.002); m.face([(-.122,-.048,.0014),(.122,-.048,.0014),(.122,.048,.0014),(-.122,.048,.0014)],[uvc('nopol',0,1),uvc('nopol',1,1),uvc('nopol',1,0),uvc('nopol',0,0)],'crf_stiker')
-m.tube([(-.02,.47,.43),(-.10,.46,.45),(-.175,.452,.50)],.007,'hitam',6)
+    m.box(-.105,-.042,-.004,.105,.042,.0,'hitam',.002); m.face([(-.105,-.042,.0014),(.105,-.042,.0014),(.105,.042,.0014),(-.105,.042,.0014)],[uvc('nopol',0,1),uvc('nopol',1,1),uvc('nopol',1,0),uvc('nopol',0,0)],'crf_stiker')
+[m.tube([(x,.515,.43),(x-.02,.475,.445),(x2,.462,z)],.006,'hitam',6) for x,x2,z in((-.09,-.215,.460),(-.06,-.155,.505))]
 body=m.build()
 # standar samping (sisi kiri), tegak saat motor dikendarai
 st=M('crf_standar',(.080,.255,-.05),root); st.tube([(0,0,0),(.058,-.12,-.022),(.112,-.247,-.05)],[.012,.0125,.011],'crf_hitam',8); st.cyl(.113,-.254,-.05,.026,.007,'crf_hitam',14); st.tube([(-.01,.01,0),(.04,-.05,.02)],.006,'baja',5); st.build()
@@ -292,19 +363,18 @@ with f.push((0,.955,.545),(-math.radians(24),0,0)):
     chin=[(-.080,-.150),(.080,-.150),(.052,-.215),(.0,-.235),(-.052,-.215)]; face2(chin,lambda x,y:-.004-1.2*x*x+(y+.15)*.25,'crf_hitam')
     f.box(-.07,-.17,-.075,.07,.06,-.03,'crf_hitam',.015)
 # spatbor depan: melengkung mengikuti roda, stiker dari atas
-SP_=[(0.575, 0.735, 0.056), (0.611, 0.752, 0.076), (0.675, 0.76, 0.086), (0.747, 0.75, 0.091), (0.819, 0.722, 0.09), (0.883, 0.686, 0.084), (0.939, 0.644, 0.069), (0.977, 0.596, 0.043)]
-K=8; n=14; TOPS=[]
-P=cr([(w,y,z) for z,y,w in SP_],2)
-for i,(w,y,z) in enumerate(P):
-    a=P[max(i-1,0)];c=P[min(i+1,len(P)-1)]; t=Vector((0,c[1]-a[1],c[2]-a[2])).normalized(); nn=Vector((0,t.z,-t.y)); r=[]
-    for k in range(K+1): u=k/K*2-1; dr=.050*abs(u)**2.6*(1-.85*(i/len(P))**1.5)+.004*(abs(u)<.55); p=Vector((u*w,y,z))-nn*(.050*abs(u)**2.6*(1-.85*(i/len(P))**1.5))+nn*(.005 if abs(u)<.6 else 0); r.append(tuple(p))
-    TOPS.append(r)
-for off,mat in((0,'crf_stiker'),(-.006,'crf_hitam')):
+for TOPS in SPAT:   # tiap bilah: kulit atas berstiker, kulit bawah hitam, tepi berlis
+    n_=len(TOPS[0])
     for i in range(len(TOPS)-1):
-        for k in range(K):
-            q=[TOPS[i][k],TOPS[i][k+1],TOPS[i+1][k+1],TOPS[i+1][k]]; u=[uvc('spatbor',kk/K,ii/(len(TOPS)-1)) for ii,kk in((i,k),(i,k+1),(i+1,k+1),(i+1,k))]; q=[(a,b_+off,c) for a,b_,c in q]
-            nn=(Vector(q[1])-Vector(q[0])).cross(Vector(q[2])-Vector(q[0])); up=nn.y>0; ok=up==(off==0); f.face(q if ok else q[::-1],u if ok else u[::-1],mat)
-edge=[r[0] for r in TOPS]+TOPS[-1][1:-1]+[r[-1] for r in TOPS[::-1]]+TOPS[0][1:-1][::-1]; [dua(f,[a,c,(c[0],c[1]-.006,c[2]),(a[0],a[1]-.006,a[2])],'crf_hitam') for a,c in zip(edge,edge[1:]+edge[:1])]; f.tube(edge,.0035,'crf_hitam',5,closed=True); f.box(-.05,.72,.55,.05,.745,.66,'hitam',.006)
+        for k in range(n_-1):
+            c4=[TOPS[i][k],TOPS[i][k+1],TOPS[i+1][k+1],TOPS[i+1][k]]; q=[p for p,_ in c4]; u=[uvc('spatbor',a,b_) for _,(a,b_) in c4]; f.face(q[::-1],u[::-1],'crf_stiker'); f.face([(a*.985,b_-.005,c) for a,b_,c in q],u,'crf_hitam')
+    A0,A1=[p for p,_ in TOPS[0]],[p for p,_ in TOPS[-1]]; L0,L1=[r[0][0] for r in TOPS],[r[-1][0] for r in TOPS]
+    if TOPS is SPAT[0]: E_=[L0[::-1]+A0[1:-1]+L1,A1[:4],A1[-4:]]
+    else: E_=[A0[:4][::-1]+L0[1:]+A1[1:-1]+L1[::-1][:-1]+A0[-4:][::-1]]
+    for e in E_: [dua(f,[a,c,(c[0]*.985,c[1]-.005,c[2]),(a[0]*.985,a[1]-.005,a[2])],'crf_hitam') for a,c in zip(e,e[1:])]; f.tube(e,.0024,'crf_hitam',6)
+f.box(-.05,.735,.53,.05,.762,.66,'hitam',.006)
+# sayap lumpur di belakang garpu
+q=[(.056,.735,.548),(.060,.690,.560),(.058,.640,.556),(.052,.590,.540),(.040,.555,.522)]; [dua(f,[(-a[0],a[1],a[2]),(a[0],a[1],a[2]),(c[0],c[1],c[2]),(-c[0],c[1],c[2])],'crf_matte') for a,c in zip(q,q[1:])]
 # kaliper depan emas (sisi kiri), pelindung as (slider) sisi kanan & kiri
 f.box(.074,.375,DZ-.13,.112,.445,DZ-.075,'crf_emas',.012); f.box(.06,.385,DZ-.12,.078,.435,DZ-.085,'baja_gelap',.004)
 for s in(-1,1):
@@ -317,7 +387,7 @@ k=1.08; q=lambda v:[round(x*k,4) for x in v]
 json.dump({'crf':{'k':k,'x0':0,'x1':0,'z0':-.5,'z1':-.3,'yc':.8,'wheel':round(RR*k,4),'len':q([-1.0,1.0]),'width':.42,'seat':q([0,.79,-.10]),'grip':[round(.90*k,4),round(.392*k,4),round(rake,4)],'hand':q([.335,1.021,.222]),'foot':q([.17,.300,-.045])}},open(os.path.join(ROOT,'blender','data_crf.json'),'w'))
 # ---------- render sudut foto ----------
 if len(sys.argv)>1 and sys.argv[1]!='b':
-    TX=os.path.join(ROOT,'public','textures'); mats={'crf_stiker':('#fff',.32,0,'crf'),'crf_ban':('#fff',.92,0,'crf_ban'),'crf_lampu':('#fff',.2,0,'crf'),'crf_hitam':('#0c0d10',.25,.0),'crf_matte':('#17181a',.6,0),'crf_abu':('#3b3f49',.32,.1),'crf_putih':('#f0f1f3',.3,0),'crf_jok':('#19191b',.72,0),'crf_velg':('#0b0c0e',.22,.4),'crf_bibir':('#8d9195',.25,.9),'crf_emas':('#d99a1c',.2,1),'crf_titan':('#a39d95',.3,1),'crf_tembaga':('#5c4030',.32,.9),'crf_mesin':('#3f4146',.38,.7),'crf_mesin_gelap':('#1c1d20',.42,.6),'crf_sirip':('#9a9ca0',.35,.9),'crf_lampu_merah':('#b01818',.2,0),
+    TX=os.path.join(ROOT,'public','textures'); mats={'crf_stiker':('#fff',.32,0,'crf'),'crf_ban':('#fff',.92,0,'crf_ban'),'crf_lampu':('#fff',.2,0,'crf'),'crf_hitam':('#0c0d10',.25,.0),'crf_matte':('#17181a',.6,0),'crf_abu':('#3b3f49',.32,.1),'crf_putih':('#f0f1f3',.3,0),'crf_jok':('#19191b',.72,0),'crf_velg':('#0b0c0e',.22,.4),'crf_bibir':('#8d9195',.25,.9),'crf_emas':('#d99a1c',.2,1),'crf_titan':('#a39d95',.3,1),'crf_tembaga':('#7d5a45',.32,.9),'crf_lubang':('#020202',.95,0),'crf_mesin':('#73767b',.34,.85),'crf_mesin_gelap':('#26282c',.30,.55),'crf_sirip':('#b9bbbe',.36,.85),'crf_lampu_merah':('#b01818',.2,0),
      'baja':('#c2c6c8',.3,.95),'baja_gelap':('#4a4f54',.4,.8),'krom':('#d5d8da',.15,1),'karet':('#1b1b1c',.8,0),'hitam':('#141415',.5,0),'hitam_kilap':('#0b0b0c',.1,0),'logam_hitam':('#1a1a1b',.35,.4),'emas':('#e8b84a',.24,1),'plastik_merah':('#cf2f2a',.38,0)}
     def lin(c): return [((v/12.92) if v<=.04045 else ((v+.055)/1.055)**2.4) for v in (int(c[1+i*2:3+i*2] if len(c)>4 else c[1+i]*2,16)/255 for i in range(3))]
     for mt in bpy.data.materials:

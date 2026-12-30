@@ -1,3 +1,4 @@
+from math import pi
 """Stiker motor supermoto. Hasil: public/textures/crf.webp (atlas) dan crf_ban.webp. Jalankan: python blender/crf_tekstur.py"""
 import sys, os, math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from crf_foto import *; from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -63,16 +64,37 @@ sym=lambda pts: pts+[(1-a,b_) for a,b_ in reversed(pts)]
 cell('muka',500,360,'#24262c')   # papan nomor depan
 pg('muka',sym([(0,0),(.12,.0),(.2,.2),(.1,.55),(.0,.7)]),'#2f323a'); pg('muka',sym([(.13,.2),(.3,.60),(.42,.76)]),W_); pg('muka',sym([(.5,.17),(.13,.2),(.12,.3),(.3,.60),(.40,.76)]),W_)
 put('muka',label('30','#101114'),.5,.38,200,132); put('muka',label('SUPERMOTO','#101114'),.5,.605,140,22); put('muka',label('CRF',W_,'k','#101114',(26,8)),.5,.68,62,20); put('muka',label('ORCA',W_,'e'),.8,.10,84,22)
-cell('spatbor',300,500,'#0d0e11')  # atas = pangkal, bawah = ujung depan
-pg('spatbor',[(0,0),(.17,0),(.2,.55),(.0,.55)],'#3a3e48'); pg('spatbor',[(1,0),(.83,0),(.8,.55),(1,.55)],'#3a3e48'); [pg('spatbor',[(a if k else 1-a,b_) for a,b_ in [(.13,0),(.27,0),(.26,.4),(.18,.80),(.5,.85),(.5,1),(0,1),(0,.80),(.05,.62),(.14,.4)]],W_) for k in(0,1)]
-for i,(t,h) in enumerate([('MAXXIS',25),('MAXXIS',25)]): put('spatbor',label(t,W_),.5,.60+i*.065,130,h)
-put('spatbor',label('DID','#d0202a','b',W_,(22,12)),.5,.735,62,26); put('spatbor',label('ORCA',W_,'e'),.5,.52,100,28); put('spatbor',label('ORCA','#101114','e'),.5,.91,110,28); put('spatbor',label('CRF',W_,'k'),.5,.14,90,30)
+cell('spatbor',300,500,'#121317')
+def sp(pts,c):   # dijiplak dari foto, dicerminkan ke sisi seberang
+    q=[spat_uv(*p) for p in pts]; pg('spatbor',q,c); pg('spatbor',[(1-u,v) for u,v in q],c)
+def spl(pts,c,w):
+    x,y,cw,ch=B['spatbor']; d=ImageDraw.Draw(A)
+    for m in(0,1): d.line([((x+(1-u if m else u)*cw)*S,(y+v*ch)*S) for u,v in (spat_uv(*p) for p in pts)],fill=c,width=round(w*S),joint='curve')
+sp([(957,357),(985,329),(993,326),(1040,332),(1058,347),(1068,361),(1030,352),(990,350)],'#5f5853'); sp([(957,357),(980,334),(990,350)],'#2a2624')
+sp([(1003,320),(1040,325),(1075,338),(1092,352),(1072,361),(1060,346),(1040,332),(1010,326)],'#262c36')
+sp([(1060,378),(1070,362),(1078,345),(1092,346),(1116,372),(1140,402),(1156,430),(1160,458),(1150,461),(1120,432),(1085,403)],'#343d4b')
+sp([(1062,322),(1080,334),(1112,364),(1142,404),(1153,426),(1140,416),(1112,384),(1086,352)],'#46505f')
+sp([(965,286),(975,284),(1040,311),(1060,324),(1076,338),(1040,326),(1004,320),(995,310),(964,296)],W_)
+sp([(1077,363),(1084,363),(1110,389),(1140,420),(1153,428),(1196,431),(1212,470),(1205,470),(1161,457),(1135,429),(1105,397)],W_)
+spl([(957,354),(985,325),(1003,319),(1040,324)],'#cfc3b6',2); spl([(960,358),(990,350),(1030,352),(1068,362)],'#cfc3b6',2)
+_t=lambda a,b_: spat_uv(a,b_)
+def teks(im,a,b_,c,d,h):   # tulisan sepanjang garis a->b_ (piksel foto) di sisi kanan, dan cerminnya di sisi kiri
+    u0,v0=_t(a,b_); u1,v1=_t(c,d); x,y,cw,ch=B['spatbor']
+    for m in(0,1):
+        P0,P1=(((1-u1,v1),(1-u0,v0)) if m else ((u0,v0),(u1,v1))); dx,dy=(P1[0]-P0[0])*cw,(P1[1]-P0[1])*ch; put('spatbor',im,(P0[0]+P1[0])/2,(P0[1]+P1[1])/2,math.hypot(dx,dy),h,math.atan2(dy,dx))
+teks(label('SUPERMOTO',W_),994,337,1046,349,12); teks(label('CRF',W_),1066,378,1090,393,10)
+def tengah(im,a,b_,w,h): put('spatbor',im,.5,_t(a,b_)[1],w,h)
+_v=lambda a,b_: _t(a,b_)[1]
+pg('spatbor',[(.33,_v(1062,300)),(.67,_v(1062,300)),(.67,_v(1100,322)),(.60,_v(1125,338)),(.5,_v(1132,344)),(.40,_v(1125,338)),(.33,_v(1100,322))],'#c9ced6'); pg('spatbor',[(.34,_v(1064,300)),(.66,_v(1064,300)),(.66,_v(1100,321)),(.595,_v(1124,337)),(.5,_v(1131,342)),(.405,_v(1124,337)),(.34,_v(1100,321))],'#1b1e25')
+tengah(label('ORCA',W_,'e'),1090,312,86,22); tengah(label('30',W_,'k'),1112,328,40,18)
+_c=_v(1146,356); pg('spatbor',[(.5+math.cos(-pi/2+i*pi/5)*(.05 if i%2==0 else .021),_c+math.sin(-pi/2+i*pi/5)*(.020 if i%2==0 else .008)) for i in range(10)],W_)
+tengah(label('CRF',W_,'k'),1152,367,78,19); tengah(label('MAXXIS',W_),1158,380,92,17); tengah(label('MAXXIS',W_),1168,397,92,17); tengah(label('DID','#d0202a','b',W_,(22,12)),1176,414,62,21); tengah(label('SUPERMOTO','#101114'),1192,448,96,18)
 cell('nopol',520,204,'#08090a'); x,y,w,h=B['nopol']; ImageDraw.Draw(A).rounded_rectangle(((x+5)*S,(y+5)*S,(x+w-5)*S,(y+h-5)*S),18*S,outline='#dfe2e4',width=7*S)
 for t,cx,cw in(('R',.2,56),('17',.46,92),('QY',.765,124)): put('nopol',label(t,'#e9ebec','t'),cx,.5,cw,118)
 cell('ayun',560,96,'#0d0e11'); put('ayun',label('RENTHAL',W_,'k',None,(20,16),'#c8202a',12),.38,.5,270,62); put('ayun',label('SUPERMOTO','#d0202a','k',W_,(20,14)),.84,.5,140,40)
 cell('garpu',330,72,'#111216'); put('garpu',label('FASTHOUSE',W_,'k'),.5,.5,310,54); cell('garpu2',150,72,'#111216'); put('garpu2',label('DID','#101114','b','#e9c21c',(20,14)),.27,.5,60,48); put('garpu2',label('RK',W_,'b','#33363d',(20,14)),.73,.5,60,48)
 cell('tabung',210,72,'#111216'); put('tabung',label('M',W_,'k'),.36,.5,76,60); put('tabung',label('R','#101114','k','#d0202a',(26,10)),.80,.5,64,66); cell('tuas',180,48,'#111216'); put('tuas',label('ORCA',W_,'e'),.5,.5,120,32)
-cell('blok',260,260,'#34363b'); put('blok',label('HONDA','#7d8188','e'),.5,.5,200,40)
+cell('blok',260,260,'#2b2d31'); put('blok',label('HONDA','#0a0a0c','e'),.507,.512,206,44); put('blok',label('HONDA','#a9adb3','e'),.5,.5,204,42)
 cell('lampu',300,300,'#0c0d0f'); x,y,w,h=B['lampu']; g=ImageDraw.Draw(A); g.rounded_rectangle(((x+52)*S,(y+40)*S,(x+248)*S,(y+262)*S),20*S,fill='#70767a')
 for i in range(3):
     for k,yy in((0,88),(1,212)):
