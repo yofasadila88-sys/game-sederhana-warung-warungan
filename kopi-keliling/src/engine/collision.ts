@@ -4,7 +4,10 @@ export interface Box { x0: number; z0: number; x1: number; z1: number; y0: numbe
 export const boxes: Box[] = (world.colliders as number[][]).map(([x0, z0, x1, z1, y0, y1]) => ({ x0, z0, x1, z1, y0, y1 }));
 const floors = world.floors as number[][];
 export const addBox = (b: Box) => { boxes.push(b); return b; };
-export function floorY(x: number, z: number) { let y = 0; for (const f of floors) if (x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3] && f[4] > y) y = f[4]; return y; }
+export const addFloor = (f: number[]) => { floors.push(f); };
+/** petak sawah yang lebih rendah dari jalan */
+export const SAWAH: [number, number, number, number][] = [[38.6, 12.2, 49.6, 18.6], [51, 12.2, 62, 18.6], [38.6, 20, 49.6, 26.4], [51, 20, 62, 26.4]];
+export function floorY(x: number, z: number) { let y = 0; if (x > 38 && z > 12) for (const s of SAWAH) if (x > s[0] && x < s[2] && z > s[1] && z < s[3]) y = -.13; for (const f of floors) if (x >= f[0] && x <= f[2] && z >= f[1] && z <= f[3] && f[4] > y) y = f[4]; return y; }
 /** dorong keluar dari kotak; mengembalikan posisi baru */
 export function resolve(x: number, z: number, r: number, y: number, ignore?: Box): [number, number, boolean] {
   let hit = false; for (let it = 0; it < 3; it++) { let any = false; for (const b of boxes) { if (b.off || b === ignore || b.y1 < y + .28 || b.y0 > y + 1.6) continue; if (x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue; const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); let dx = x - cx, dz = z - cz; const d = Math.hypot(dx, dz); if (d >= r) continue; hit = any = true; if (d > 1e-5) { x = cx + dx / d * r; z = cz + dz / d * r; } else { const l = x - b.x0, rr = b.x1 - x, n = z - b.z0, s = b.z1 - z, m = Math.min(l, rr, n, s); if (m === l) x = b.x0 - r; else if (m === rr) x = b.x1 + r; else if (m === n) z = b.z0 - r; else z = b.z1 + r; } } if (!any) break; } return [x, z, hit];
@@ -17,7 +20,9 @@ export function rayDist(ox: number, oy: number, oz: number, dx: number, dy: numb
 export const ROOMS: { b: number[]; ceil: number; id: string }[] = [
   { id: 'mandi', b: [-16, -8, -13, -1.5], ceil: 3.1 }, { id: 'kamar', b: [-13, -8, -8.5, -1.5], ceil: 3.1 }, { id: 'dapur', b: [-8.5, -8, -5, -1.5], ceil: 3.1 },
   { id: 'masjid', b: [7, -21, 18, -8.9], ceil: 4.5 }, { id: 'toko', b: [-17, 11, -7, 19], ceil: 3.45 }, { id: 'bengkel', b: [13, 11.5, 22, 18], ceil: 3.25 }, { id: 'rumahku', b: [24.4, -9.5, 34.4, -2.1], ceil: 3.1 }];
+/** pergeseran rumah di kavling terhadap rumah asli */
+export const KAV: [number, number][] = [[66.5 - 29.4, -17.5 + 5], [80 - 29.4, -17.5 + 5]];
 export const roomAt = (x: number, z: number) => ROOMS.find(r => x > r.b[0] && x < r.b[2] && z > r.b[1] && z < r.b[3]) ?? null;
 
 /** di dalam rumah, kamera tidak boleh keluar menembus lubang jendela: jarak sampai dinding luar rumah */
-export function shellExit(id: string, x: number, z: number, dx: number, dz: number) { const h = id === 'rumahku' ? [24.55, -9.35, 34.25, -2.25] : id === 'kamar' || id === 'dapur' || id === 'mandi' ? [-15.85, -7.85, -5.15, -1.65] : null; if (!h) return 99; const f = (o: number, d: number, a: number, b: number) => d > 1e-6 ? (b - o) / d : d < -1e-6 ? (a - o) / d : 99; return Math.max(0, Math.min(f(x, dx, h[0], h[2]), f(z, dz, h[1], h[3]))); }
+export function shellExit(id: string, x: number, z: number, dx: number, dz: number) { const k = id.startsWith('rumahku') ? KAV[+id.slice(7) - 1] ?? [0, 0] : null, h = k ? [24.55 + k[0], -9.35 + k[1], 34.25 + k[0], -2.25 + k[1]] : id === 'kamar' || id === 'dapur' || id === 'mandi' ? [-15.85, -7.85, -5.15, -1.65] : null; if (!h) return 99; const f = (o: number, d: number, a: number, b: number) => d > 1e-6 ? (b - o) / d : d < -1e-6 ? (a - o) / d : 99; return Math.max(0, Math.min(f(x, dx, h[0], h[2]), f(z, dz, h[1], h[3]))); }

@@ -350,4 +350,152 @@ def tambahan():
     P('toko_bibit',3.0,.12,-15.0,-pi/2); P('beli_bibit',1.35,0,-15.2,pi/2); P('pengepul',-1.4,0,-21.35,0); P('jual_panen',-1.3,0,-19.5,pi); P('rumah_sri',30.2,.2,-14.9,0); P('papan_kebun',-4.2,0,-11.7,-pi/2); P('gentong',-5.8,0,-17.2,-pi/2)
     P('lampu_adie',-19.2,2.6,-2.6); P('lampu_erna',22.05,2.6,-2.2); P('lampu_sri',32.1,3,-14.6)
     o=[m.build()]; bake_ao(o,'tambahan',1024,1.6,20); export('tambahan',o); save_data('tambahan')
+def ikan(m,x,y,z,ry,l,mat):
+    """ikan utuh di atas es: badan pipih, ekor, sirip"""
+    m.push((x,y,z),(0,ry,0)); m.ball(0,l*.13,0,(l*.42,l*.15,l*.09),mat,10,6)
+    for s in(1,-1): m.face([(l*.36,l*.13,.004*s),(l*.55,l*.27,.004*s),(l*.5,l*.13,.004*s),(l*.55,0,.004*s)][::s],[(0,0),(1,0),(1,1),(0,1)],mat); m.face([(-l*.1,l*.26,.003*s),(l*.14,l*.24,.003*s),(-l*.02,l*.36,.003*s)][::s],[(0,0),(1,0),(1,1)],mat)
+    for s in(1,-1): m.ball(-l*.31,l*.16,s*l*.055,l*.02,'hitam',6,4)
+    m.pop()
+def lapak(m,x,z,kind,seed):
+    """satu los pasar: meja miring, dagangan, timbangan; penjual di utara (z-0.95), pembeli di selatan"""
+    r=random.Random(seed); m.push((x,.1,z)); w=1.75
+    m.box(-w,0,-.42,w,.72,.42,'papan_gelap' if kind=='ikan' else 'papan',.012,True); m.box(-w-.04,.72,-.5,w+.04,.77,.5,'keramik' if kind in('ikan','ayam') else 'kayu_muda',.01)
+    for a in(-w+.05,w-.05): m.box(a-.03,.77,-.47,a+.03,2.35,-.41,'kayu',.006)
+    m.box(-w,2.1,-.47,w,2.15,-.42,'kayu')
+    # timbangan duduk
+    m.box(w-.52,.77,-.3,w-.14,.92,.02,'cat_hijau',.02); m.cyl(w-.33,.92,-.14,.02,.05,'baja',8); m.cyl(w-.33,.97,-.14,.17,.02,'baja',18)
+    T=.78
+    if kind=='ikan':
+        for i in range(3):
+            a=-w+.12+i*.92; m.box(a,T,-.34,a+.84,T+.09,.42,'plastik_putih',.01); m.box(a+.03,T+.09,-.31,a+.81,T+.1,.39,'es',skip='B')
+            mt=['ikan_perak','ikan_hitam','ikan_merah'][i]; L=[.27,.3,.34][i]
+            for k in range(7): ikan(m,a+.2+.44*(k%2),T+.1,-.22+.19*(k//2)+.03*(k%2),r.uniform(-.2,.2),L,mt)
+    elif kind=='ayam':
+        for k in range(5):
+            m.push((-w+.28+k*.3,T,.12),(0,r.uniform(-.3,.3),0)); m.ball(0,.09,0,(.12,.09,.16),'ayam',10,7); [m.ball(s*.08,.07,.16,(.04,.04,.09),'ayam',8,5) for s in(-1,1)]; m.pop()
+        for k in range(2):
+            for j in range(30): m.ball(.12+k*.52+(j%6)*.075,T+.05+k*0,-.32+(j//6)*.09,(.032,.04,.032),'telur_ayam',7,5)
+            m.box(.07+k*.52,T,-.38,.55+k*.52,T+.03,.1,'kertas_cokelat',.006)
+        for k in range(4): m.push((-w+.4+k*.42,1.98,-.44)); m.tube([(0,.12,0),(0,.0,0)],.008,'baja',5); m.box(-.09,-.42,-.03,.09,0,.03,'daging',.03); m.pop()
+    elif kind=='sembako':
+        for k in range(4):
+            a=-w+.35+k*.62; m.push((a,T,.02)); m.lathe([(0,0),(.2,0),(.26,.2),(.24,.22),(.22,.17),(0,.17)],'anyaman',14); m.ball(0,.15,0,(.22,.12,.22),['nasi','nasi','beras_merah','gabah'][k],12,6); m.pop()
+        for k in range(6): bottle(m,-w+.2+k*.13,T,-.36,'minyak',1.05,'plastik_kuning')
+        for i,(sx,sy) in enumerate([(-1.4,0),(-.8,0),(-1.1,.25),(.3,0)]): sack(m,sx,sy,.75,.1*i,'karung',1)
+    elif kind=='sayur':
+        for k in range(5):
+            a=-w+.3+k*.6; 
+            if k==0:
+                for j in range(14): m.ball(a-.18+(j%4)*.11,T+.05+.07*(j//8),-.25+(j%8//4)*.13+.1*(j//8),(.055,.05,.055),'cabai',8,5)
+            elif k==1:
+                for j in range(12): m.push((a-.2+(j%6)*.08,T+.03+.05*(j//6),0),(pi/2,0,0)); m.cyl(0,-.2,0,.012,.4,'wortel',7,.028); m.pop()
+            elif k==2:
+                for j in range(5): m.ball(a-.12+(j%2)*.24,T+.11,-.28+.28*(j//2),(.12,.11,.12),'sayur_muda',10,7)
+            else:
+                for j in range(9):
+                    m.push((a-.18+(j%3)*.17,T+.02,-.3+.24*(j//3)),(-.35,r.uniform(-.4,.4),0)); m.cyl(0,0,0,.02,.12,'sayur_muda',6); [m.ball(.045*math.cos(q*2.1),.16+.03*(q%2),.045*math.sin(q*2.1),(.055,.075,.02),'sayur_tua' if k==3 else 'sayur_muda',7,5) for q in range(3)]; m.pop()
+        for k in range(3):
+            for j in range(5): m.push((-w+.5+k*1.0+j*.05,2.1,-.44),(0,0,r.uniform(-.15,.15))); m.box(-.018,-.5,-.012,.018,0,.012,'pete',.008); m.pop()
+    elif kind=='buah':
+        for k in range(5):
+            a=-w+.32+k*.6; c,rr=[('jambu',.07),('rambutan',.045),('alpukat',.075),('durian',.13),('pisang',.05)][k]
+            m.box(a-.26,T,-.4,a+.26,T+.05,.42,'anyaman',.015)
+            for ly in range(3 if rr<.1 else 2):
+                n=int(.44/(rr*2))-ly; nz=int(.7/(rr*2))-ly
+                for i in range(max(1,n)):
+                    for j in range(max(1,nz)): m.ball(a+(i-(n-1)/2)*rr*2,T+.05+rr+ly*rr*1.5,.01+(j-(nz-1)/2)*rr*2,(rr,rr*(1.15 if c in('alpukat','durian') else .95),rr),c,7,5)
+    m.pop()
+def timur():
+    """Perluasan ke timur: pasar tradisional, perumahan warga, kavling, sawah, kolam pancing, kebun baru."""
+    a=M('pasar'); x0,x1,z0,z1=40,56,-12,-1; a.box(x0-.2,-.05,z0-.2,x1+.2,.1,z1+.2,'beton',.012,mats={'T':'tegel'}); F(x0-.2,z0-.2,x1+.2,z1+.2,.1)
+    for i in range(5):
+        x=x0+.3+i*(x1-x0-.6)/4
+        for z in(z0+.3,-6.85,z1-.3): a.box(x-.09,.1,z-.09,x+.09,3.15,z+.09,'kayu_hijau',.012,True); a.box(x-.15,.1,z-.15,x+.15,.45,z+.15,'beton',.012)
+        a.box(x-.05,3.02,z0+.3,x+.05,3.14,z1-.3,'kayu',.008)
+    for z in(z0+.3,-6.85,z1-.3): a.box(x0,3.1,z-.06,x1,3.24,z+.06,'kayu',.008)
+    gable(a,x0-.8,x1+.8,z1+.9,z0-.9,3.2,5.5,'genteng',gablemat='papan',wz=(z0,z1))
+    a.box(x0,.1,z0+.05,x1,1.1,z0+.17,'bata',.01,True); a.box(x0-.02,1.1,z0+.02,x1+.02,1.16,z0+.2,'beton',.008)
+    for x,z,k,sd in((43,-10,'ikan',1),(48,-10,'ayam',2),(53,-10,'sembako',3),(45,-5,'sayur',4),(51,-5,'buah',5)): lapak(a,x,z,k,sd)
+    a.box(44.7,3.25,z1+.75,51.3,4.05,z1+.82,'kayu',.015); a.quad((44.8,3.3,z1+.825),(51.2,3.3,z1+.825),(51.2,4.0,z1+.825),(44.8,4.0,z1+.825),'sign_pasar')
+    for i,(x,z) in enumerate([(40.7,-3.2),(40.7,-3.8),(55.3,-7.9),(55.3,-8.5),(55.3,-3.1)]): carton(a,x,.1,z,.46,.32,.5)
+    for x,z in((40.75,-9.2),(48,-7.1)): a.push((x,.1,z)); a.lathe([(0,0),(.2,0),(.27,.34),(.25,.34),(.19,.04),(0,.04)],'plastik_hijau',16); a.collide(-.27,-.27,.27,.27,0,.34); a.pop()
+    for i,x in enumerate((43,48,53)): lamp(a,x,3.05,-8.4,.3); P('lampu_pasar%d'%i,x,2.7,-8.4)
+    for i,x in enumerate((45,51)): lamp(a,x,3.05,-3.2,.3); P('lampu_pasar%d'%(i+3),x,2.7,-3.2)
+    for n,x,z in(('ikan',43,-10),('ayam',48,-10),('sembako',53,-10),('sayur',45,-5),('buah',51,-5)): P('toko_'+n,x,.1,z-.95,0); P('beli_'+n,x,.1,z+1.25,pi)
+    # perumahan warga
+    h=M('perumahan'); house(h,63.6,-4.2,8.4,7.4,0,'plester_kuning','gable','genteng',21); house(h,73.5,-4.2,8.4,7.4,0,'plester_putih','hip','genteng_tua',22); house(h,83.4,-4.2,8.4,7.4,0,'plester_biru','gable','genteng',23)
+    for k,cx in enumerate((63.6,73.5,83.4)):
+        P('rumah_'+'efg'[k],cx,.2,-1.4,0); P('lampu_rw%d'%k,cx+1.9,2.9,-1.3)
+        for u0,u1 in((cx-4.3,cx-1.2),(cx+1.2,cx+4.3)):
+            h.box(u0,0,1.5,u1,.5,1.64,['bata','plester_putih','plester_krem'][k],.012,True); h.box(u0-.02,.5,1.47,u1+.02,.56,1.67,'beton',.008); n=int((u1-u0-.1)/.18); [h.box(u0+.1+i*.18,.56,1.55,u0+.14+i*.18,1.0,1.59,['kayu','baja_gelap','kayu_hijau'][k]) for i in range(n)]; h.box(u0,.92,1.54,u1,.96,1.6,['kayu','baja_gelap','kayu_hijau'][k])
+        for u in(cx-3.7,cx-2.4,cx+2.6,cx+3.7): pot(h,u,.75,1.05,0)
+    for i in range(6): pot(h,68.8+.0*i,-7.4+i*1.2,.8,0); pot(h,78.3,-7.4+i*1.2,.8,0)
+    for x in(69.6,71.9): h.tube([(x,0,-8.9),(x,1.7,-8.9)],.025,'baja')
+    h.tube([(69.6,1.65,-8.9),(71.9,1.65,-8.9)],.006,'hitam',4); [h.box(69.75+i*.43,1.0+.1*(i%2),-8.91,70.1+i*.43,1.66,-8.89,['kain_putih','kain_marun','kain_biru','kain_krem','kain_hijau'][i],.006) for i in range(5)]
+    # kavling: patok dan papan; bangunannya dirakit saat bermain
+    kv=M('kavling')
+    for k,cx in enumerate((66.5,80)):
+        for x in(cx-6,cx+6):
+            for z in(-22.6,-12.2): kv.box(x-.05,0,z-.05,x+.05,.6,z+.05,'plastik_merah',.01); kv.box(x-.052,.3,z-.052,x+.052,.42,z+.052,'plastik_putih')
+        P('kavling%d'%(k+1),cx,0,-17.5,0); P('papan_kav%d'%(k+1),cx-4.6,0,-11.1,pi)
+    # tepi sawah: pematang tanah, saluran air, pondok jaga
+    s=M('sawah'); X=[(38.6,49.6),(51,62)]; Z=[(12.2,18.6),(20,26.4)]
+    def bund(xa,za,xb,zb): s.box(xa,-.5,za,xb,.12,zb,'tanah',.06,mats={'T':'pematang'}); F(xa,za,xb,zb,.12)
+    for za,zb in((11.5,12.2),(18.6,20),(26.4,27.1)): bund(37.9,za,62.7,zb)
+    for xa,xb in((37.9,38.6),(49.6,51),(62,62.7)):
+        for za,zb in Z: bund(xa,za,xb,zb)
+    for i,(xa,xb) in enumerate(X):
+        for j,(za,zb) in enumerate(Z): s.quad((xa-.1,-.14,zb+.1),(xb+.1,-.14,zb+.1),(xb+.1,-.14,za-.1),(xa-.1,-.14,za-.1),'lumpur',[(xa,zb),(xb,zb),(xb,za),(xa,za)])
+    for x in(56.0,57.9):
+        for z in(9.95,11.15): s.box(x-.05,0,z-.05,x+.05,2.0 if z>10.5 else 2.25,z+.05,'kayu_muda',.008,True)
+    s.box(55.85,.42,9.85,58.05,.5,11.25,'papan',.01,True); s.face([(55.6,2.3,9.6),(55.6,2.0,11.55),(58.3,2.0,11.55),(58.3,2.3,9.6)],[(0,0),(0,2),(2.7,2),(2.7,0)],'daun_atap'); s.face([(58.3,2.27,9.6),(58.3,1.97,11.55),(55.6,1.97,11.55),(55.6,2.27,9.6)],[(0,0),(0,2),(2.7,2),(2.7,0)],'papan')
+    s.box(48.9,0,10.62,48.97,1.5,10.69,'kayu'); s.box(50.63,0,10.62,50.7,1.5,10.69,'kayu'); s.box(48.8,.8,10.56,50.8,1.5,10.61,'kayu_muda',.01); s.face([(50.75,.83,10.555),(48.85,.83,10.555),(48.85,1.47,10.555),(50.75,1.47,10.555)],[(0,0),(1,0),(1,1),(0,1)],'sign_sawah')
+    P('papan_sawah',49.8,0,9.9,0)
+    # kolam pancing
+    k=M('kolam'); a0,a1,b0,b1=65,78,14.5,26
+    for u,v,w_,t in((a0-.35,b0-.35,a1+.35,b0),(a0-.35,b1,a1+.35,b1+.35),(a0-.35,b0,a0,b1),(a1,b0,a1+.35,b1)): k.box(u,-1.4,v,w_,.3,t,'batu_alam',.03); k.box(u-.03,.3,v-.03,w_+.03,.36,t+.03,'beton',.01)
+    k.collide(a0-.35,b0-.35,68.1,b0,0,.5); k.collide(69.9,b0-.35,a1+.35,b0,0,.5); k.collide(a0-.35,b1,a1+.35,b1+.35,0,.5); k.collide(a0-.35,b0,a0,b1,0,.5); k.collide(a1,b0,a1+.35,b1,0,.5)
+    k.quad((a0,-1.3,b1),(a1,-1.3,b1),(a1,-1.3,b0),(a0,-1.3,b0),'lumpur',[(a0,b1),(a1,b1),(a1,b0),(a0,b0)])
+    F(68.1,13.6,69.9,19.2,.42); F(68.1,13.1,69.9,13.6,.2); k.box(68.2,0,13.1,69.8,.2,13.62,'beton',.01); k.box(68.1,.35,13.6,69.9,.42,19.2,'papan',.006,rot=True)
+    for z in(14.2,16.6,19.0):
+        for x in(68.2,69.8): k.cyl(x,-1.3,z,.07,1.9 if z>14 else 1.6,'kayu_gelap',9)
+    k.box(68.1,.2,19.05,69.9,.35,19.2,'kayu_gelap'); k.collide(67.9,b0,68.12,19.3,0,1.0); k.collide(69.88,b0,70.1,19.3,0,1.0); k.collide(68,19.18,70,19.4,0,1.0)
+    for x in(68.2,69.8): k.tube([(x,1.02,14.2),(x,1.0,16.6),(x,1.02,18.0)],.022,'kayu_muda',7)
+    kios(k,75.4,11.6,2.9,2.3,pi,'plester_hijau','seng','sign_kolam',['teh','gula'],61)
+    for q in range(5): k.tube([(73.2+q*.09,.0,11.9),(73.05+q*.12,2.4,12.4)],.012,'kayu_muda',6)
+    P('toko_kolam',75.1,.12,11.1,pi); P('beli_kolam',75.1,0,9.1,0); P('lampu_kolam',75.4,2.6,11.6)
+    for i,(x,z,ry) in enumerate(((69,18.75,0),(63.9,20.2,pi/2),(79.1,20.6,-pi/2))): P('mancing%d'%(i+1),x,.42 if i==0 else 0,z,ry)
+    bench(k,63.5,17.2,pi/2,1.5); bench(k,79.5,17.4,-pi/2,1.5)
+    # kebun baru: papan dan gentong air
+    g=M('kebun2'); g.box(81.5,0,11.05,81.57,1.5,11.12,'kayu'); g.box(83.2,0,11.05,83.27,1.5,11.12,'kayu'); g.box(81.4,.8,10.99,83.4,1.5,11.04,'kayu_muda',.01); g.face([(83.35,.83,10.985),(81.45,.83,10.985),(81.45,1.47,10.985),(83.35,1.47,10.985)],[(0,0),(1,0),(1,1),(0,1)],'sign_kebun')
+    g.push((90.4,0,13.4)); g.lathe([(.0,0),(.3,0),(.42,.3),(.44,.6),(.36,.84),(.4,.88),(.37,.88),(.33,.8),(.33,.72),(0,.72)],'tanah_liat',18); g.lathe([(0,.73),(.33,.73)],'air',18); g.collide(-.4,-.4,.4,.4,0,.88); g.pop()
+    P('papan_kebun2',82.4,0,10.3,0); P('gentong2',90.4,0,12.6,0)
+    o=[q.build() for q in(a,h,kv,s,k,g)]; bake_ao(o,'timur',2048,1.6,20); export('timur',o); save_data('timur')
+def bangun():
+    """Tahap membangun rumah di kavling. Titik tengah sama dengan rumahku; digeser saat bermain."""
+    o=[]; H=3; y=.2
+    f=M('tahap1'); f.box(-5.15,0,-4.65,5.15,.2,4.5,'beton',.02)
+    for x in(-5,-.6,2.2,5): 
+        for z in(-4.5,-.6,2.9):
+            for q in(-.05,.05): f.tube([(x+q,.2,z+q),(x+q,.95,z+q)],.009,'baja_gelap',5)
+    for i in range(4): sack(f,-3.6+.62*(i%2),.0+.22*(i//2),5.6,.1*i,'karung')
+    f.box(1.4,0,5.2,3.2,.62,6.1,'bata',.01); f.ball(4.6,0,5.7,(.95,.5,.8),'pasir',14,8); o.append(f.build())
+    w=M('tahap2'); w.push((0,y,0)); B=('bata','bata'); x0,x1,z0,z1=-5,5,-4.5,2.9; dx=-.5; wl=[(x0+.7,x0+2.2),(x1-2.4,x1-.8)]
+    wall(w,'x',z1,x0,x1,H,.16,B,[(dx,dx+1,0,2.15)]+[(a,c,.9,2.1) for a,c in wl]); wall(w,'x',z0,x0,x1,H,.16,B,[(x0+1,x0+2,1.2,2.1)]); wall(w,'z',x0,z0,z1,H,.16,B,[(z0+1.4,z0+2.6,1,2.1)]); wall(w,'z',x1,z0,z1,H,.16,B,[(z0+1.4,z0+2.6,1,2.1)]); wall(w,'x',-.6,x0,-.6,H,.12,B,[(x0+2.6,x0+3.6,0,2.15)]); wall(w,'z',-.6,z0,-.6,H,.12,B)
+    for x in(x0,x1): 
+        for z in(z0,z1): w.box(x-.12,0,z-.12,x+.12,H+.05,z+.12,'beton',.01)
+    w.pop()
+    for x in(-5.9,-3.4,-1,1.4,3.9): w.tube([(x,0,3.9),(x,3.3,3.9)],.035,'kayu_muda',7)
+    for h in(1.5,2.7): w.tube([(-6.1,h,3.9),(4.1,h,3.9)],.03,'kayu_muda',7); w.box(-6,h+.03,3.55,4,h+.07,3.9,'papan')
+    o.append(w.build())
+    t=M('tahap3'); zf,zb=5.1,-5.2; zr=(zf+zb)/2
+    for i in range(9):
+        x=-5.4+i*1.35; k=max(0,abs(x)-3.2)/2.4
+        for z in(zf,zb): t.tube([(x,3.2,z),(x*(1-.0),5.5-2.2*k,zr+(z-zr)*.02)],.05,'kayu_muda',6)
+    for z in(zf,zb,1.8,-1.9): t.tube([(-5.6,3.2+(.0 if z in(zf,zb) else .0),z),(5.6,3.2,z)],.055,'kayu_muda',6)
+    t.tube([(-3.2,5.5,zr),(3.2,5.5,zr)],.06,'kayu_muda',6)
+    for z in(zf,zb):
+        for q in range(1,7): u=q/7; t.tube([(-5.6+2.3*u,3.2+2.3*u+.06,z+(zr-z)*u),(5.6-2.3*u,3.2+2.3*u+.06,z+(zr-z)*u)],.022,'kayu',5)
+    o.append(t.build())
+    bake_ao(o,'bangun',512,1.0,12); export('bangun',o); save_data('bangun')
 reset(); globals()[sys.argv[1]]()

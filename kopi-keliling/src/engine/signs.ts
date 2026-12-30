@@ -53,6 +53,9 @@ export const hoursTexture = (open: boolean, hours: string) => make(256, 320, (g,
 const cache = new Map<string, THREE.Texture>();
 const defs: Record<string, [number, number, Draw]> = {
   sign_kopi: [768, 384, kopi],
+  sign_pasar: [1200, 131, board('#8c2f1f', '#ffe9b5', 'PASAR TRADISIONAL WARGA')],
+  sign_kolam: [768, 150, board('#17536b', '#fff7dc', 'Kolam Pancing Asri', 'Joran • Umpan • Karcis')],
+  sign_sawah: [512, 172, board('#3f5a24', '#fff3cf', 'Sawah Dijual', 'Per petak, siap tanam')],
   sign_kontrakan: [512, 262, board('#4b2a19', '#f6e7cb', 'Kontrakan', 'Kamar 01', false)],
   sign_masjid: [768, 170, board('#1c5a43', '#fff7dc', 'Masjid Baiturrahman')],
   sign_wudhu: [512, 130, board('#1c5a43', '#fff7dc', 'Tempat Wudhu')],
