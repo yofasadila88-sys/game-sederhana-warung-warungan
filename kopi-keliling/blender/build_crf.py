@@ -60,13 +60,20 @@ def lerp(T,z):
     for a,c in zip(T,T[1:]):
         if z<=c[0]: t=(z-a[0])/(c[0]-a[0]); return tuple(p+(q-p)*t for p,q in zip(a[1:],c[1:]))
     return T[-1][1:]
-def loft(m,rings,mat,ca=True,cb=True): m.grid(rings,mat,capa=ca,capb=cb)
+def loft(m,rings,mat,ca=True,cb=True): m.grid(rings[::-1],mat,capa=ca,capb=cb)
 def rrect(z,x,y0,y1,r,n=4,top=0):
     """penampang membulat pada bidang xy di z; top = cembung atas"""
     o=[]
     for cx,cy,a0 in((x-r,y1-r,0),(-x+r,y1-r,90),(-x+r,y0+r,180),(x-r,y0+r,270)):
         for i in range(n+1): a=math.radians(a0+90*i/n); px=cx+r*math.cos(a); o.append((px,cy+r*math.sin(a)+(top*(1-(px/x)**2) if a0<180 else 0),z))
     return o
+def blok(m,A_,B_,ma,mb=None):
+    """bilah padat dari dua sisi sejajar; arah tiap permukaan dihitung dari titik tengahnya"""
+    A_=[Vector(p) for p in A_]; B_=[Vector(p) for p in B_]; n=len(A_); mb=mb or ma; N_=lambda q:sum(((q[i]-q[0]).cross(q[i+1]-q[0]) for i in range(1,len(q)-1)),Vector())
+    if N_(A_).dot(A_[0]-B_[0])<0: A_,B_=A_[::-1],B_[::-1]
+    F=lambda q,mt: m.face([tuple(p) for p in q],[(0,0)]*len(q),mt); F(A_,ma); F(B_[::-1],mb)
+    for i in range(n): F([A_[i],B_[i],B_[(i+1)%n],A_[(i+1)%n]],mb)
+def dua(m,q,mt): m.face(q,[(0,0)]*4,mt); m.face(q[::-1],[(0,0)]*4,mt)
 def disc(m,x,y,z,r0,r1,w,mat,n=30,holes=0):
     with m.push((x,y,z),(0,0,-pi/2)): m.lathe([(r0,-w/2),(r1,-w/2),(r1,w/2),(r0,w/2),(r0,-w/2)],mat,n)
     for i in range(holes):
@@ -76,25 +83,27 @@ def disc(m,x,y,z,r0,r1,w,mat,n=30,holes=0):
 def bolt(m,x,y,z,s=1,r=.008,mat='krom'):
     with m.push((x,y,z),(0,0,-s*pi/2)): m.lathe([(0,0),(r,0),(r,.005),(r*.6,.007),(r*.55,.003),(0,.003)],mat,8)
 def roda(name,z,R,W,par,front):
-    m=M(name,(0,R,z),par); ri=.216
+    m=M(name,(0,R,z),par); ri=.190
     with m.push(r=(0,0,-pi/2)):
         # ban lebar profil bulat, UV: keliling x lebar
         P=[]; K=14
         for i in range(K+1):
-            a=pi*(i/K-.5)*1.02; P.append((R-.052+.052*math.cos(a)**.8 if math.cos(a)>0 else R-.052,W/2*math.sin(a)))
-        P=[(ri+.012,-W*.40),(R-.062,-W*.49)]+P+[(R-.062,W*.49),(ri+.012,W*.40)]; n=48; L=[0]
+            a=pi*(i/K-.5)*1.02; P.append((R-.046+.046*max(0,math.cos(a))**.8,W/2*math.sin(a)))
+        w=W*.40; P=[(ri+.026,-w+.010),(ri+.030,-w-.001),(ri+.036,-w-.004)]+P+[(ri+.036,w+.004),(ri+.030,w+.001),(ri+.026,w-.010)]; n=48; L=[0]
         for a,c in zip(P,P[1:]): L.append(L[-1]+math.dist(a,c))
         rg=[[(r*math.sin(2*pi*k/n),y,r*math.cos(2*pi*k/n)) for k in range(n)] for r,y in P]
         for i in range(len(P)-1):
             for k in range(n):
                 k2=(k+1)%n; q=[rg[i][k],rg[i][k2],rg[i+1][k2],rg[i+1][k]]; u=[(k/3,L[i]/L[-1]),((k+1)/3,L[i]/L[-1]),((k+1)/3,L[i+1]/L[-1]),(k/3,L[i+1]/L[-1])]; m.face(q,u,'crf_ban')
-        w=W*.40; m.lathe([(ri-.018,-w*.35),(ri-.014,-w*.75),(ri+.002,-w*.92),(ri+.013,-w),(ri+.017,-w*1.03),(ri+.012,-w*1.07),(ri+.004,-w*1.04)][::-1],'crf_velg',48); m.lathe([(ri-.018,-w*.35),(ri-.018,w*.35)],'crf_velg',48); m.lathe([(ri-.018,w*.35),(ri-.014,w*.75),(ri+.002,w*.92),(ri+.013,w),(ri+.017,w*1.03),(ri+.012,w*1.07),(ri+.004,w*1.04)],'crf_velg',48)
-        for s in(-1,1): e=[(ri+.0165,s*w*1.0),(ri+.0185,s*w*1.035),(ri+.0145,s*w*1.075)]; m.lathe(e if s>0 else e[::-1],'krom',48)
+        # pelek: penampang tertutup, bibirnya tenggelam di dalam bibir ban
+        m.lathe([(ri+.029,-w+.001),(ri+.012,-w*.62),(ri+.012,w*.62),(ri+.029,w-.001)],'crf_velg',48)
+        V=[(ri+.020,w-.0005),(ri+.0165,w*.93),(ri+.015,w*.84),(ri+.004,w*.74),(ri+.001,w*.52),(ri-.009,w*.40),(ri-.011,w*.30)]; m.lathe(V+[(r,-y) for r,y in V[::-1]],'crf_velg',48)
+        for a_,b_ in(((ri+.029,w-.001),(ri+.020,w-.0005)),((ri+.020,-w+.0005),(ri+.029,-w+.001))): m.lathe([a_,((a_[0]+b_[0])/2,math.copysign(w+.0022,a_[1])),b_],'crf_bibir',48)
         h=.062; m.lathe([(0,-h),(.017,-h),(.017,-h*.9),(.040,-h*.86),(.042,-h*.72),(.024,-h*.6),(.021,0),(.024,h*.6),(.042,h*.72),(.040,h*.86),(.017,h*.9),(.017,h),(0,h)],'baja',18)
     for i in range(32):
         a=i*2*pi/32; s=1 if i%2 else -1; o=a+(.62 if i%4<2 else -.62); x=s*.049
-        m.tube([(x,math.cos(o)*.036,math.sin(o)*.036),(s*.012,math.cos(a)*(ri-.017),math.sin(a)*(ri-.017))],.0021,'krom',4,cap=False); 
-        p=Vector((x,math.cos(o)*.036,math.sin(o)*.036)).lerp(Vector((s*.012,math.cos(a)*(ri-.017),math.sin(a)*(ri-.017))),.93); m.tube([tuple(p),(s*.012,math.cos(a)*(ri-.016),math.sin(a)*(ri-.016))],.0036,'krom',5,cap=False)
+        m.tube([(x,math.cos(o)*.036,math.sin(o)*.036),(s*.012,math.cos(a)*(ri-.009),math.sin(a)*(ri-.009))],.0021,'baja',4,cap=False); 
+        p=Vector((x,math.cos(o)*.036,math.sin(o)*.036)).lerp(Vector((s*.012,math.cos(a)*(ri-.009),math.sin(a)*(ri-.009))),.93); m.tube([tuple(p),(s*.012,math.cos(a)*(ri-.008),math.sin(a)*(ri-.008))],.0036,'baja',5,cap=False)
     if front: disc(m,.066,0,0,.082,.128,.0045,'baja',36,24); [m.tube([(.062,math.cos(a)*.036,math.sin(a)*.036),(.066,math.cos(a+.4)*.09,math.sin(a+.4)*.09)],.006,'hitam',4) for a in [i*2*pi/6 for i in range(6)]]
     else:
         disc(m,-.070,0,0,.066,.106,.0045,'baja',34,20); [m.tube([(-.062,math.cos(a)*.034,math.sin(a)*.034),(-.070,math.cos(a+.4)*.072,math.sin(a+.4)*.072)],.006,'baja',4) for a in [i*2*pi/5 for i in range(5)]]
@@ -160,7 +169,12 @@ sk=[(-.03,.262,.085),(.08,.252,.105),(.2,.250,.118),(.3,.264,.118),(.38,.300,.10
 R_=[]
 for i in range(13):
     t=i/12*(len(sk)-1); j=min(int(t),len(sk)-2); q=t-j; z,y,w=[a+(c-a)*q for a,c in zip(sk[j],sk[j+1])]; a=sk[j];c=sk[j+1]; L=math.hypot(c[0]-a[0],c[1]-a[1]); nz,ny=-(c[1]-a[1])/L,(c[0]-a[0])/L; hh=.075; R_.append([(w,y+ny*hh,z+nz*hh),(w,y+ny*.02,z+nz*.02),(w*.82,y,z),(-w*.82,y,z),(-w,y+ny*.02,z+nz*.02),(-w,y+ny*hh,z+nz*hh)])
-m.grid(R_,'crf_matte',closeu=False); m.grid([[(x*.95,y+.006,z-.004) for x,y,z in r][::-1] for r in R_],'crf_matte',closeu=False)
+m.grid([r[::-1] for r in R_],'crf_matte',closeu=False); m.grid([[(x*.95,y+.006,z-.004) for x,y,z in r] for r in R_],'crf_matte',closeu=False)
+for k_ in(0,-1):   # bibir atas
+    for i in range(len(R_)-1):
+        g=lambda r: (r[k_],(r[k_][0]*.95,r[k_][1]+.006,r[k_][2]-.004)); a,a2=g(R_[i]); c,c2=g(R_[i+1]); dua(m,[a,c,c2,a2],'crf_matte')
+for r in(R_[0],R_[-1]):
+    for a,c in zip(r,r[1:]): h=lambda p:(p[0]*.95,p[1]+.006,p[2]-.004); dua(m,[a,c,h(c),h(a)],'crf_matte')
 for z,y in((.27,.30),(.31,.325),(.35,.35),(.30,.285),(.34,.31),(.385,.345)):
     j=lerp([(a,c,d_) for a,c,d_ in sk],z); 
     with m.push((-j[1]-.0004,y+.012,z),(0,.0,pi/2)): m.push(k=(.6,1,1)); m.cyl(0,0,0,.010,.0006,'hitam_kilap',10); m.pop()
@@ -176,9 +190,9 @@ m.tube([(-.10,.69,-.42),(-.145,.665,-.47)],.007,'hitam',6)
 def beam(x,w):
     A_=[(-.245,.405),(-.245,.325),(GZ-.03,.262),(GZ-.03,.312)]; 
     P=[(a,b_) for a,b_ in A_]; o=[(x-w,b_,a) for a,b_ in P]; i=[(x+w,b_,a) for a,b_ in P]
-    m.face(o,[(0,0)]*4,'baja'); m.face(i[::-1],[(0,0)]*4,'baja'); [m.face([o[k],i[k],i[(k+1)%4],o[(k+1)%4]][::-1],[(0,0)]*4,'baja') for k in range(4)]
+    blok(m,o,i,'baja')
     for s in(-1,1):
-        X=x+s*(w+.0012); I=[(-.255,.394),(-.255,.338),(GZ+.03,.2765),(GZ+.03,.3065)]; f=[(X,b_,a) for a,b_ in I]; U_=[(1,0),(1,1),(0,1),(0,0)]; u=[uvc('ayun',a if s<0 else 1-a,b_) for a,b_ in U_]; m.face(f if s<0 else f[::-1],u if s<0 else u[::-1],'crf_stiker')
+        X=x+s*(w+.0012); I=[(-.255,.394),(-.255,.338),(GZ+.03,.2765),(GZ+.03,.3065)]; f=[(X,b_,a) for a,b_ in I]; U_=[(1,0),(1,1),(0,1),(0,0)]; u=[uvc('ayun',a if s<0 else 1-a,b_) for a,b_ in U_]; nn=(Vector(f[1])-Vector(f[0])).cross(Vector(f[2])-Vector(f[0])); ok=nn.x*s>0; m.face(f if ok else f[::-1],u if ok else u[::-1],'crf_stiker')
         with m.push((X,RR+.003,GZ+.005),(0,0,-s*pi/2)): m.lathe([(0,.004),(.007,.004),(.007,.001),(.015,.001),(.017,.006),(.015,.008)] if 0 else [(.017,0),(.017,.005),(.008,.006),(.008,.003),(0,.003)],'krom',14)
 beam(-.105,.0125); beam(.105,.0125); m.box(-.105,.335,-.30,.105,.40,-.25,'baja_gelap',.01)
 with m.push((-.135,RR,GZ),(0,0,-pi/2)): m.cyl(0,-.006,0,.012,.28,'baja',10); m.cyl(0,-.012,0,.009,.01,'krom',6)
@@ -228,7 +242,7 @@ for s in(-1,1):
     o=1 if s>0 else -1; wrap('garpu',.445,.60,.0346,o*1.45,o*.45,s<0); wrap('garpu2',.50,.60,.0346,o*.30,-o*.5,s<0); wrap('tabung',.262,.355,.0241,o*1.75,o*.35,s<0)
 # segitiga atas & bawah
 def plate(t,h,mat):
-    a=[(-.13,FO-.02),(-.06,-.035),(.06,-.035),(.13,FO-.02),(.115,FO+.03),(.05,FO+.0),(-.05,FO+.0),(-.115,FO+.03)]; P0=[tuple(Vector(fp(t,x,o))) for x,o in a]; P1=[tuple(Vector(fp(t+h,x,o))) for x,o in a]; f.face(P0[::1],[(0,0)]*8,mat); f.face(P1[::-1],[(0,0)]*8,mat); [f.face([P0[i],P1[i],P1[(i+1)%8],P0[(i+1)%8]],[(0,0)]*4,mat) for i in range(8)]
+    a=[(-.13,FO-.02),(-.06,-.035),(.06,-.035),(.13,FO-.02),(.115,FO+.03),(.05,FO+.0),(-.05,FO+.0),(-.115,FO+.03)]; P0=[tuple(Vector(fp(t,x,o))) for x,o in a]; P1=[tuple(Vector(fp(t+h,x,o))) for x,o in a]; blok(f,P0,P1,mat)
 plate(.0,.024,'baja'); plate(.20,.04,'baja'); f.tube([fp(-.01,0,0),fp(.24,0,0)],.024,'hitam',12)
 # setang
 HB=[(-.415,0.979,.285),(-.25,0.979,.330),(-.17,0.972,.350),(-.085,0.929,.392),(0,0.922,.396),(.085,0.929,.392),(.17,0.972,.350),(.25,0.979,.330),(.415,0.979,.285)]
@@ -267,11 +281,11 @@ with f.push((0,.955,.545),(-math.radians(24),0,0)):
     # sayap samping perisai
     for s in(-1,1):
         P=[(s*.128,.0),(s*.140,-.012),(s*.122,-.055),(s*.092,-.140),(s*.060,-.185),(s*.074,-.12),(s*.090,-.05)]; face2(P,lambda x,y:-.006-1.6*x*x,'crf_abu')
-        Q=[(-.005,.012),(.10,-.052),(.118,-.092),(.02,-.045)]; q=[(s*(.138-.012*a/.1),b_-.03,-.035-a*1.05) for a,b_ in Q]; f.face(q if s<0 else q[::-1],[(0,0)]*4,'crf_abu'); q2=[(p[0]-s*.006,p[1],p[2]) for p in q]; f.face(q2 if s>0 else q2[::-1],[(0,0)]*4,'crf_hitam')
-        Q=[(.0,-.055),(.085,-.120),(.13,-.215),(.02,-.13)]; q=[(s*(.126-.02*a/.1),b_-.005,-.045-a*.85) for a,b_ in Q]; f.face(q if s<0 else q[::-1],[(0,0)]*4,'crf_putih'); q2=[(p[0]-s*.006,p[1],p[2]) for p in q]; f.face(q2 if s>0 else q2[::-1],[(0,0)]*4,'crf_hitam')
+        Q=[(-.005,.012),(.10,-.052),(.118,-.092),(.02,-.045)]; q=[(s*(.138-.012*a/.1),b_-.03,-.035-a*1.05) for a,b_ in Q]; q2=[(p[0]-s*.006,p[1],p[2]) for p in q]; blok(f,q,q2,'crf_abu','crf_hitam')
+        Q=[(.0,-.055),(.085,-.120),(.13,-.215),(.02,-.13)]; q=[(s*(.126-.02*a/.1),b_-.005,-.045-a*.85) for a,b_ in Q]; q2=[(p[0]-s*.006,p[1],p[2]) for p in q]; blok(f,q,q2,'crf_putih','crf_hitam')
     # rumah lampu segi delapan
     oc=lambda k,cy=-.108:[(a*k,cy+b_*k) for a,b_ in((-.052,.072),(.052,.072),(.088,.036),(.088,-.040),(.055,-.078),(-.055,-.078),(-.088,-.040),(-.088,.036))]
-    rg=[[(a,b_,z) for a,b_ in oc(k)] for k,z in((1.0,-.06),(1.04,.0),(.98,.018),(.90,.020),(.84,.010))]; f.grid([r[::-1] for r in rg][::-1],'crf_hitam') if 0 else f.grid(rg,'crf_hitam'); f.face([(a,b_,.0102) for a,b_ in oc(.845)],[(0,0)]*8,'crf_matte')
+    rg=[[(a,b_,z) for a,b_ in oc(k)] for k,z in((1.0,-.06),(1.04,.0),(.98,.018),(.90,.020),(.84,.010))]; f.grid([r[::-1] for r in rg],'crf_hitam'); f.face([(a,b_,.0102) for a,b_ in oc(.845)][::-1],[(0,0)]*8,'crf_matte')
     q=.040; f.box(-q,-.108-q,.008,q,-.108+q,.016,'crf_abu',.003); f.face([(-q,-.108-q,.0166),(q,-.108-q,.0166),(q,-.108+q,.0166),(-q,-.108+q,.0166)],[uvc('lampu',.14,.90),uvc('lampu',.86,.90),uvc('lampu',.86,.10),uvc('lampu',.14,.10)],'crf_lampu')
     for a,b_ in((-.066,-.07),(.066,-.07),(-.072,-.128),(.072,-.128),(-.045,-.168),(.045,-.168)):
         with f.push((a,b_,.0125),(pi/2,0,0)): f.lathe([(0,0),(.0055,0),(.0055,.003),(.0025,.004),(0,.002)],'krom',8)
@@ -288,9 +302,9 @@ for i,(w,y,z) in enumerate(P):
 for off,mat in((0,'crf_stiker'),(-.006,'crf_hitam')):
     for i in range(len(TOPS)-1):
         for k in range(K):
-            q=[TOPS[i][k],TOPS[i][k+1],TOPS[i+1][k+1],TOPS[i+1][k]]; u=[uvc('spatbor',kk/K,ii/(len(TOPS)-1)) for ii,kk in((i,k),(i,k+1),(i+1,k+1),(i+1,k))]; q=[(a*.98 if off else a,b_+off,c) for a,b_,c in q]
+            q=[TOPS[i][k],TOPS[i][k+1],TOPS[i+1][k+1],TOPS[i+1][k]]; u=[uvc('spatbor',kk/K,ii/(len(TOPS)-1)) for ii,kk in((i,k),(i,k+1),(i+1,k+1),(i+1,k))]; q=[(a,b_+off,c) for a,b_,c in q]
             nn=(Vector(q[1])-Vector(q[0])).cross(Vector(q[2])-Vector(q[0])); up=nn.y>0; ok=up==(off==0); f.face(q if ok else q[::-1],u if ok else u[::-1],mat)
-edge=[r[0] for r in TOPS]+TOPS[-1][1:-1]+[r[-1] for r in TOPS[::-1]]+TOPS[0][1:-1][::-1]; f.tube(edge,.0035,'crf_hitam',5,closed=True); f.box(-.05,.72,.55,.05,.745,.66,'hitam',.006)
+edge=[r[0] for r in TOPS]+TOPS[-1][1:-1]+[r[-1] for r in TOPS[::-1]]+TOPS[0][1:-1][::-1]; [dua(f,[a,c,(c[0],c[1]-.006,c[2]),(a[0],a[1]-.006,a[2])],'crf_hitam') for a,c in zip(edge,edge[1:]+edge[:1])]; f.tube(edge,.0035,'crf_hitam',5,closed=True); f.box(-.05,.72,.55,.05,.745,.66,'hitam',.006)
 # kaliper depan emas (sisi kiri), pelindung as (slider) sisi kanan & kiri
 f.box(.074,.375,DZ-.13,.112,.445,DZ-.075,'crf_emas',.012); f.box(.06,.385,DZ-.12,.078,.435,DZ-.085,'baja_gelap',.004)
 for s in(-1,1):
@@ -303,7 +317,7 @@ k=1.08; q=lambda v:[round(x*k,4) for x in v]
 json.dump({'crf':{'k':k,'x0':0,'x1':0,'z0':-.5,'z1':-.3,'yc':.8,'wheel':round(RR*k,4),'len':q([-1.0,1.0]),'width':.42,'seat':q([0,.79,-.10]),'grip':[round(.90*k,4),round(.392*k,4),round(rake,4)],'hand':q([.335,1.021,.222]),'foot':q([.17,.300,-.045])}},open(os.path.join(ROOT,'blender','data_crf.json'),'w'))
 # ---------- render sudut foto ----------
 if len(sys.argv)>1 and sys.argv[1]!='b':
-    TX=os.path.join(ROOT,'public','textures'); mats={'crf_stiker':('#fff',.32,0,'crf'),'crf_ban':('#fff',.92,0,'crf_ban'),'crf_lampu':('#fff',.2,0,'crf'),'crf_hitam':('#0c0d10',.25,.0),'crf_matte':('#17181a',.6,0),'crf_abu':('#3b3f49',.32,.1),'crf_putih':('#f0f1f3',.3,0),'crf_jok':('#19191b',.72,0),'crf_velg':('#0b0c0e',.22,.4),'crf_emas':('#d99a1c',.2,1),'crf_titan':('#a39d95',.3,1),'crf_tembaga':('#5c4030',.32,.9),'crf_mesin':('#3f4146',.38,.7),'crf_mesin_gelap':('#1c1d20',.42,.6),'crf_sirip':('#9a9ca0',.35,.9),'crf_lampu_merah':('#b01818',.2,0),
+    TX=os.path.join(ROOT,'public','textures'); mats={'crf_stiker':('#fff',.32,0,'crf'),'crf_ban':('#fff',.92,0,'crf_ban'),'crf_lampu':('#fff',.2,0,'crf'),'crf_hitam':('#0c0d10',.25,.0),'crf_matte':('#17181a',.6,0),'crf_abu':('#3b3f49',.32,.1),'crf_putih':('#f0f1f3',.3,0),'crf_jok':('#19191b',.72,0),'crf_velg':('#0b0c0e',.22,.4),'crf_bibir':('#8d9195',.25,.9),'crf_emas':('#d99a1c',.2,1),'crf_titan':('#a39d95',.3,1),'crf_tembaga':('#5c4030',.32,.9),'crf_mesin':('#3f4146',.38,.7),'crf_mesin_gelap':('#1c1d20',.42,.6),'crf_sirip':('#9a9ca0',.35,.9),'crf_lampu_merah':('#b01818',.2,0),
      'baja':('#c2c6c8',.3,.95),'baja_gelap':('#4a4f54',.4,.8),'krom':('#d5d8da',.15,1),'karet':('#1b1b1c',.8,0),'hitam':('#141415',.5,0),'hitam_kilap':('#0b0b0c',.1,0),'logam_hitam':('#1a1a1b',.35,.4),'emas':('#e8b84a',.24,1),'plastik_merah':('#cf2f2a',.38,0)}
     def lin(c): return [((v/12.92) if v<=.04045 else ((v+.055)/1.055)**2.4) for v in (int(c[1+i*2:3+i*2] if len(c)>4 else c[1+i]*2,16)/255 for i in range(3))]
     for mt in bpy.data.materials:
@@ -311,6 +325,10 @@ if len(sys.argv)>1 and sys.argv[1]!='b':
         c=mats[mt.name]; bs=mt.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value=(*lin(c[0]),1); bs.inputs['Roughness'].default_value=c[1]; bs.inputs['Metallic'].default_value=c[2]
         if len(c)>3: t=mt.node_tree.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(os.path.join(TX,c[3]+'.webp'),check_existing=True); mt.node_tree.links.new(t.outputs['Color'],bs.inputs['Base Color'])
         if mt.name in('crf_stiker','crf_hitam','crf_velg','crf_abu'): bs.inputs['Coat Weight'].default_value=.5; bs.inputs['Coat Roughness'].default_value=.08
+    if os.environ.get('BALIK'):   # periksa arah permukaan: yang terbalik jadi merah muda
+        for mt in bpy.data.materials:
+            if mt.name not in mats: continue
+            nt=mt.node_tree; g_=nt.nodes.new('ShaderNodeNewGeometry'); e_=nt.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value=(1,0,.6,1); x_=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(g_.outputs['Backfacing'],x_.inputs[0]); nt.links.new(nt.nodes['Principled BSDF'].outputs[0],x_.inputs[1]); nt.links.new(e_.outputs[0],x_.inputs[2]); nt.links.new(x_.outputs[0],[q for q in nt.nodes if q.type=='OUTPUT_MATERIAL'][0].inputs[0])
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SAMPEL','40')); sc.cycles.use_denoising=True; sc.view_settings.look='AgX - Medium High Contrast' if 0 else 'None'; sc.view_settings.exposure=-.1; sc.view_settings.gamma=.8; sc.view_settings.view_transform='Standard'; w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.38
     def lamp(loc,size,e,to=(0,.5,0)):
         l=bpy.data.lights.new('l','AREA'); l.size=size; l.energy=e; o=bpy.data.objects.new('l',l); sc.collection.objects.link(o); o.location=b(loc); o.rotation_euler=(Vector(b(to))-Vector(b(loc))).to_track_quat('-Z','Y').to_euler()
