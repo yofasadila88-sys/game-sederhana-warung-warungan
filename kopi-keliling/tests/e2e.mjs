@@ -55,7 +55,7 @@ async function hp() {
   await p.waitForTimeout(400); await p.evaluate(() => KKS.skipAll()); await p.waitForSelector('#m-new'); await p.waitForTimeout(900); await p.screenshot({ path: 'tests/shots/hp-menu.png' });
   await p.tap('#m-new'); await p.waitForTimeout(400); await p.tap('#mode-cerita'); await p.waitForTimeout(400); await p.locator('.slot').first().tap(); await p.waitForFunction(() => KKS.S().playing, null, { timeout: 30000 }); await keJalan(p);
   const cdp = await c.newCDPSession(p), t = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  const a = await pos(p); await t('touchStart', [{ x: 74, y: 320, id: 1 }]); for (let y = 310; y >= 270; y -= 10) await t('touchMove', [{ x: 74, y, id: 1 }]); await p.waitForTimeout(1500);
+  const a = await pos(p); await t('touchStart', [{ x: 74, y: 320, id: 1 }]); for (let y = 310; y >= 270; y -= 10) await t('touchMove', [{ x: 74, y, id: 1 }]); /* menunggu jarak, bukan waktu: mesin uji tanpa GPU hanya ~6 gambar/detik */ await p.waitForFunction(a => { const q = KKS.G.player.pos; return Math.hypot(q.x - a[0], q.z - a[1]) > .55; }, await p.evaluate(() => { const q = KKS.G.player.pos; return [q.x, q.z]; }), { timeout: 6000 }).catch(() => {});
   const yaw = await p.evaluate(() => KKS.G.cam.yaw); await t('touchStart', [{ x: 74, y: 270, id: 1 }, { x: 560, y: 120, id: 2 }]); for (let x = 570; x <= 650; x += 20) await t('touchMove', [{ x: 74, y: 270, id: 1 }, { x, y: 120, id: 2 }]);
   await p.waitForTimeout(200); await t('touchEnd', []);
   const b = await pos(p); ok('joystick sentuh', jarak(a, b) > .5, jarak(a, b).toFixed(2) + ' m'); ok('geser kamera sambil berjalan', Math.abs(await p.evaluate(() => KKS.G.cam.yaw) - yaw) > .05);
