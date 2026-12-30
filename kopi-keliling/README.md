@@ -1,0 +1,52 @@
+# KOPI KELILING SIMULATOR V1.00
+
+**YOFASADILA STUDIO** · *Dari Sepeda Kecil Menuju Kesuksesan.*
+
+Gim 3D simulasi kehidupan dan usaha kopi keliling di satu kampung kecil. Berjalan di peramban HP dan PC.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # hasil di dist/, unggah isinya ke hosting statis mana pun
+npm run preview   # mencoba hasil build
+npm test          # uji otomatis hasil build (butuh Playwright)
+```
+
+`dist/` harus dibuka lewat server (bukan klik dua kali `index.html`), karena model 3D dimuat dengan `fetch`.
+
+## Kontrol
+
+| Aksi | PC | HP |
+|---|---|---|
+| Bergerak | W A S D | Joystick kiri |
+| Berlari / lompat | Shift / Spasi | Tombol kanan |
+| Kamera | Seret tetikus, roda untuk jarak | Geser layar |
+| Interaksi | E | Tombol emas |
+| HP dalam gim | P | Tombol ungu |
+| Jeda | Esc | Tombol ☰ |
+| Lewati adegan | X | LEWATI |
+
+## Struktur
+
+| Folder | Isi |
+|---|---|
+| `src/engine` | Render, kamera, input, audio, animasi, tabrakan, pencarian jalan, langit |
+| `src/world` | Kampung dan kendaraan |
+| `src/systems` | Pemain, NPC, dialog, interaksi, bisnis, ekonomi, pesanan, waktu, ibadah, misi, cerita, chat |
+| `src/scenes` | Sinematik pembuka, latar menu, adegan tamat |
+| `src/ui` | HUD, menu, dialog, panel, dan 21 aplikasi HP (`ui/phone`) |
+| `src/data` | Teks tiga bahasa, barang, resep, upgrade, NPC. Ubah harga dan dialog di sini |
+| `src/state` | Data permainan dan simpanan (localStorage, 3 slot) |
+| `blender` | Skrip pembuat semua model, lihat `blender/README.md` |
+| `assets-src` | Karakter asli `Egi_Kasual.glb`, tidak diubah |
+
+## Mengganti aset
+
+Model yang dipakai gim ada di `public/models/*.glb`. Ganti berkas dengan nama yang sama, dan pertahankan nama objek di dalamnya karena gim mencari objek lewat nama.
+
+## Kredit
+
+Konsep, arahan, dan karakter Egi: YOFASADILA STUDIO. Musik dan efek suara dibangkitkan lewat WebAudio.
+Suara azan dari proyek Minbar (GNU GPL v2+), lihat `public/audio/azan-lisensi.txt`. Huruf Baloo 2 dan Plus Jakarta Sans (SIL OFL).

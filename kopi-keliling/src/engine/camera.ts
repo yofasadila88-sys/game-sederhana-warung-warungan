@@ -6,7 +6,7 @@ const T = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3();
 export class CamRig {
   cam = new THREE.PerspectiveCamera(52, 1, .08, 420); yaw = Math.PI; pitch = .16; dist = 3.5; private d = 3.5; private look = new THREE.Vector3(); private shot: Shot | null = null; private from: Shot | null = null; private st = 0; private sd = 1; private blend = 0; private bd = 1; private head = 1.45; free = false; shake = 0; private idle = 0;
   focus: THREE.Vector3 | null = null;
-  shotTo(s: Shot | null, dur = 1.2) { this.from = { pos: this.cam.position.clone(), look: this.lookNow(), fov: this.cam.fov }; this.shot = s; this.st = 0; this.sd = Math.max(.001, dur); if (s && this.cam.aspect < 1) s.fov = Math.min(72, (s.fov ?? 42) * 1.45); if (!s) { this.blend = 1; this.bd = Math.max(.001, dur); } }
+  shotTo(s: Shot | null, dur = 1.2) { /* potongan langsung yang belum sempat tergambar tetap jadi titik awal */ const cut = this.shot && this.sd <= .02 ? this.shot : null; this.from = cut ? { pos: cut.pos.clone(), look: cut.look.clone(), fov: cut.fov ?? 42 } : { pos: this.cam.position.clone(), look: this.lookNow(), fov: this.cam.fov }; this.shot = s; this.st = 0; this.sd = Math.max(.001, dur); if (s && this.cam.aspect < 1) s.fov = Math.min(72, (s.fov ?? 42) * 1.45); if (!s) { this.blend = 1; this.bd = Math.max(.001, dur); } }
   private lk = new THREE.Vector3(); private lookNow() { return this.lk.clone(); }
   get inShot() { return !!this.shot; }
   snap(x: number, y: number, z: number, yaw: number) { this.look.set(x, y + this.head, z); this.yaw = yaw; this.pitch = .16; this.d = this.dist; this.shot = null; this.blend = 0; }
