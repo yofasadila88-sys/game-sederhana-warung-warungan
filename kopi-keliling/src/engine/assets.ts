@@ -5,7 +5,7 @@ import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; imp
 /** Pemuat aset dengan progres nyata (berdasarkan byte yang diterima). */
 export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; }
 export const A = {} as Assets;
-const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 698, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
+const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
 const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku'];
 /** build "halaman": model dikemas {"b64":"..."} untuk hosting yang tidak melayani .glb */
 const PAGE = import.meta.env.MODE === 'halaman';

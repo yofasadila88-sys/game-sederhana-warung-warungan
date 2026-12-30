@@ -10,6 +10,12 @@ export class Player {
   apply() { this.root.position.copy(this.pos); this.root.rotation.set(0, this.ry, 0); }
   /** aksesori pakaian di atas model asli (wajah & pakaian dasar tidak pernah diganti) */
   dress(force?: string) { const id = force ?? D().outfit, o = OUTFITS.find(x => x.id === id) ?? OUTFITS[0]; const want = new Set(o.acc); if (this.mode === 'ride' && G.veh?.level >= 3 && G.veh.level < 5) { want.delete('topi_peci_egi'); want.add('topi_helm_egi'); } for (const k of ['luar_celemek_egi', 'rok_sarung_egi', 'topi_peci_egi', 'topi_helm_egi']) { if (want.has(k) && !this.acc[k]) { const g = A.npc.accessory(k, A.skeleton, A.bind); this.acc[k] = g; A.egi.add(g); } if (this.acc[k]) this.acc[k].visible = want.has(k); } }
+  /** lepas pakaian sementara: 'kaos' = jaket & sepatu dilepas (tidur), 'handuk' = berlilit handuk (mandi), null = berpakaian lagi */
+  undress(k: 'kaos' | 'handuk' | null) {
+    const see = (n: string, v: boolean) => { const o = A.egi.getObjectByName(n); if (o) o.visible = v; }; see('Jaket', !k); see('Jam', !k); see('Kaos', !k); see('Sepatu', !k); const C = { kulit_egi: '#b27563', kaos_egi: '#dddbd6', handuk: '#7fb2cf' };
+    for (const [n, v] of [['badan_kulit_egi', k === 'handuk'], ['rok_handuk_egi', k === 'handuk'], ['lengan_kulit_egi', !!k], ['lengan_kaos_egi', k === 'kaos'], ['badan_kaos_egi', k === 'kaos']] as [string, boolean][]) { if (v && !this.acc[n]) { this.acc[n] = A.npc.accessory(n, A.skeleton, A.bind, C); A.egi.add(this.acc[n]); } if (this.acc[n]) this.acc[n].visible = v; }
+    if (k) { for (const n of ['luar_celemek_egi', 'rok_sarung_egi', 'topi_peci_egi', 'topi_helm_egi']) if (this.acc[n]) this.acc[n].visible = false; } else this.dress(); G.egi.barefoot(false); if (k) G.egi.barefoot(true, C.kulit_egi);
+  }
   /** perbarui benda yang dibawa sesuai simpanan */
   carryModel() { const c = D().carrying; if (!c) G.egi.clearHands(); else if (c.startsWith('kopi:')) G.egi.hold(makeCup(DRINK[c.slice(5)] ?? DRINK.hitam, 1), 'R', 'upright', [0, -.05, 0]); else if (c === 'kucing') { const k = prop('kucing'); k.rotation.y = Math.PI / 2; G.egi.hold(k, 'R', 'upright', [0, -.02, .02], true); } else G.egi.hold(prop('kardus'), 'R', 'upright', [0, -.16, .0], true); }
   mount() { const v = G.veh; this.mode = 'ride'; v.ridden = true; v.sync(); this.rideK = 0; put({ riding: true }); this.dress(); sfx(v.level < 3 ? 'belsepeda' : 'klakson'); G.cam.dist = Math.max(G.cam.dist, v.level === 5 ? 6.2 : 4.6); if (v.level >= 3) loop('mesin', true); emit('ride'); }

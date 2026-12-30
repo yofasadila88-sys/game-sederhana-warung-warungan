@@ -234,6 +234,20 @@ part('luar_celemek',lambda m:apron(m,BAPAK))
 # celemek & sarung khusus proporsi karakter utama (tidak mengubah model aslinya, hanya aksesori tambahan)
 EGI=[(.88,.245,.178,.012),(.97,.245,.182,.012),(1.10,.235,.18,.014),(1.25,.225,.185,.012),(1.34,.21,.182,.006),(1.40,.19,.165,0),(1.44,.17,.15,0)]
 part('luar_celemek_egi',lambda m:apron(m,EGI,.016)); part('rok_sarung_egi',lambda m:skirt(m,[(.1,.29,.21,.02),(.35,.285,.2,.012),(.6,.27,.19,.01),(.85,.25,.175,.01),(.96,.24,.17,.01)],'sarung'))
+# badan di balik baju (mandi & tidur) serta handuk; model asli Egi tetap utuh
+TUBUH=[(.86,.172,.122,.008),(.97,.17,.12,.01),(1.10,.163,.115,.01),(1.22,.177,.121,.012),(1.34,.196,.126,.008),(1.40,.19,.117,.002),(1.45,.15,.095,.002),(1.49,.105,.072,.006),(1.52,.074,.062,.012),(1.55,.064,.058,.016)]
+def tubuh(m):
+    P=lerp_prof(TUBUH,3); R=[]
+    for p in P:
+        y=p[0]; r=ell(0,y,p[3],p[1],p[2],32,2.2); g=math.exp(-((y-1.325)/.055)**2)
+        R.append([(x,yy,z+(.011*g*math.exp(-((abs(x)-.082)/.055)**2) if z>0 else .006*math.exp(-(x/.022)**2)*(1 if y<1.42 else 0))) for x,yy,z in r])
+    m.grid(R,'kulit_egi',capa=False)
+part('badan_kulit_egi',tubuh,85); part('lengan_kulit_egi',lambda m:arms(m,'kulit_egi',1.96,.055,.043,.03),85); part('lengan_kaos_egi',lambda m:arms(m,'kaos_egi',.5,.07,.064,.05))
+def kaos_egi(m):
+    P=lerp_prof([(.86,.236,.158,.012),(.97,.226,.152,.012),(1.10,.2,.142,.012),(1.22,.2,.143,.014),(1.34,.21,.145,.01),(1.40,.202,.132,.003),(1.45,.162,.108,.002),(1.487,.116,.084,.006),(1.505,.092,.074,.01)],3); R=[ell(0,p[0],p[3],p[1],p[2],32,2.25) for p in P]
+    R=[[(x*(1+.012*math.cos(i*1.6+p[0]*9)*max(0,1.25-p[0])*2),y,z) for i,(x,y,z) in enumerate(r)] for r,p in zip(R,P)]; m.grid(R,'kaos_egi',capa=False); m.tube([tuple(q) for q in R[-1]]+[tuple(R[-1][0])],.006,'kaos_egi',6)
+part('badan_kaos_egi',kaos_egi,85)
+part('rok_handuk_egi',lambda m:skirt(m,[(.47,.262,.19,.014),(.7,.256,.186,.012),(.88,.24,.172,.01),(.97,.228,.155,.01),(1.0,.215,.145,.01),(1.0,.165,.115,.01)],'handuk'))
 def peci_egi(m): m.push((.003,.018,.004),k=(1,1,1)); peci(m); m.pop()
 part('topi_peci_egi',lambda m:(m.push((.0034,0,.0),k=(1.13,1.0,1.13)),m.push((0,-.0,-.0)),peci(m)),40)
 part('topi_helm_egi',lambda m:(m.push((.003,-.33,-.004),k=(1.19,1.2,1.17)),helm(m)))
