@@ -2,7 +2,7 @@ import { boxes, floorY } from './collision';
 /** A* pada petak 0,25 m untuk NPC. */
 const C = .25, X0 = -44, Z0 = -24, W = 352, H = 190; const cost = new Uint8Array(W * H); // 0 = terhalang
 const ix = (x: number) => Math.max(0, Math.min(W - 1, Math.floor((x - X0) / C))), iz = (z: number) => Math.max(0, Math.min(H - 1, Math.floor((z - Z0) / C)));
-const paved = [[-44, 3, 44, 9], [-16, -1.4, -3.5, 3], [6, -9, 19, 3], [-4, 8, 10.5, 20], [-17, 8, -7, 11], [13, 8, 22, 12], [-2.4, -13, 2.4, 3], [24.5, -1, 34, 3], [-20.6, -.6, -17.7, 3], [20.6, -.6, 23.7, 3], [24, -14, 31, -10.6]];
+const paved = [[-44, 3, 44, 9], [-16, -.8, 5, 3], [5, -9, 20, 3], [-27.4, -11.2, -2.6, -10], [-27.4, -15, -25.4, -10], [-4.8, -14.7, -2.4, -13.3], [-3.4, -22, 1.5, -18], [-4, 8, 10.5, 20], [-18, 8, 23, 10.8], [-2.4, -19, 2.4, 3], [24.5, -1, 34, 3], [-20.6, -.6, -17.7, 3], [20.6, -.6, 23.7, 3], [24, -14, 31, -10.6]];
 export function buildNav() {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * C, z = Z0 + (j + .5) * C; cost[j * W + i] = paved.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]) ? 1 : 3; }
   const R = .24; for (const b of boxes) { if (b.soft || b.id === 'portal') continue; const y = floorY((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2); if (b.y1 < y + .28 || b.y0 > y + 1.6) continue; for (let j = iz(b.z0 - R); j <= iz(b.z1 + R); j++) for (let i = ix(b.x0 - R); i <= ix(b.x1 + R); i++) { const x = X0 + (i + .5) * C, z = Z0 + (j + .5) * C; if (x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R) cost[j * W + i] = 0; } }

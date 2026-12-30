@@ -3,3 +3,5 @@ dist
 dist-halaman
 *.blend1
 tests/shots
+rilis
+*.keystore

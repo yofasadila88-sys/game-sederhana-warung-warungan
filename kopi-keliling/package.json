@@ -11,7 +11,11 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "assets": "bash blender/build_all.sh",
-    "test": "node tests/e2e.mjs"
+    "test": "node tests/e2e.mjs",
+    "build:situs": "npm run build && node scripts/situs.mjs",
+    "build:pc": "node scripts/pc.mjs",
+    "build:android": "bash scripts/android.sh",
+    "ikon": "node scripts/ikon.mjs"
   },
   "dependencies": {
     "@fontsource/baloo-2": "^6.0.1",

@@ -1,0 +1,5 @@
+// Isi daftar berkas service worker di dist/, lalu kemas jadi rilis/website.zip yang siap diunggah ke hosting mana pun
+import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process';
+const all = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(path.join(d, e.name)) : [path.join(d, e.name)]); const f = all('dist').filter(x => !x.endsWith('sw.js')).sort(), h = createHash('sha256'); for (const x of f) h.update(x).update(fs.readFileSync(x));
+const sw = fs.readFileSync('public/sw.js', 'utf8').replace("VERSI = 'dev', BERKAS = []", `VERSI = '${h.digest('hex').slice(0, 10)}', BERKAS = ${JSON.stringify(f.map(x => './' + path.relative('dist', x).replaceAll('\\', '/')))}`); fs.writeFileSync('dist/sw.js', sw);
+fs.mkdirSync('rilis', { recursive: true }); fs.rmSync('rilis/KopiKeliling-Website.zip', { force: true }); execFileSync('zip', ['-qr9', '../rilis/KopiKeliling-Website.zip', '.'], { cwd: 'dist' }); console.log(f.length, 'berkas');

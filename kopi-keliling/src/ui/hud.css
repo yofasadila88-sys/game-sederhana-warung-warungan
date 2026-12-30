@@ -83,3 +83,19 @@ body:has(.coach) .toasts { top: calc(var(--T) + 158px); }
 .menu1 { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; } .menu1 > span:first-child { flex: 1; min-width: 0; } .menu1.lock { opacity: .6; } .prc { display: flex; align-items: center; gap: 5px; } .prc b { min-width: 58px; text-align: center; font-size: 13px; } .prc .ib { width: 40px; height: 40px; }
 .crew1 { display: grid; gap: 7px; } .crew1 .btn { width: 100%; } .crew1 .row .btn { width: auto; } .plot > em { white-space: normal; max-width: 92px; font-size: 13px; color: var(--gold); font-style: normal; } .prices .scroll { max-height: min(52vh, 380px); overflow-y: auto; }
 .pcat { margin: 8px 0 2px; font-size: 13px; color: #ffe29a; } .prices small { line-height: 1.35; }
+
+/* penanda berdekatan, notifikasi, dan ukuran layar besar */
+.mark b { transition: opacity .2s; } .mark[data-far='1'] b { opacity: 0; } .mark[data-far='1'] span { scale: .8; } .mark[data-pad] { visibility: hidden; }
+.toast.chat { flex-direction: row; min-height: 0; flex: none !important; }
+@media (min-width: 761px) { body:not(:has(.coach)) .toasts.st { left: var(--L); right: auto; translate: none; justify-items: start; top: calc(var(--T) + 98px); } }
+@media (min-width: 761px) and (min-height: 561px) { body:not(:has(.coach)) .toasts.st { top: calc(var(--T) + 140px); } }
+@media (orientation: portrait) and (max-width: 760px) { .toasts.st { top: calc(var(--T) + 196px); } }
+@media (max-height: 520px) and (orientation: landscape) { .ph { width: min(450px, 100%); } .apps { grid-template-columns: repeat(6, 1fr); } }
+@media (min-width: 1000px) and (min-height: 561px) { .panel.shop { width: min(900px, 100%); } .shop .items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-content: start; } .shop .items > * { margin: 0; } }
+@media (min-width: 1500px) and (min-height: 820px) { .hud, .phoneb, .prompt, .ph, .panel, .dlg, .stall, .toasts, .coach, .mark > *, .bub > *, .arrow > *, .skip, .carry { zoom: 1.25; } .hud { position: absolute; inset: 0; } }
+@media (min-width: 2300px) and (min-height: 1250px) { .hud, .phoneb, .prompt, .ph, .panel, .dlg, .stall, .toasts, .coach, .mark > *, .bub > *, .arrow > *, .skip, .carry { zoom: 1.65; } }
+/* tablet tegak: menu di bawah, Egi tetap terlihat */
+@media (orientation: portrait) and (min-width: 761px) { .menu { flex-direction: column; justify-content: flex-end; align-items: center; gap: 18px; padding-bottom: calc(8vh + var(--sb)); background: linear-gradient(transparent 42%, #0a0f20d9 76%); } .menu-l { justify-items: center; } .menu nav { width: 520px; grid-template-columns: 1fr 1fr; } .menu nav .mbtn:last-child:nth-child(odd) { grid-column: 1/-1; } .menu-p { flex: 0 1 auto; min-height: 0; } }
+/* HP kecil mendatar */
+body:has(.toast) .rot { display: none; }
+@media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) { .make { max-width: calc(100% - 172px); } .ings { gap: 4px; flex-wrap: nowrap; } .ings button { width: 46px; } body:not(:has(.coach)) .toasts.st { left: var(--L); right: auto; translate: none; justify-items: start; top: calc(var(--T) + 98px); } .toasts.st .toast { max-width: 200px; } }

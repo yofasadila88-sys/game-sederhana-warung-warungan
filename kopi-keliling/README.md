@@ -82,3 +82,15 @@ Setiap sistem punya satu berkas di `src/systems/`:
 - `requests.ts`: permintaan bantuan warga tiap hari.
 - `economy.ts`: menu, laporan per produk, dan pinjaman (paling tinggi Rp2.000.000).
 - `unlock.ts`: daftar fitur terkunci beserta syaratnya.
+
+## Versi PC, Android, tablet, dan website
+
+Satu kode gim, tiga kemasan. Hasilnya masuk ke folder `rilis/` (tidak ikut di-commit).
+
+| Versi | Perintah | Hasil |
+|---|---|---|
+| Website | `npm run build:situs` | `rilis/KopiKeliling-Website.zip`, siap diunggah ke hosting statis; bisa dipasang sebagai aplikasi dan dimainkan tanpa internet (perlu HTTPS) |
+| PC Windows | `npm i --no-save electron@45 @electron/packager@20`, lalu `npm run build:pc` | `rilis/KopiKeliling-PC-Windows.zip`, ekstrak lalu buka `KopiKeliling.exe` |
+| Android HP dan tablet | `npm run build:android` (alat Ubuntu ada di kepala `scripts/android.sh`) | `rilis/KopiKeliling-Android.apk`, Android 7 ke atas |
+
+Jalankan `npm run build:situs` lebih dulu karena PC dan Android memakai isi `dist/`. APK ditandatangani dengan `rilis/kopikeliling.keystore`; simpan berkas itu, karena pembaruan harus memakai kunci yang sama. Simpanan tiap versi terpisah. Ikon dibuat ulang dengan `npm run ikon`.
