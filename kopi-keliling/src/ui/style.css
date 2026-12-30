@@ -63,3 +63,5 @@ footer.sticky { position: sticky; bottom: -12px; display: flex; justify-content:
 .nyy, .jagap { z-index: 18; }
 footer.sticky { padding-inline: 14px; background: #111930; } .panel footer.sticky { padding-inline: 16px; }
 @media (max-width: 480px) { .panel .seg:has(button:nth-child(5)) button { min-width: 0; flex: 1 1 auto; font-size: 12px; padding: 3px 2px; } .panel .brg .hrg { gap: 2px; } .panel .brg .hrg .ib { width: 32px; height: 36px; } .panel .brg .hrg b { font-size: 13px; } }
+
+.lir { display: flex; gap: 6px; align-items: stretch; } .lir .li { flex: 1; min-width: 0; } .lir > .btn { min-width: 62px; }

@@ -90,7 +90,6 @@ body:has(.coach) .toasts { top: calc(var(--T) + 158px); }
 @media (min-width: 761px) { body:not(:has(.coach)) .toasts.st { left: var(--L); right: auto; translate: none; justify-items: start; top: calc(var(--T) + 98px); } }
 @media (min-width: 761px) and (min-height: 561px) { body:not(:has(.coach)) .toasts.st { top: calc(var(--T) + 140px); } }
 @media (orientation: portrait) and (max-width: 760px) { .toasts.st { top: calc(var(--T) + 196px); } }
-@media (max-height: 520px) and (orientation: landscape) { .ph { width: min(450px, 100%); } .apps { grid-template-columns: repeat(6, 1fr); } }
 @media (min-width: 1000px) and (min-height: 561px) { .panel.shop { width: min(900px, 100%); } .shop .items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-content: start; } .shop .items > * { margin: 0; } }
 @media (min-width: 1500px) and (min-height: 820px) { .hud, .phoneb, .prompt, .ph, .panel, .dlg, .stall, .toasts, .coach, .mark > *, .bub > *, .arrow > *, .skip, .carry { zoom: 1.25; } .hud { position: absolute; inset: 0; } }
 @media (min-width: 2300px) and (min-height: 1250px) { .hud, .phoneb, .prompt, .ph, .panel, .dlg, .stall, .toasts, .coach, .mark > *, .bub > *, .arrow > *, .skip, .carry { zoom: 1.65; } }
@@ -100,4 +99,20 @@ body:has(.coach) .toasts { top: calc(var(--T) + 158px); }
 body:has(.toast) .rot { display: none; }
 @media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) { .make { max-width: calc(100% - 172px); } .ings { gap: 4px; flex-wrap: nowrap; } .ings button { width: 46px; } body:not(:has(.coach)) .toasts.st { left: var(--L); right: auto; translate: none; justify-items: start; top: calc(var(--T) + 98px); } .toasts.st .toast { max-width: 200px; } }
 /* HP mendatar: layar HP lebar, jadi kartu panduan pindah ke bawah baris misi */
-@media (max-height: 560px) and (orientation: landscape) { .coach.ph-on { left: var(--L); top: calc(var(--T) + 146px); width: clamp(150px, calc(100vw - 512px - var(--L)), 236px); min-width: 0; } .coach.ph-on footer { flex-wrap: wrap; } }
+@media (max-height: 560px) and (orientation: landscape) { .coach.ph-on { left: var(--L); top: calc(var(--T) + 128px); width: 210px; min-width: 0; } .coach.ph-on footer { flex-wrap: wrap; } }
+
+/* berkendara: laju, gas, rem */
+.ph-date b { display: none; }
+.laju { position: absolute; left: 50%; bottom: calc(18px + var(--sb)); translate: -50% 0; display: flex; align-items: baseline; gap: 5px; padding: 5px 15px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); pointer-events: none; } .laju b { font: 700 22px/1 var(--d); min-width: 1.6ch; text-align: right; font-variant-numeric: tabular-nums; } .laju small { font-weight: 600; color: #c5cfe8; } .naik:not(.touch) .prompt { bottom: calc(66px + var(--sb)); }
+.pedal { position: absolute; right: calc(var(--R) + 66px); bottom: var(--B); display: flex; align-items: flex-end; gap: 10px; } .ped { width: 58px; height: 62px; border-radius: 16px; display: grid; align-content: center; justify-items: center; gap: 4px; background: linear-gradient(#4a556f, #232b40); border: 1.5px solid #ffffff55; box-shadow: 0 5px 0 #0d1220, var(--soft); touch-action: none; transition: transform .1s, box-shadow .1s; } .ped i { width: 30px; height: 3px; border-radius: 2px; background: #ffffff66; } .ped b { font: 700 13px/1 var(--d); margin-top: 3px; } .ped.gas { height: 82px; background: linear-gradient(#3fae6b, #1c6b41); } .ped.rem { background: linear-gradient(#c94f5b, #7c2733); } .ped.on { transform: translateY(4px); box-shadow: 0 1px 0 #0d1220; filter: brightness(1.2); }
+.touch.naik .prompt { right: calc(var(--R) + 206px); } .touch.naik #b-run { display: none; }
+@media (orientation: portrait) and (max-width: 760px) { .touch.naik .prompt { right: 50%; bottom: calc(176px + var(--sb)); } .touch .laju { bottom: calc(132px + var(--sb)); } .pedal { bottom: calc(24px + var(--sb)); right: calc(var(--R) + 62px); gap: 8px; } .ped { width: 54px; } }
+/* HP mendatar: HUD dan ponsel ringkas */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud, .phoneb, .tb, .prompt, .coach, .toasts, .laju, .mark > *, .bub > * { zoom: .84; } .hud { position: absolute; inset: 0; } .stick { width: 104px; height: 104px; } .stick div { width: 44px; height: 44px; } .mis { width: var(--cw); } .mh { min-height: 34px; } .mh b { font-size: 13px; }
+  .touch .laju { bottom: calc(18px + var(--sb)); left: calc(50% - 60px); } .touch.naik .prompt { right: auto; left: 50%; translate: -50% 0; bottom: calc(64px + var(--sb)); max-width: 46%; } .pedal { right: calc(var(--R) + 56px); } .ped { height: 54px; } .ped.gas { height: 74px; }
+  .phwrap { padding: calc(6px + var(--st)) calc(12px + var(--sr)) calc(6px + var(--sb)); } .ph { width: 268px; border-width: 5px; border-radius: 24px; } .ph-bar { padding: 3px 15px 1px; font-size: 11px; } .notch { width: 56px; height: 11px; } .ph-prof, .dock { display: none; } .ph-home { padding: 2px 10px 0; gap: 2px; } .ph-date { display: flex; justify-content: space-between; font-size: 12.5px; padding: 3px 7px; border-radius: 9px; background: #ffffff26; } .ph-date b { display: inline; } .apps { gap: 7px 2px; padding-top: 6px; } .app span { width: 42px; height: 42px; border-radius: 12px; } .app span .ic { width: 22px; height: 22px; } .app small { font-size: 10px; } .homebar { height: 13px; width: 90px; } .homebar::after { top: 5px; height: 4px; }
+  .ph-app > header { padding: 3px 8px; gap: 7px; } .ph-app > header .ib { width: 34px; height: 34px; min-height: 0; } .ph-app h3 { font-size: 16px; } .ph-body { padding: 3px 9px 9px; gap: 7px; } .sticky { margin: 0 -9px -9px; bottom: -9px; padding: 6px 10px; } body:has(.phwrap:not(.bye)) .topr { opacity: 0; pointer-events: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) { body:has(.phwrap:not(.bye)) .toasts { right: calc(var(--R) + 340px); top: var(--T); } }
+.ph .pil4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
