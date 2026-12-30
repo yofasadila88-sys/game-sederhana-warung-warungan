@@ -18,3 +18,6 @@ export const ROOMS: { b: number[]; ceil: number; id: string }[] = [
   { id: 'mandi', b: [-16, -8, -13, -1.5], ceil: 3.1 }, { id: 'kamar', b: [-13, -8, -8.5, -1.5], ceil: 3.1 }, { id: 'dapur', b: [-8.5, -8, -5, -1.5], ceil: 3.1 },
   { id: 'masjid', b: [7, -21, 18, -8.9], ceil: 4.5 }, { id: 'toko', b: [-17, 11, -7, 19], ceil: 3.45 }, { id: 'bengkel', b: [13, 11.5, 22, 18], ceil: 3.25 }, { id: 'rumahku', b: [24.4, -9.5, 34.4, -2.1], ceil: 3.1 }];
 export const roomAt = (x: number, z: number) => ROOMS.find(r => x > r.b[0] && x < r.b[2] && z > r.b[1] && z < r.b[3]) ?? null;
+
+/** di dalam rumah, kamera tidak boleh keluar menembus lubang jendela: jarak sampai dinding luar rumah */
+export function shellExit(id: string, x: number, z: number, dx: number, dz: number) { const h = id === 'rumahku' ? [24.55, -9.35, 34.25, -2.25] : id === 'kamar' || id === 'dapur' || id === 'mandi' ? [-15.85, -7.85, -5.15, -1.65] : null; if (!h) return 99; const f = (o: number, d: number, a: number, b: number) => d > 1e-6 ? (b - o) / d : d < -1e-6 ? (a - o) / d : 99; return Math.max(0, Math.min(f(x, dx, h[0], h[2]), f(z, dz, h[1], h[3]))); }

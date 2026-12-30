@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import { Rig, STAND, P, Pose, Key, V3, buildClip } from './rig';
 /** Perpustakaan animasi kustom. Semua pose ditulis dalam meter di ruang karakter. */
 const S = Math.sin, W = Math.PI * 2;
-const seq = (...a: [number, Pose][]): Key[] => { let t = 0; return a.map(([d, p]) => ({ t: (t += d), p })); };
-const mir = (a: V3): V3 => [-a[0], a[1], a[2]];
-const both = (h: V3, d: V3, n: V3, e: V3 = [.6, -.4, -.6], c = .25): Partial<Pose> => ({ hL: h, hR: mir(h), dL: d, dR: mir(d), nL: n, nR: mir(n), eL: e, eR: mir(e), aL: 1, aR: 1, cL: c, cR: c });
-const sway = (a = .004, f = .25) => (p: Pose, t: number) => ({ ...p, sp: p.sp + S(t * f * W) * .8, hip: [p.hip[0] + S(t * f * .5 * W) * a, p.hip[1], p.hip[2]] as V3 });
+export const seq = (...a: [number, Pose][]): Key[] => { let t = 0; return a.map(([d, p]) => ({ t: (t += d), p })); };
+export const mir = (a: V3): V3 => [-a[0], a[1], a[2]];
+export const both = (h: V3, d: V3, n: V3, e: V3 = [.6, -.4, -.6], c = .25): Partial<Pose> => ({ hL: h, hR: mir(h), dL: d, dR: mir(d), nL: n, nR: mir(n), eL: e, eR: mir(e), aL: 1, aR: 1, cL: c, cR: c });
+export const sway = (a = .004, f = .25) => (p: Pose, t: number) => ({ ...p, sp: p.sp + S(t * f * W) * .8, hip: [p.hip[0] + S(t * f * .5 * W) * a, p.hip[1], p.hip[2]] as V3 });
+/** jarak titik berdiri di depan bangku ke titik duduk, dan geseran akar karakter selama duduk / bangkit */
+export const SITZ = .37; const ss = (u: number) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); }; export const SIT_T = 1.7, RISE_T = 1.45;
+export const sitOff = (t: number) => SITZ * (1 - ss((t - .35) / 1)), riseOff = (t: number) => SITZ * ss((t - .4) / .9);
 export const SIT = (y = .5, z = -.1): Pose => P({ hip: [0, y + .085, z], hipR: [-6, 0, 0], sp: 6, fL: [.13, .0974, z + .47], fR: [-.13, .0974, z + .47], hL: [.13, y + .17, z + .33], hR: [-.13, y + .17, z + .33], eL: [.9, -.1, -.5], eR: [-.9, -.1, -.5], dL: [-.15, -.35, 1], dR: [.15, -.35, 1], nL: [0, -1, -.2], nR: [0, -1, -.2], aL: 1, aR: 1 });
 /* ---- shalat: gerakan ringkas, tenang, dan berurutan ---- */
 const QIYAM = P({ hd: [16, 0, 0], hL: [.03, 1.175, .175], hR: [-.0, 1.2, .205], eL: [.9, -.35, -.25], eR: [-.9, -.35, -.25], dL: [-1, .08, .05], dR: [1, .1, .05], nL: [0, 0, -1], nR: [0, 0, -1], aL: 1, aR: 1, cL: .2, cR: .3, fL: [.11, .0974, 0], fR: [-.11, .0974, 0] });
@@ -31,7 +34,7 @@ export const PRAYER_KEYS = (rakaat = 2): Key[] => {
 };
 export function makeClips(rig: Rig): THREE.AnimationClip[] {
   const C: THREE.AnimationClip[] = []; const add = (n: string, k: Key[], m?: (p: Pose, t: number) => Pose, fps?: number) => C.push(buildClip(rig, n, k, m, fps));
-  add('Diam', seq([0, STAND], [4, STAND]), sway());
+  add('Diam', seq([0, STAND], [8, STAND]), sway(.007));
   add('Shalat', PRAYER_KEYS(2), sway(.001, .22), 10);
   add('ShalatSingkat', PRAYER_KEYS(1), sway(.001, .22), 10);
   add('Doa', seq([0, DUDUK], [1.2, DOA], [6.5, DOA], [.9, USAP(DUDUK, .93)], [.9, USAP(DUDUK, .84)], [1, DUDUK], [.9, TURUN], [1.4, STAND]), sway(.001));
@@ -60,7 +63,9 @@ export function makeClips(rig: Rig): THREE.AnimationClip[] {
   add('Masak', seq([0, STAND], [.9, msk], [6.2, msk], [.9, STAND]), (p, t) => { const k = Math.min(1, Math.max(0, t - .7)) * Math.min(1, Math.max(0, 7.4 - t)); return { ...p, hR: [p.hR[0] + S(t * 7) * .05 * k, p.hR[1] + Math.abs(S(t * 3.5)) * .012 * k, p.hR[2] + S(t * 7 + 1.5) * .035 * k] as V3, hL: [p.hL[0], p.hL[1] + Math.max(0, S(t * 2.3)) * .02 * k, p.hL[2]] as V3 }; });
   /* duduk makan / minum */
   const st = SIT(.455), mk = P({ hL: [.17, .8, .22], dL: [-.9, 0, .4], nL: [0, -1, 0], hR: [-.12, .84, .26], dR: [.2, -.35, .9], nR: [.7, -.5, 0], cR: .8, sp: 12, hd: [16, 0, 0] }, st), sp_ = P({ hR: [-.09, 1.04, .22], dR: [.7, .5, -.1], nR: [.1, .1, -1], cR: .8, sp: 14, hd: [8, 0, 0], eR: [-.9, -.4, -.1] }, mk);
-  add('Duduk', seq([0, st], [4, st]), sway(.001)); add('KeDuduk', seq([0, STAND], [.35, P({ hip: [0, .86, -.1], hipR: [22, 0, 0], sp: 10 })], [.75, st])); add('DariDuduk', seq([0, st], [.4, P({ hip: [0, .66, .02], hipR: [30, 0, 0], sp: 12, fL: st.fL, fR: st.fR }, STAND)], [.75, P({ hip: [0, .985, .12], fL: [.125, .0974, .2], fR: [-.125, .0974, .2] })], [.3, STAND]));
+  add('Duduk', seq([0, st], [4, st]), sway(.001)); /* telapak kaki tetap menapak: akar karakter digeser SITZ selama klip oleh pemanggil (lihat sitOff / riseOff) */
+  add('KeDuduk', seq([0, STAND], [.35, P({ hip: [0, .9, -.07], hipR: [20, 0, 0], sp: 12, hd: [12, 0, 0], hL: [.24, .84, .16], hR: [-.24, .84, .16] })], [.5, P({ hip: [0, .7, .06], hipR: [30, 0, 0], sp: 12, hd: [2, 0, 0], fL: [.127, .0974, .185], fR: [-.127, .0974, .185], hL: [.17, .74, .38], hR: [-.17, .74, .38] })], [.5, P({ sp: 13 }, st)], [.35, st]));
+  add('DariDuduk', seq([0, st], [.4, P({ hip: [0, .56, .08], hipR: [34, 0, 0], sp: 14, hd: [-8, 0, 0], hL: [.15, .66, .34], hR: [-.15, .66, .34] }, st)], [.45, P({ hip: [0, .84, .12], hipR: [18, 0, 0], sp: 9, fL: [.127, .0974, .185], fR: [-.127, .0974, .185], hL: [.23, .84, .3], hR: [-.23, .84, .3] })], [.45, STAND], [.15, STAND]));
   add('Makan', seq([0, st], [.7, mk], ...[0, 1, 2, 3].flatMap(() => [[.6, mk], [.7, sp_], [.35, sp_], [.6, mk]] as [number, Pose][]), [.8, st]));
   const pg = P({ hR: [-.12, .9, .2], dR: [.5, .1, .85], nR: [.85, 0, -.5], cR: .62 }, st), mn = P({ hR: [-.07, 1.04, .2], dR: [.8, .35, .1], nR: [.3, .1, -.9], cR: .62, eR: [-.9, -.5, 0], hd: [-6, 0, 0] }, st);
   add('MinumDuduk', seq([0, pg], [2.4, pg], [.8, mn], [1, mn], [.8, pg], [1.4, pg]), sway(.001)); const pgb = P({ hR: [-.15, 1.16, .27], dR: [.5, .1, .85], nR: [.85, 0, -.5], aR: 1, cR: .62, eR: [-.6, -.8, -.2] }), mnb = P({ hR: [-.045, 1.47, .22], dR: [.8, .3, .3], nR: [.3, .1, -.9], aR: 1, cR: .62, eR: [-.9, -.5, 0], hd: [-6, 0, 0] });
@@ -76,21 +81,19 @@ export function makeClips(rig: Rig): THREE.AnimationClip[] {
   add('Aduk', seq([0, STAND], [.4, mj({ ...kT, hR: [.02, 1.36, .4], dR: [.2, -.8, .3], nR: [.8, -.2, -.4], aR: 1, cR: .9, eR: [-1, .1, 0] })], [1.2, mj({ ...kT, hR: [.02, 1.36, .4], dR: [.2, -.8, .3], nR: [.8, -.2, -.4], aR: 1, cR: .9, eR: [-1, .1, 0] })], [.4, STAND]), (p, t) => t > .3 && t < 1.7 ? { ...p, hR: [p.hR[0] + S(t * 14) * .018, p.hR[1], p.hR[2] + Math.cos(t * 14) * .018] as V3 } : p);
   const beri = P({ sp: 10, hd: [2, 0, 0], hR: [-.06, 1.25, .56], dR: [.35, .05, 1], nR: [.9, .1, 0], aR: 1, cR: .62, eR: [-.5, -.9, -.1] });
   add('Serah', seq([0, STAND], [.55, beri], [.7, beri], [.6, STAND])); add('Terima', seq([0, STAND], [.5, P({ sp: 8, hR: [-.08, 1.2, .52], dR: [.1, .1, 1], nR: [0, 1, 0], aR: 1, cR: .3, eR: [-.5, -.9, -.1] })], [.5, P({ sp: 6, hR: [-.08, 1.18, .46], dR: [.1, .1, 1], nR: [.3, .9, 0], aR: 1, cR: .8, eR: [-.5, -.9, -.1] })], [.6, P({ hR: [-.21, .93, .1], dR: [.1, -1, 0], nR: [.8, 0, -.3], aR: 1, cR: .7, hd: [12, -10, 0] })], [.5, STAND]));
-  add('Ketik', seq([0, STAND], [.5, P({ hd: [26, 0, 0], hL: [.06, 1.2, .3], dL: [-.5, .6, .5], nL: [-.2, .6, -.8], aL: 1, cL: .55, hR: [-.05, 1.2, .29], dR: [.6, .5, .4], nR: [.2, .5, -.8], aR: 1, cR: .6, eL: [.7, -.8, -.1], eR: [-.7, -.8, -.1] })], [4, P({ hd: [26, 0, 0], hL: [.06, 1.2, .3], dL: [-.5, .6, .5], nL: [-.2, .6, -.8], aL: 1, cL: .55, hR: [-.05, 1.2, .29], dR: [.6, .5, .4], nR: [.2, .5, -.8], aR: 1, cR: .6, eL: [.7, -.8, -.1], eR: [-.7, -.8, -.1] })]), (p, t) => t > .5 ? { ...p, hR: [p.hR[0] + S(t * 6) * .008, p.hR[1] + S(t * 11) * .008, p.hR[2]] as V3 } : p);
+  const kt = P({ hd: [26, 0, 0], hL: [.06, 1.2, .3], dL: [-.5, .6, .5], nL: [-.2, .6, -.8], aL: 1, cL: .55, hR: [-.05, 1.2, .29], dR: [.6, .5, .4], nR: [.2, .5, -.8], aR: 1, cR: .6, eL: [.7, -.8, -.1], eR: [-.7, -.8, -.1] }); add('Ketik', seq([0, kt], [3.2, P({ hd: [26, 4, 0] }, kt)], [.6, P({ hd: [4, 14, 0] }, kt)], [1.2, P({ hd: [4, 10, 0] }, kt)], [.7, kt], [1.6, kt]), (p, t) => p.hd[0] > 18 ? { ...p, hR: [p.hR[0] + S(t * W) * .008, p.hR[1] + S(t * W * 2) * .008, p.hR[2]] as V3 } : p);
   /* angkat, bawa, taruh */
   const bw = P({ sp: -4, ...both([.205, 1.06, .33], [-.25, -.1, 1], [-1, .15, 0], [.8, -.5, -.5], .4) }), jk = P({ hip: [0, .6, -.16], hipR: [44, 0, 0], sp: 22, hd: [-14, 0, 0], ...both([.2, .2, .4], [-.2, -.3, 1], [-1, 0, 0], [.8, .2, -.4], .4), fL: [.15, .0974, .06], fR: [-.15, .0974, -.1], pR: [14, 0, 0], tR: -12 });
   add('Angkat', seq([0, STAND], [.6, jk], [.3, jk], [.8, bw])); add('Taruh', seq([0, bw], [.7, jk], [.3, jk], [.7, STAND])); add('Bawa', seq([0, bw], [3, bw]), sway(.002));
-  /* menyapu */
-  const sp1 = (u: number) => P({ hipR: [8, u * 9, 0], sp: 12, tw: u * 10, hd: [18, -u * 8, 0], hL: [.12 + u * .1, 1.16, .26], dL: [-.8, 0, .5], nL: [-.3, 0, -.9], aL: 1, cL: .95, hR: [-.1 + u * .15, .92, .34], dR: [.8, 0, .5], nR: [.3, 0, -.9], aR: 1, cR: .95 });
-  add('Sapu', seq([0, sp1(-1)], [.6, sp1(1)], [.7, sp1(-1)])); add('Kerja', seq([0, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), sp: 14, hd: [22, 0, 0] })], [.5, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), hR: [-.16, 1.08, .36], sp: 14, hd: [22, 0, 0] })], [.5, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), sp: 14, hd: [22, 0, 0] })]));
+  add('Kerja', seq([0, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), sp: 14, hd: [22, 0, 0] })], [.5, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), hR: [-.16, 1.08, .36], sp: 14, hd: [22, 0, 0] })], [.5, P({ ...both([.12, 1.02, .42], [-.4, -.2, 1], [-.6, -.7, 0], [.8, -.4, -.3], .7), sp: 14, hd: [22, 0, 0] })]));
   add('Senang', seq([0, STAND], [.35, P({ hip: [0, .94, 0], hR: [-.24, 1.1, .2], cR: .95 })], [.3, P({ hip: [0, 1.0, 0], hR: [-.26, 1.62, .16], dR: [0, 1, .1], nR: [.6, 0, .6], aR: 1, cR: .98, eR: [-.8, -.4, .1], hd: [-8, 0, 0] })], [.25, P({ hR: [-.24, 1.45, .2], dR: [0, 1, .1], nR: [.6, 0, .6], aR: 1, cR: .98, eR: [-.8, -.6, .1], hd: [-4, 0, 0] })], [.6, P({ hR: [-.25, 1.56, .18], dR: [0, 1, .1], nR: [.6, 0, .6], aR: 1, cR: .98, eR: [-.8, -.6, .1], hd: [-6, 0, 0] })], [.7, STAND]));
   add('Kecewa', seq([0, STAND], [.6, P({ sp: 10, hd: [14, 12, 0], ...both([.3, 1.1, .2], [.5, .1, .8], [0, 1, 0], [.4, -1, -.1], .2) })], [.6, P({ sp: 12, hd: [18, -12, 0], ...both([.31, 1.08, .2], [.5, .1, .8], [0, 1, 0], [.4, -1, -.1], .2) })], [.7, STAND]));
   add('LambaiTinggi', seq([0, STAND], [.5, P({ hR: [-.3, 1.75, .12], dR: [-.2, 1, 0], nR: [0, 0, 1], aR: 1, eR: [-1, -.2, 0], cR: .15 })], [1.6, P({ hR: [-.3, 1.75, .12], dR: [-.2, 1, 0], nR: [0, 0, 1], aR: 1, eR: [-1, -.2, 0], cR: .15 })], [.6, STAND]), (p, t) => t > .4 && t < 2.1 ? { ...p, hR: [p.hR[0] + S(t * 11) * .07, p.hR[1], p.hR[2]] as V3 } : p);
   return C;
 }
 /** Gabungkan kaki dari klip jalan dengan tangan dari klip membawa. */
-export function mergeArms(rig: Rig, legs: THREE.AnimationClip, arms: THREE.AnimationClip, name: string) {
-  const isArm = (n: string) => /^(shoulder|upperarm|forearm|hand|index|middle|ring|pinky|thumb)/.test(n);
+export function mergeArms(rig: Rig, legs: THREE.AnimationClip, arms: THREE.AnimationClip, name: string, side?: 'L' | 'R') {
+  const isArm = (n: string) => /^(shoulder|upperarm|forearm|hand|index|middle|ring|pinky|thumb)/.test(n) && (!side || new RegExp(`_${side}\\.`).test(n));
   const a = arms.tracks.filter(t => isArm(t.name)).map(t => { const c = t.clone(); c.times = new Float32Array([0, legs.duration]) as any; const v = t.values.slice(0, 4); c.values = new Float32Array([...v, ...v]) as any; return c; });
   return new THREE.AnimationClip(name, legs.duration, [...legs.tracks.filter(t => !isArm(t.name)), ...a]);
 }

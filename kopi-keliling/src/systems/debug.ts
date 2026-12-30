@@ -3,3 +3,5 @@ export { SPOTS, interact } from './interaction'; export { answer } from './dialo
 export * as stock from './stock'; export * as rep from './reputation'; export * as wear from './wear'; export * as cater from './catering'; export * as staff from './staff'; export * as mem from './memory'; export * as stats from './stats'; export * as tut from './tutorial'; export { advance } from './time'; export { boxUp, dropBox } from './activities'; export { cartMenu } from './interaction';
 export { NPCS } from '../data/npcs';
 export * as shops from './shops'; export * as orders from './orders'; export * as crew from './crew'; export * as farm from './farm'; export * as reqs from './requests'; export * as eco from './economy'; export * as chat from './chat'; export * as biz from './business'; export { unlocks } from './unlock';
+export { A } from '../engine/assets'; export { makeMoves } from '../engine/moves';
+export * as acts from './activities'; export * as wearSys from './wear';

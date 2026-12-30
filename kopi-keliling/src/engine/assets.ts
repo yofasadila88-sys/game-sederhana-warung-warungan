@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; import { NpcFactory } from './npcMesh'; import { dress } from './materials';
+import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; import { NpcFactory } from './npcMesh'; import { dress } from './materials'; import { makeMoves } from './moves';
 /** Pemuat aset dengan progres nyata (berdasarkan byte yang diterima). */
-export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; }
+export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; clip: (n: string) => THREE.AnimationClip | undefined; }
 export const A = {} as Assets;
 const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, tambahan: 900, kendaraan: 1781, alam: 260, properti: 256, panda: 150 };
 const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan'];
@@ -32,6 +32,7 @@ export async function loadAssets(light: boolean, on: (p: number) => void) {
   A.rig = new Rig(A.skeleton); const base = egi.animations.map(c => { c.tracks = c.tracks.filter(t => !/morph/i.test(t.name)); return c; }); await nap(); const custom = makeClips(A.rig); on(.96); await nap();
   const walk = base.find(c => c.name === 'Walk')!, bw = custom.find(c => c.name === 'Bawa')!, gl = custom.find(c => c.name === 'PegangGelas')!;
   A.clips = [...base, ...custom, mergeArms(A.rig, walk, bw, 'JalanBawa'), mergeArms(A.rig, walk, gl, 'JalanGelas')];
+  /* gerakan keseharian dibuat saat pertama kali dipakai supaya pemuatan tetap ringan */ const lazy = makeMoves(A.rig, walk), idx = new Map(A.clips.map(c => [c.name, c])); A.clip = n => { let c = idx.get(n); if (!c && lazy[n]) { c = lazy[n](A.clip); idx.set(n, c); } return c; };
   A.npc = new NpcFactory(A.m.npc, A.rig, A.skeleton, { anto: A.m.anto }); on(1); await nap();
 }
 /** Ambil salinan properti berdasarkan nama. */

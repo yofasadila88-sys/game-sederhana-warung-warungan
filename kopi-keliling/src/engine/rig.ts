@@ -74,15 +74,23 @@ const keysP = Object.keys(STAND) as (keyof Pose)[];
 export function mixPose(a: Pose, b: Pose, t: number): Pose { const o = {} as any; for (const k of keysP) { const x = a[k] as any, y = b[k] as any; o[k] = typeof x === 'number' ? x + (y - x) * t : [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]; } return o; }
 export const P = (o: Partial<Pose>, base: Pose = STAND): Pose => ({ ...base, ...o });
 export interface Key { t: number; p: Pose; }
-export function sample(keys: Key[], t: number, loop = false): Pose { let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= t) i++; const a = keys[i], b = keys[i + 1] ?? (loop ? keys[0] : a); if (a === b || b.t <= a.t) return a.p; const u = (t - a.t) / (b.t - a.t); return mixPose(a.p, b.p, u * u * (3 - 2 * u)); }
+/** Kurva halus melalui semua pose kunci: gerakan mengalir lewat pose antara tanpa berhenti di tiap kunci, tanpa melampaui pose, dan benar-benar diam bila dua kunci berurutan sama. */
+export function curve(keys: Key[]): (t: number) => Pose {
+  const flat = keys.map(k => keysP.flatMap(n => k.p[n] as any) as number[]), T = keys.map(k => k.t), N = keys.length, W = flat[0].length; const M = flat.map(() => new Array<number>(W).fill(0));
+  for (let i = 1; i < N - 1; i++) { const h0 = T[i] - T[i - 1], h1 = T[i + 1] - T[i]; if (h0 <= 0 || h1 <= 0) continue; for (let c = 0; c < W; c++) { const a = (flat[i][c] - flat[i - 1][c]) / h0, b = (flat[i + 1][c] - flat[i][c]) / h1; if (a * b > 0) { const w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; M[i][c] = (w1 + w2) / (w1 / a + w2 / b); } } }
+  return t => { let i = 0; while (i < N - 2 && T[i + 1] <= t) i++; const h = T[i + 1] - T[i], u = h > 0 ? Math.min(1, Math.max(0, (t - T[i]) / h)) : 1, u2 = u * u, u3 = u2 * u; const a = 2 * u3 - 3 * u2 + 1, b = (u3 - 2 * u2 + u) * h, c = 1 - a, d = (u3 - u2) * h; const A = flat[i], B = flat[i + 1], P0 = M[i], P1 = M[i + 1], o = {} as any; let k = 0; const g = () => { const v = A[k] * a + P0[k] * b + B[k] * c + P1[k] * d; k++; return v; }; for (const n of keysP) o[n] = typeof STAND[n] === 'number' ? g() : [g(), g(), g()]; return o; };
+}
+/** Lengan yang melewati titik kritis (mis. tangan naik ke atas kepala) bisa terpuntir dalam satu bingkai; puntiran itu disebar ke bingkai sekitarnya. */
+function soften(v: Float32Array, n: number, lim: number) { const a = new Q(), b = new Q(), c = new Q(), g = (q: THREE.Quaternion, i: number) => q.fromArray(v, i * 4), bad = new Uint8Array(n); for (let it = 0; it < 90; it++) { let any = false; bad.fill(0); for (let i = 1; i < n; i++) if (g(a, i - 1).angleTo(g(b, i)) > lim) { any = true; for (let j = Math.max(1, i - 3); j <= Math.min(n - 2, i + 2); j++) bad[j] = 1; } if (!any) return; for (let i = 1; i < n - 1; i++) if (bad[i]) { g(a, i - 1).slerp(g(b, i + 1), .5); g(c, i).slerp(a, .6).toArray(v, i * 4); } } for (let i = 1; i < n; i++) if (g(a, i - 1).dot(g(b, i)) < 0) { b.set(-b.x, -b.y, -b.z, -b.w); b.toArray(v, i * 4); } }
 /** Bangun AnimationClip dari pose kunci (dipakai AnimationMixer). mod: gerak halus tambahan per waktu. */
-export function buildClip(rig: Rig, name: string, keys: Key[], mod?: (p: Pose, t: number) => Pose, fps = 14, only?: (bone: string) => boolean): THREE.AnimationClip {
-  const dur = keys[keys.length - 1].t, n = Math.max(2, Math.round(dur * fps) + 1), times = new Float32Array(n), names = rig.names.filter(b => !b.startsWith('eye') && (!only || only(b)));
+export function buildClip(rig: Rig, name: string, keys: Key[], mod?: (p: Pose, t: number) => Pose, fps = 18, only?: (bone: string) => boolean): THREE.AnimationClip {
+  const dur = keys[keys.length - 1].t, at = curve(keys), calm = name.startsWith('Shalat') || name === 'Doa', breath = dur > 2.4 && !name.includes('idur') ? Math.PI * 2 * Math.max(1, Math.round(dur / 3.6)) / dur : 0, n = Math.max(2, Math.round(dur * fps) + 1), times = new Float32Array(n), names = rig.names.filter(b => !b.startsWith('eye') && (!only || only(b)));
   const val: Record<string, Float32Array> = {}; names.forEach(b => val[b] = new Float32Array(n * 4)); const hp = new Float32Array(n * 3); const prev: Solved = {};
   for (let i = 0; i < n; i++) {
-    const t = times[i] = dur * i / (n - 1); let p = sample(keys, t); if (mod) p = mod({ ...p }, t); const { q, hip } = rig.solve(p);
+    const t = times[i] = dur * i / (n - 1); let p = at(t); /* badan dan kepala bergerak sedikit lebih dulu daripada tangan, seperti gerak tubuh asli */ if (!calm) { const q = at(Math.min(dur, t + .045)), r = at(Math.min(dur, t + .09)); p.hd = r.hd; p.sp = q.sp; p.tw = q.tw; } if (breath) { const b = Math.sin(t * breath); p.sh += .9 + b * .9; p.sp -= b * .45; p.hd = [p.hd[0] + b * .4, p.hd[1], p.hd[2]]; } if (mod) p = mod({ ...p }, t); const { q, hip } = rig.solve(p);
     for (const b of names) { const c = q[b]; if (prev[b] && prev[b].dot(c) < 0) c.set(-c.x, -c.y, -c.z, -c.w); prev[b] = c.clone(); c.toArray(val[b], i * 4); } hip.toArray(hp, i * 3);
   }
+  for (const b of names) if (/^(shoulder|upperarm|forearm|hand|thigh|shin)/.test(b)) soften(val[b], n, dur / (n - 1) * 7);
   const tr: THREE.KeyframeTrack[] = names.map(b => new THREE.QuaternionKeyframeTrack(b + '.quaternion', times as any, val[b] as any)); if (!only) tr.push(new THREE.VectorKeyframeTrack('hips.position', times as any, hp as any));
   return new THREE.AnimationClip(name, dur, tr);
 }
