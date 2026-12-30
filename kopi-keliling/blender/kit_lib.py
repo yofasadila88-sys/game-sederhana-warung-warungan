@@ -47,7 +47,7 @@ def lemari(m,x,z,ry,w=1.4,h=1.9,mat='kayu'):
     m.collide(-w/2,-.2,w/2,.18,0,h); m.pop()
 def bendera(m,x,z,h=6.5,y=0): m.cyl(x,y,z,.05,h,'baja',10); m.cyl(x,y,z,.35,.25,'beton',14); m.box(x,y+h-1.0,z-.012,x+1.4,y+h-.52,z+.012,'kain_merah'); m.box(x,y+h-1.48,z-.012,x+1.4,y+h-1.0,z+.012,'kain_putih')
 def ac(m,x,y,z): m.box(x-.45,y,z,x+.45,y+.62,z+.32,'plastik_putih',.02); m.push((x-.1,y+.31,z+.325),(pi/2,0,0)); m.cyl(0,0,0,.24,.01,'baja_gelap',16); m.pop()
-def gedung(k,w,d,H=3.4,lt=1,W='plester_putih',Kd='plester_putih',dado=None,atap='hip',rm='genteng',sign=None,sw=6,sh=.95,kolom=0,cw=None,pintu=2.4,kacaan=False,lantai='tegel_terang',naik=2.6,lis='plester_putih',pj=(.9,2.35),teras=None):
+def gedung(k,w,d,H=3.4,lt=1,W='plester_putih',Kd='plester_putih',dado=None,atap='hip',rm='genteng',sign=None,sw=6,sh=.95,kolom=0,cw=None,pintu=2.4,kacaan=False,lantai='tegel_terang',naik=2.6,lis='plester_putih',pj=(.9,2.35),teras=None,plf='plafon'):
     """gedung satu aula yang bisa dimasuki; lantai atas hanya tampak luar"""
     e,i,g=k.e,k.i,k.g; f=d/2; HT=H*lt; tr=teras or(2.8 if kolom else 1.6); cw=cw or w*.5
     e.box(-w/2-.2,-.05,-f-.2,w/2+.2,Y,f+.2,'beton',.012,mats={'T':'tegel'}); k.F(-w/2-.2,-f-.2,w/2+.2,f+.2,Y); q=cw/2+.6 if kolom else w/2+.2; e.box(-q,-.05,f+.2,q,Y,f+tr,'beton',.012,mats={'T':'tegel'}); k.F(-q,f+.2,q,f+tr,Y); i.box(-w/2+.1,Y-.02,-f+.1,w/2-.1,Y+.006,f-.05,lantai,skip='BNSEW')
@@ -66,7 +66,7 @@ def gedung(k,w,d,H=3.4,lt=1,W='plester_putih',Kd='plester_putih',dado=None,atap=
     for s in(-1,1):
         o=[(-f+d*(j+.5)/nd-.7,-f+d*(j+.5)/nd+.7,1.0,2.3) for j in range(nd)]; wall(e,'z',s*w/2,-f,f,HT+.3,.2,(Kd,W) if s<0 else(W,Kd),o)
         for a0,a1,b0,b1 in o: window(e,'z',s*w/2,a0,a1,b0,b1,.26,'kayu_gelap' if atap=='hip' else 'plastik_putih')
-    e.box(-w/2+.1,H-.05,-f+.1,w/2-.1,H,f-.1,'plafon')
+    e.box(-w/2+.1,H-.05,-f+.1,w/2-.1,H,f-.1,plf)
     if dado:
         for a0,a1 in((-w/2,-pintu/2-.1),(pintu/2+.1,w/2)): e.box(a0,0,f+.1,a1,.55,f+.12,dado)
         for s in(-1,1): e.box(s*w/2+(.1 if s>0 else -.12),0,-f,s*w/2+(.12 if s>0 else -.1),.55,f,dado)

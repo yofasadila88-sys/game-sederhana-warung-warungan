@@ -3,7 +3,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rig } from './rig'; import { tex } from './materials';
 /** Merakit NPC dari potongan npc.glb dan memberi skin ke rig humanoid. Mesh NPC 100% terpisah dari karakter utama. */
-export interface Look { /** karakter utuh ber-rig dari GLB sendiri (bukan rakitan) */ model?: string; fem?: boolean; torso: 'badan_m' | 'badan_bapak' | 'badan_f'; parts: string[]; colors: Record<string, string>; scale?: number; wide?: number; }
+export interface Look { /** karakter utuh ber-rig dari GLB sendiri (bukan rakitan) */ model?: string; fem?: boolean; torso: 'badan_m' | 'badan_bapak' | 'badan_f'; parts: string[]; colors: Record<string, string>; scale?: number; wide?: number; /** benih bentuk wajah: rahang, hidung, bibir, dan alis berbeda tiap orang */ wajah?: string; }
+/** ubah bentuk wajah sedikit menurut benih; kulit kepala dan leher tetap supaya rambut dan kerah pas */
+function muka(g: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, mat: string, benih: string) {
+  let h = 2166136261; for (let i = 0; i < benih.length; i++) h = Math.imul(h ^ benih.charCodeAt(i), 16777619); const r = () => { h = Math.imul(h ^ h >>> 15, 2246822507) + 0x9e3779b9 | 0; return ((h ^ h >>> 13) >>> 0) / 4294967296 * 2 - 1; }; r(); const rahang = r() * .11, pipi = r() * .06, dagu = r() * .009, hid = r() * .011, hidL = r() * .3, bib = r() * .32, bibL = r() * .16, alis = r() * .0045, miring = r() * .005, o = new Float32Array(g.count * 3);
+  for (let i = 0; i < g.count; i++) { let x = g.getX(i), y = g.getY(i), z = g.getZ(i); const bawah = smooth(1.69, 1.605, y) * smooth(1.5, 1.565, y), dpn = smooth(0, .07, z); x *= 1 + rahang * bawah + pipi * Math.exp(-(((y - 1.655) / .026) ** 2)) * dpn; const dg = smooth(1.625, 1.598, y) * smooth(1.53, 1.575, y) * smooth(.03, .09, z); if (mat.startsWith('bibir')) { y = 1.6295 + (y - 1.6295) * (1 + bib); x *= 1 + bibL; } else if (mat === 'rambut_npc' && y > 1.69) y += alis + miring * (Math.abs(x) / .05 - .5); else if (y > 1.63 && y < 1.7 && Math.abs(x) < .026 && z > .1) { const k = (1 - Math.abs(x) / .026) * Math.sin((y - 1.63) / .07 * Math.PI) * smooth(.1, .125, z); z += hid * k; x *= 1 + hidL * k; } y -= dagu * dg; o[i * 3] = x; o[i * 3 + 1] = y; o[i * 3 + 2] = z; }
+  return new THREE.BufferAttribute(o, 3);
+}
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 type W = [string, number][];
 export function skinGeometry(name: string, src: THREE.BufferGeometry, rig: Rig, boneIndex: Record<string, number>) {
@@ -60,7 +66,7 @@ export class NpcFactory {
     // semua warna dipanggang ke vertex color -> 1 draw call per NPC (sarung bertekstur dipisah)
     const plain: THREE.BufferGeometry[] = [], tex_: THREE.BufferGeometry[] = []; const list = [look.torso, look.fem ? 'kepala_f' : 'kepala_m', 'tangan', ...look.parts]; const col = new THREE.Color();
     for (const n of list) for (const { mat, g } of this.part(n)) {
-      const c = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) c.setAttribute(a, g.getAttribute(a)); c.setIndex(g.index);
+      const c = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) c.setAttribute(a, g.getAttribute(a)); c.setIndex(g.index); if (look.wajah && /^(kepala_|aks_kumis|aks_jenggot)/.test(n)) c.setAttribute('position', muka(g.getAttribute('position'), mat, look.wajah));
       if (mat === 'sarung') { tex_.push(c); continue; } if (mat === 'kaca_helm') continue;
       col.set(look.colors[mat] ?? FIX[mat]?.[0] ?? look.colors[mat.replace(/2$/, '')] ?? '#ff00ff'); const N = g.getAttribute('position').count, ca = new Float32Array(N * 3); for (let i = 0; i < N; i++) { ca[i * 3] = col.r; ca[i * 3 + 1] = col.g; ca[i * 3 + 2] = col.b; } c.setAttribute('color', new THREE.BufferAttribute(ca, 3)); plain.push(c);
     }

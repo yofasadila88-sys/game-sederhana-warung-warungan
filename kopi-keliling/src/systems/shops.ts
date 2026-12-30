@@ -1,4 +1,4 @@
-import { lvOk, D, mut } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { ITEM } from '../data/items'; import { on } from './ctx'; import { tierNo } from './reputation'; import { news } from './time'; import { isOpen } from './hours'; import '../data/niaga';
+import { lvOk, D, mut } from '../state/store'; import { tr, type T3 } from '../data/i18n'; import { ITEM } from '../data/items'; import { on } from './ctx'; import { tierNo } from './reputation'; import { news } from './time'; import { idxItem } from './pasar'; import { isOpen } from './hours'; import '../data/niaga';
 /** Toko-toko di kampung: masing-masing punya barang, stok, harga, dan nilai sendiri. Harga bergerak pelan mengikuti stok dan keadaan pasar. */
 export interface ShopDef { id: string; npc: string; hours: string; name: T3; note: T3; lvl: number; /** barang: [pengali harga dasar, stok penuh] */ k: Record<string, [number, number]>; online: boolean; r: number; /** belanjaan kecil langsung masuk tas */ bag?: boolean; }
 export const SHOPS: Record<string, ShopDef> = {
@@ -38,7 +38,7 @@ export const shopOpen = (id: string) => !SHOPS[id].hours || isOpen(SHOPS[id].hou
 export const loyal = (id: string) => Math.max(id === 'koh' && tierNo() >= 4 ? .08 : 0, (D().rel[SHOPS[id].npc] ?? 20) >= 60 ? .03 : 0);
 /** diskon borongan Mas Adie menurut jumlah kemasan sekali beli */
 export const BULK: [number, number][] = [[4, .06], [8, .1], [14, .15]]; export const bulk = (id: string, n: number) => id !== 'adie' ? 0 : BULK.reduce((a, [m, p]) => n >= m ? p : a, 0);
-export const listPrice = (shop: string, item: string) => { const q = SHOPS[shop].k[item]; return q ? r100(ITEM[item].price * q[0] * shopSt(shop).p[item] * D().eco * (1 - loyal(shop))) : 0; };
+export const listPrice = (shop: string, item: string) => { const q = SHOPS[shop].k[item]; return q ? r100(ITEM[item].price * q[0] * shopSt(shop).p[item] * D().eco * idxItem(item) * (1 - loyal(shop))) : 0; };
 export const stockOf = (shop: string, item: string) => shopSt(shop).s[item] ?? 0;
 export const packs = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a + b, 0);
 export const cartTotal = (shop: string, c: Record<string, number>) => r100(Object.entries(c).reduce((a, [i, n]) => a + listPrice(shop, i) * n, 0) * (1 - bulk(shop, packs(c))));

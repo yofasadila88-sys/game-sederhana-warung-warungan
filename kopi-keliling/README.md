@@ -85,6 +85,21 @@ Setiap sistem punya satu berkas di `src/systems/`:
 - `economy.ts`: menu, laporan per produk, dan pinjaman (paling tinggi Rp2.000.000).
 - `unlock.ts`: daftar fitur terkunci beserta syaratnya.
 
+## Bank, pinjaman, dan harga
+
+| Berkas | Isi |
+| --- | --- |
+| `src/data/bank.ts` | Lima bank: produk, bunga, tenor, dan batas pinjaman |
+| `src/data/letakbank.ts` | Letak cabang dan ATM di tiap wilayah |
+| `src/data/pegawaibank.ts` | Teller, petugas layanan, dan satpam |
+| `src/systems/bank.ts` | Rekening, transfer, penilaian kredit, cicilan, denda, dan penarikan jaminan |
+| `src/systems/aset.ts` | Nilai harta, jual kembali, dan jaminan |
+| `src/systems/pasar.ts` | Indeks harga harian, kabar pasar, dan pesaing |
+| `src/ui/BankP.tsx`, `src/ui/phone/bank.tsx` | Layar ATM, loket, dan aplikasi HP |
+| `blender/kit_bank.py` | Gedung bank dan bilik ATM (`build_kit.py kit4` dan `atm`) |
+
+`d.money` adalah uang tunai; `dana(d)` menjumlahkan tunai dan rekening. Pembelian besar memakai `bukaTawar()` supaya bisa tunai atau kredit.
+
 ## Versi PC, Android, tablet, dan website
 
 Satu kode gim, tiga kemasan. Hasilnya masuk ke folder `rilis/` (tidak ikut di-commit).

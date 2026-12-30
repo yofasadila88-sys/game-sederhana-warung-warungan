@@ -1,4 +1,4 @@
-"""Bangunan kota, desa, niaga, dan industri. python build_kit.py kit1|kit2|kit3"""
+"""Bangunan kota, desa, niaga, dan industri. python build_kit.py kit1|kit2|kit3|kit4|atm"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit_lib import *
 # ---------------------------------------------------------------- pemerintahan dan layanan
@@ -114,14 +114,17 @@ def kioskaki(id_,sign,kanopi,isi):
     [bottle(i,-1+.16*j,.9,-.25,['minyak','susu','kopi_cair','cabai'][j%4],.9) for j in range(6)]; k.P('staf0',0,0,-.95,0); k.P('beli',0,0,1.0,pi); k.P('antre0',.0,0,1.8,pi); k.done(-1.7,-.8,1.7,1.2)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_niaga.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_industri.py')).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_bank.py')).read())
 if __name__=='__main__':
     reset(); mode=sys.argv[1]
     if mode=='kit1':
-        bupati(); kecamatan(); bank(); rs(); rs('puskesmas',13,9,1,'sign_puskesmas','panel_teal'); kampus(); stasiun(); terminal(); spbu(); airmancur(); tugu(); gapura('gapura_desa','sign_gapura_desa'); gapura('gapura_kota','sign_gapura_kota',13); jembatan(); tower(); gazebo()
+        bupati(); kecamatan(); rs(); rs('puskesmas',13,9,1,'sign_puskesmas','panel_teal'); kampus(); stasiun(); terminal(); spbu(); airmancur(); tugu(); gapura('gapura_desa','sign_gapura_desa'); gapura('gapura_kota','sign_gapura_kota',13); jembatan(); tower(); gazebo()
         kantor('polres',14,9.5,'plester_krem','genteng_tua','sign_polres','cat_cokelat'); kantor('polsek',12,8.5,'plester_krem','genteng_tua','sign_polsek','cat_cokelat'); kantor('koramil',11,8,'plester_hijau','genteng_hijau','sign_koramil','cat_hijau_tua')
         rumah('rmh1',8,8,'plester_krem','gable','genteng'); rumah('rmh2',8.5,8.4,'plester_biru','hip','genteng_tua'); rumah('rmh3',7.6,7.8,'plester_putih','hip','genteng'); rumah('rmh4',7.4,7.6,'plester_oranye','gable','genteng_tua')
         kioskaki('kios_roti','sign_kaki1','kanopi_merah',0); kioskaki('kios_buah','sign_kaki2','kanopi_hijau',9)
     elif mode=='kit2': niaga()
     elif mode=='kit3': industri()
+    elif mode=='kit4': [bankb(b) for b in MB]; [bankb(b,False) for b in('bri','mandiri','bca')]
+    elif mode=='atm': [bilik(b) for b in MB]
     ob=[o for o in OBJ if not o.name.startswith(('kaca_',))]; ao=[o for o in ob if o.name.startswith(('ext_','int_'))]
-    bake_ao(ao,mode,2048,1.8,10); export(mode,OBJ); json.dump(DATA,open(os.path.join(ROOT,'blender','data_'+mode+'.json'),'w')); print({n:len(v['colliders']) for n,v in DATA.items()})
+    bake_ao(ao,mode,512 if mode=='atm' else 2048,1.8,10); export(mode,OBJ); json.dump(DATA,open(os.path.join(ROOT,'blender','data_'+mode+'.json'),'w')); print({n:len(v['colliders']) for n,v in DATA.items()})

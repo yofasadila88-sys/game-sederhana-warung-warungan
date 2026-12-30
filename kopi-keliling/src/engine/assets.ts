@@ -5,8 +5,8 @@ import { Rig } from './rig'; import { makeClips, mergeArms } from './clips'; imp
 /** Pemuat aset dengan progres nyata (berdasarkan byte yang diterima). */
 export interface Assets { egi: THREE.Group; skeleton: THREE.Skeleton; bind: THREE.Matrix4; face: THREE.SkinnedMesh | null; rig: Rig; clips: THREE.AnimationClip[]; npc: NpcFactory; m: Record<string, THREE.Group>; clip: (n: string) => THREE.AnimationClip | undefined; }
 export const A = {} as Assets;
-const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, tambahan: 900, timur: 2900, bangun: 99, kendaraan: 1781, crf: 700, alam: 260, properti: 256, panda: 150 };
-const AO = ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan', 'timur', 'bangun'];
+const SIZE: Record<string, number> = { egi: 2902, egi_ringan: 2015, npc: 760, anto: 763, kontrakan: 833, masjid: 380, toko: 1949, bengkel: 197, warga: 733, rumahku: 500, tambahan: 900, timur: 2900, bangun: 99, atm: 123, kendaraan: 1781, crf: 700, alam: 260, properti: 256, panda: 150 };
+const AO = ['atm', 'kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', 'tambahan', 'timur', 'bangun'];
 /** build "halaman": model dikemas {"b64":"..."} untuk hosting yang tidak melayani .glb */
 const PAGE = import.meta.env.MODE === 'halaman';
 const url = (n: string) => `${import.meta.env.BASE_URL}models/${n}.${PAGE ? 'json' : 'glb'}`;
@@ -21,7 +21,7 @@ async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<
 }
 let L0: GLTFLoader; let barat: Promise<void> | null = null;
 /** kawasan bisnis dimuat di latar setelah gim jalan, supaya layar muat awal tetap cepat */
-export function loadBarat() { return barat ??= (async () => { for (const n of ['barat', 'barat2', 'isi', 'mobil']) { const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, n.startsWith('barat') ? 'ao_' + n : undefined); await nap(); A.m[n] = g.scene as THREE.Group; } })().catch(e => { barat = null; throw e; }); }
+export function loadBarat() { return barat ??= (async () => { for (const n of ['barat', 'barat2', 'isi', 'mobil', 'kit4']) { const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, n.startsWith('barat') || n === 'kit4' ? 'ao_' + n : undefined); await nap(); A.m[n] = g.scene as THREE.Group; } })().catch(e => { barat = null; throw e; }); }
 /** bangunan kota, industri, dan desa: dimuat saat pertama kali bepergian */ let kit: Promise<void> | null = null;
 export function loadKit(on: (p: number) => void = () => { }) { return kit ??= (async () => { await loadBarat(); let n = 0; for (const k of ['kit1', 'kit2', 'kit3']) { const b = await fetchBuf(k, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, 'ao_' + k); A.m[k] = g.scene as THREE.Group; on(++n / 3); await nap(); } })().catch(e => { kit = null; throw e; }); }
 export async function loadAssets(light: boolean, on: (p: number) => void) {

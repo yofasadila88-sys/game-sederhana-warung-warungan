@@ -1,10 +1,11 @@
+import { RUANGB, fisikBank, pasangBank } from './bankkampung';
 import * as THREE from 'three';
 import { A, loadBarat } from '../engine/assets'; import { addBox, boxes, ROOMS, type Box } from '../engine/collision'; import { buildNav } from '../engine/nav'; import { material, TERANG } from '../engine/materials'; import { make } from '../engine/signs'; import { layarKaraoke, papanUsaha, spanduk, type Lirik } from '../engine/merek'; import { PT, pt, type Seat } from './village'; import { damp } from '../engine/char'; import { G } from '../systems/ctx'; import world from '../data/world.json';
 /** Kawasan bisnis di barat jalan raya: gedung, pintu otomatis, lalu lintas, isi ruko, dan layar karaoke. Modelnya dimuat di latar. */
 type V3 = [number, number, number]; interface Isi { colliders: number[][]; points: Record<string, [number, number, number, number]>; }
 const ISI = (world as unknown as { isi: Record<string, Isi> }).isi;
 /** gedung: titik tengah, jari-jari isi terlihat, dan batas ruangannya */
-export const GEDUNG: Record<string, { c: [number, number]; r: number[]; ceil: number }> = { alfa: { c: [-63, -12.7], r: [-68.4, -17.4, -57.6, -8.1], ceil: 3.6 }, indo: { c: [-76.5, -12.7], r: [-81.9, -17.4, -71.1, -8.1], ceil: 3.6 }, super: { c: [-96, -15], r: [-106.9, -21.9, -85.1, -8.1], ceil: 4.7 }, karaoke: { c: [-119.5, -13], r: [-129.4, -21.9, -109.6, -8.1], ceil: 3.8 }, warteg: { c: [-61, 22.5], r: [-64.9, 19.1, -57.1, 25.9], ceil: 3.2 }, kafe: { c: [-71, 23.5], r: [-75.4, 19.1, -66.6, 27.9], ceil: 3.5 }, roti: { c: [-81, 23], r: [-84.7, 19.1, -77.3, 26.9], ceil: 3.4 }, ruko: { c: [-103, 23.5], r: [], ceil: 3.4 } };
+export const GEDUNG: Record<string, { c: [number, number]; r: number[]; ceil: number }> = { alfa: { c: [-63, -12.7], r: [-68.4, -17.4, -57.6, -8.1], ceil: 3.6 }, indo: { c: [-76.5, -12.7], r: [-81.9, -17.4, -71.1, -8.1], ceil: 3.6 }, super: { c: [-96, -15], r: [-106.9, -21.9, -85.1, -8.1], ceil: 4.7 }, karaoke: { c: [-119.5, -13], r: [-129.4, -21.9, -109.6, -8.1], ceil: 3.8 }, warteg: { c: [-61, 22.5], r: [-64.9, 19.1, -57.1, 25.9], ceil: 3.2 }, kafe: { c: [-71, 23.5], r: [-75.4, 19.1, -66.6, 27.9], ceil: 3.5 }, roti: { c: [-81, 23], r: [-84.7, 19.1, -77.3, 26.9], ceil: 3.4 }, ruko: { c: [-103, 23.5], r: [], ceil: 3.4 }, ...RUANGB };
 export const UNIT = ['ruko2', 'ruko3', 'ruko4', 'ruko5', 'lapakb0', 'lapakb1']; const T = new THREE.Vector3();
 const WARNA = ['#d9dce0', '#1d1f23', '#8f1a1f', '#23477c', '#f3f3ef', '#6e7277', '#b98a2f', '#2e5b46'];
 interface Mobil { o: THREE.Object3D; z: number; v: number; vm: number; dir: 1 | -1; len: number; box: Box; roda: THREE.Object3D[]; }
@@ -15,9 +16,9 @@ export class Barat {
     this.group.name = 'kawasan'; this.group.visible = false; scene.add(this.group, this.jauh);
     for (const n in GEDUNG) if (GEDUNG[n].r.length) ROOMS.push({ id: 'k_' + n, b: GEDUNG[n].r, ceil: GEDUNG[n].ceil }); for (let k = 0; k < 6; k++) ROOMS.push({ id: 'k_ruko' + k, b: [-92.9 - 5 * k, 19.1, -88.1 - 5 * k, 27.1], ceil: 3.4 });
     // tempat duduk kawasan: dipakai pelanggan dan Egi, tidak dipakai warga yang sekadar bersantai
-    for (const n in PT) if (/_duduk\d|kar_sofa|halte\d/.test(n)) { const p = PT[n]; G.vil.seats.push({ x: p[0], z: p[2], y: 0, ry: p[3], used: null, kind: 'kawasan', id: n }); }
+    for (const n in PT) if (/_duduk\d|_cs\d|_tamu\d_\d|kar_sofa|halte\d/.test(n)) { const p = PT[n]; G.vil.seats.push({ x: p[0], z: p[2], y: 0, ry: p[3], used: null, kind: 'kawasan', id: n }); }
     for (const [, , x, z, ry] of PARKIR) { const c = Math.abs(Math.sin(ry)) > .5; addBox({ x0: x - (c ? 2 : .8), x1: x + (c ? 2 : .8), z0: z - (c ? .8 : 2), z1: z + (c ? .8 : 2), y0: 0, y1: 1.25 }); } for (const [, x, z] of MOTOR) addBox({ x0: x - .3, x1: x + .3, z0: z - .85, z1: z + .85, y0: 0, y1: 1.1 });
-    for (let k = 0; k < 6; k++) { const p = pt(`ruko${k}_pusat`); this.gulung.push({ o: new THREE.Object3D(), k: 0, want: 0, y: .15, n: 'ruko' + k, box: addBox({ x0: p[0] - 2.1, x1: p[0] + 2.1, z0: 18.95, z1: 19.15, y0: 0, y1: 2.9, soft: true, id: 'gulung' }) }); } buildNav();
+    for (let k = 0; k < 6; k++) { const p = pt(`ruko${k}_pusat`); this.gulung.push({ o: new THREE.Object3D(), k: 0, want: 0, y: .15, n: 'ruko' + k, box: addBox({ x0: p[0] - 2.1, x1: p[0] + 2.1, z0: 18.95, z1: 19.15, y0: 0, y1: 2.9, soft: true, id: 'gulung' }) }); } fisikBank(); pasangBank('atm', G.vil.group); buildNav();
   }
   seat(id: string): Seat { return G.vil.seats.find(s => s.id === id)!; }
   async muat() {
@@ -30,6 +31,7 @@ export class Barat {
       if (n.startsWith('door_')) { const id = n, x = o.position.x, z = o.position.z, s = z > 10 ? -1 : 1, w = id === 'door_kafe' || id === 'door_roti' ? 1.14 : 1.05, xa = Math.min(x, x + s * w); G.vil.doors.push({ id, o, open: 0, want: false, base: o.rotation.y, arah: 1.62, auto: 0, x: x + s * w / 2, z, box: addBox({ x0: xa, x1: xa + w, z0: z - .06, z1: z + .06, y0: .15, y1: 2.3, soft: true, id }) }); }
     }
     for (const o of g.children) if (o.userData.gr) { const q = this.geser.find(x => x.n === o.userData.gr)!; q.R = o; q.r0.copy(o.position); peta[q.n].push(o); }
+    pasangBank('kit4', g, (ref, o, b) => { if (b === 'ext') return; if (b !== 'kaca') this.terangi(o); (peta[ref] ??= []).push(o); });
     for (const n in peta) this.dalam.push({ n, o: peta[n] }); this.kendaraan(); this.papanUnit(); g.updateMatrixWorld(true); this.siap = true; for (const u of UNIT) { const w = this.isi[u]; if (w) { const k = w.k; delete this.isi[u]; this.pasang(u, k); } } for (const f of this.tunggu.splice(0)) f();
   }
   /** bahan di dalam ruangan punya salinan yang ikut terang oleh lampu ruangan, tanpa menambah lampu sungguhan */
@@ -78,5 +80,5 @@ export class Barat {
   private nl = -1; private sm: Record<string, THREE.MeshStandardMaterial> = {}; onPintu: (n: string, jarak: number) => void = () => { };
 }
 /** kendaraan parkir: jenis, warna, x, z, arah */
-const PARKIR: [string, number, number, number, number][] = [['mobil_mpv', 4, -61.95, -3.9, 0], ['mobil_kecil', 2, -72.75, -3.9, Math.PI], ['mobil_sedan', 1, -94.35, -3.9, 0], ['mobil_mpv', 0, -97.05, -3.9, Math.PI], ['mobil_kecil', 3, -102.45, -3.9, 0], ['mobil_mpv', 1, -113.25, -3.9, Math.PI], ['mobil_sedan', 4, -124.05, -3.9, 0], ['mobil_kecil', 6, -88.95, -3.9, 0], ['mobil_mpv', 7, -64.65, 14.9, 0], ['mobil_kecil', 4, -78.15, 14.9, Math.PI], ['mobil_bak', 4, -97.05, 14.9, 0], ['mobil_mpv', 3, -113.25, 14.9, Math.PI]];
-const MOTOR: [number, number, number, number][] = [[2, -66.6, -5.6, 0], [1, -67.5, -5.6, .1], [3, -70.9, -5.6, 0], [4, -79.4, -5.6, 0], [5, -80.3, -5.6, -.1], [2, -58.6, 16.3, Math.PI], [1, -59.5, 16.3, Math.PI], [0, -74.6, 16.3, Math.PI], [6, -86.4, 16.3, Math.PI], [1, -117.3, -5.6, 0], [2, -118.2, -5.6, .05]]; void T; export type { V3 };
+const PARKIR: [string, number, number, number, number][] = [['mobil_mpv', 4, -61.95, -3.9, 0], ['mobil_kecil', 2, -72.75, -3.9, Math.PI], ['mobil_sedan', 1, -94.35, -3.9, 0], ['mobil_mpv', 0, -97.05, -3.9, Math.PI], ['mobil_kecil', 3, -102.45, -3.9, 0], ['mobil_mpv', 1, -113.25, -3.9, Math.PI], ['mobil_sedan', 4, -124.05, -3.9, 0], ['mobil_kecil', 6, -88.95, -3.9, 0], ['mobil_mpv', 7, -64.65, 14.9, 0], ['mobil_kecil', 4, -78.15, 14.9, Math.PI], ['mobil_bak', 4, -97.05, 14.9, 0], ['mobil_mpv', 3, -113.25, 14.9, Math.PI], ['mobil_sedan', 3, -134.85, -3.9, 0], ['mobil_kecil', 5, -153.75, -3.9, Math.PI], ['mobil_mpv', 4, -148.35, 14.9, 0]];
+const MOTOR: [number, number, number, number][] = [[2, -66.6, -5.6, 0], [1, -67.5, -5.6, .1], [3, -70.9, -5.6, 0], [4, -79.4, -5.6, 0], [5, -80.3, -5.6, -.1], [2, -58.6, 16.3, Math.PI], [1, -59.5, 16.3, Math.PI], [0, -74.6, 16.3, Math.PI], [6, -86.4, 16.3, Math.PI], [1, -117.3, -5.6, 0], [2, -118.2, -5.6, .05], [1, -143.2, -5.5, 0], [4, -147.4, -5.5, .05]]; void T; export type { V3 };
