@@ -1,6 +1,6 @@
 import * as THREE from 'three'; import { G, on, emit } from './ctx'; import { S, D, put, mut, toast, type Own } from '../state/store'; import { tr, rp, type T3 } from '../data/i18n'; import { MODEL, MDL, isMotor, namaM, bagian, spek, type Merek, type Mod } from '../data/armada'; import { HALAMAN, MOBILK, MOTORK } from '../data/wilayahbaru'; import { pajang } from '../world/armada'; import { PT, pt } from '../world/village'; import { bukaTawar } from './bank'; import { idx } from './pasar'; import { money, xp, rel } from './economy'; import { say, ask } from './dialogue'; import { scene, wait } from './script'; import { sfx } from '../engine/audio'; import { floorY, type Box } from '../engine/collision'; import { aktif, aktifkan, bayDekat, hargaBekas, rakitUlang, segarkanGarasi, tambahKendaraan, tangki, catatAktif } from './garasi'; import { SPOTS } from './interaction'; import { isOpen, closedMsg } from './hours'; import { terjamin } from './aset'; import { disini } from './pergi'; import { news } from './time';
 /** Dealer, bengkel resmi, modifikasi, dan jual beli kendaraan bekas di Kawasan Otomotif. */
-type Opsi = [T3, () => Promise<unknown>];
+export type Opsi = [T3, () => Promise<unknown>];
 /* ---------- unit pajangan ---------- */
 export interface Unit { m: string; c: string; x: number; z: number; toko: string; r: number } export const UNIT: Unit[] = [];
 const dari = (k: string, j: 'mobil' | 'motor') => MODEL.filter(m => m.m === k && m.j === j).map(m => m.id);
@@ -14,7 +14,7 @@ export const unitDekat = (r = 1.5): Unit | null => { if (G.wil?.aktif !== 'otomo
 const tokoBuka = (t: string) => { if (isOpen(t)) return true; toast(closedMsg(t), 'info'); sfx('salah'); return false; };
 SPOTS.push({ id: 'unit', icon: 'cart', label: () => { const u = unitDekat(), n = u ? namaM(u.m) : ''; return [`Lihat ${n}`, `Tingali ${n}`, `View ${n}`]; }, pos: () => { const u = unitDekat(), p = G.player.pos; if (!u) return [0, -99, 0]; const s = spek(u.m); return [Math.max(u.x - s.width, Math.min(u.x + s.width, p.x)), floorY(p.x, p.z) + 1.15, Math.max(u.z - s.len[1], Math.min(u.z + s.len[1], p.z))]; }, r: 1.6, far: 3, when: () => !D().carrying && !!unitDekat(), run: () => { const u = unitDekat(); if (u && tokoBuka(u.toko)) { sfx('buka'); put({ panel: 'unit', kw: { n: u.m, k: u.c } }); } } });
 /* ---------- beli ---------- */
-export const hargaUnit = (m: string) => Math.round(MDL[m].rp * idx('kendaraan') / 1e5) * 1e5; export const tokoUnit = (m: string) => MDL[m].m === 'gemati' || MDL[m].j === 'angkot' && false ? 'gemati' : `${isMotor(m) ? 'dm_' : 'dl_'}${MDL[m].m}`;
+export const hargaUnit = (m: string) => Math.round(MDL[m].rp * idx('kendaraan') / 1e5) * 1e5; export const tokoUnit = (m: string) => MDL[m].m === 'gemati' || ['angkot', 'taksi', 'hiace'].includes(m) ? 'gemati' : `${isMotor(m) ? 'dm_' : 'dl_'}${MDL[m].m}`;
 const sales = (t: string) => t === 'gemati' ? 'gt_ratna' : (t.startsWith('dm_') ? 'on_' : 'om_') + t.slice(3);
 /** tempat serah terima: petak kosong terdekat dari toko */
 function serah(m: string): [number, number, number] { const t = tokoUnit(m), p = PT[t + '_pintu'] ?? PT.gemati_pintu, b = bayDekat(m, p[0], p[2], 130); return b ? [b.x, b.z, b.ry] : [p[0] + 4, p[2] > 0 ? 3.2 : -3.2, p[2] > 0 ? -Math.PI / 2 : Math.PI / 2]; }
