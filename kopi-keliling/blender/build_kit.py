@@ -116,6 +116,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_niaga.py'
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_industri.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_bank.py')).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_otomotif.py')).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit_alam.py')).read())
 if __name__=='__main__':
     reset(); mode=sys.argv[1]
     if mode=='kit1':
@@ -127,6 +128,9 @@ if __name__=='__main__':
     elif mode=='kit3': industri()
     elif mode=='kit4': [bankb(b) for b in MB]; [bankb(b,False) for b in('bri','mandiri','bca')]
     elif mode=='kit5': otomotif()
+    elif mode=='kit6': wisata6()
+    elif mode=='kit7': pantai7()
+    elif mode=='makam': makam8()
     elif mode=='atm': [bilik(b) for b in MB]
     ob=[o for o in OBJ if not o.name.startswith(('kaca_',))]; ao=[o for o in ob if o.name.startswith(('ext_','int_'))]
-    bake_ao(ao,mode,512 if mode=='atm' else 2048,1.8,10); export(mode,OBJ); json.dump(DATA,open(os.path.join(ROOT,'blender','data_'+mode+'.json'),'w')); print({n:len(v['colliders']) for n,v in DATA.items()})
+    bake_ao(ao,mode,512 if mode=='atm' else 1024 if mode=='makam' else 2048,1.8,10); export(mode,OBJ); json.dump(DATA,open(os.path.join(ROOT,'blender','data_'+mode+'.json'),'w')); print({n:len(v['colliders']) for n,v in DATA.items()})
