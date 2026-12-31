@@ -23,7 +23,7 @@ export function move(id: string, from: Place, to: Place) { const n = Math.min(at
 export function takeOut(id: string, from: Place, n: number) { mut(d => set(d, from, id, at(from, id) - n)); }
 /* ---------- kedaluwarsa ---------- */
 /** umur simpan (hari); dua kali lebih lama bila ada kulkas */
-export const LIFE: Record<string, number> = { susu: 4, bahan: 5, roti: 3, nasi: 1, rotijual: 3, jambu: 4, rambutan: 4, durian: 5, alpukat: 6, pete: 6, sayur: 3, ayam: 2, telur: 10, nila: 2, lele: 2, mas: 2, gurame: 2, ikangoreng: 2 }; const life = (id: string) => LIFE[id] * (up('kulkas') ? 2 : 1);
+export const LIFE: Record<string, number> = { susu: 4, bahan: 5, roti: 3, nasi: 1, rotijual: 3, jambu: 4, rambutan: 4, durian: 5, alpukat: 6, pete: 6, sayur: 3, ayam: 2, telur: 10, nila: 2, lele: 2, mas: 2, gurame: 2, kembung: 2, tongkol: 2, kakap: 2, kerapuikan: 2, ikangoreng: 2 }; const life = (id: string) => LIFE[id] * (up('kulkas') ? 2 : 1);
 /** cocokkan catatan tanggal beli dengan jumlah barang: yang terpakai selalu yang paling lama */
 function sync() { const d = D(); for (const id in LIFE) { const n = haveAll(id), l = (d.lots[id] ?? []).map(x => ({ ...x })); let s = l.reduce((a, x) => a + x.q, 0); while (l.length && s > n + .001) { const q = Math.min(l[0].q, s - n); l[0].q -= q; s -= q; if (l[0].q <= .001) l.shift(); } if (n > s + .001) l.push({ q: n - s, b: d.day }); if (l.length) d.lots[id] = l; else delete d.lots[id]; } }
 /** sisa hari untuk kemasan tertua, atau null bila tidak bisa basi */
