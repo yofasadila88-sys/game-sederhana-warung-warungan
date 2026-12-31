@@ -21,4 +21,5 @@ for (const n of ['kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku', '
 { const j = JSON.parse(fs.readFileSync('blender/data_rumahku.json')); W.groups.rumahku = { colliders: j.colliders, floors: j.floors }; }
 W.isi = JSON.parse(fs.readFileSync('blender/data_isi.json'));
 { const r = v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : Array.isArray(v) ? v.map(r) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r(b)])) : v; fs.writeFileSync('src/data/kit.json', JSON.stringify(r(Object.assign({}, ...["kit1", "kit2", "kit3", "kit4", "atm"].map(k => JSON.parse(fs.readFileSync(`blender/data_${k}.json`))))))); }
+fs.copyFileSync('blender/data_armada.json', 'src/data/armada.json');
 fs.writeFileSync('src/data/world.json', JSON.stringify(W));

@@ -24,6 +24,8 @@ async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<
 let L0: GLTFLoader; let barat: Promise<void> | null = null;
 /** kawasan bisnis dimuat di latar setelah gim jalan, supaya layar muat awal tetap cepat */
 export function loadBarat() { return barat ??= (async () => { for (const n of ['barat', 'barat2', 'isi', 'mobil', 'kit4']) { const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, n.startsWith('barat') || n === 'kit4' ? 'ao_' + n : undefined); await nap(); A.m[n] = g.scene as THREE.Group; } })().catch(e => { barat = null; throw e; }); }
+/** satu pustaka model, dimuat sekali saat dibutuhkan */ const libs: Record<string, Promise<void>> = {}; export const punya = (n: string) => !!A.m?.[n];
+export function loadLib(n: string, ao?: string) { return libs[n] ??= (async () => { if (A.m[n]) return; const b = await fetchBuf(n, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, ao); A.m[n] = g.scene as THREE.Group; await nap(); })().catch(e => { delete libs[n]; throw e; }); }
 /** bangunan kota, industri, dan desa: dimuat saat pertama kali bepergian */ let kit: Promise<void> | null = null;
 export function loadKit(on: (p: number) => void = () => { }) { return kit ??= (async () => { await loadBarat(); let n = 0; for (const k of ['kit1', 'kit2', 'kit3']) { const b = await fetchBuf(k, () => { }), g = await L0.parseAsync(b, ''); dress(g.scene, 'ao_' + k); A.m[k] = g.scene as THREE.Group; on(++n / 3); await nap(); } })().catch(e => { kit = null; throw e; }); }
 export async function loadAssets(light: boolean, on: (p: number) => void) {
