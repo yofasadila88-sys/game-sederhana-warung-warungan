@@ -10,7 +10,7 @@ def bilik(b):
     k=K('atm_'+b); e,i,g=k.e,k.i,k.g; c,c2=MB[b]; w,d,h=1.9,1.8,2.55
     e.box(-w/2-.08,-.05,-d/2-.08,w/2+.08,Y,d/2+.35,'granit',.012); k.F(-w/2-.08,-d/2-.08,w/2+.08,d/2+.35,Y); e.push((0,Y,0)); e.box(-w/2,0,-d/2,w/2,h,-d/2+.1,'panel_putih',.01,True)
     for s in(-1,1): e.box(s*w/2-(0.1 if s>0 else 0),0,-d/2,s*w/2+(0 if s>0 else .1),h,-d/2+.5,'panel_putih',.01); e.box(s*w/2-(0.1 if s>0 else 0),0,d/2-.14,s*w/2+(0 if s>0 else .1),h,d/2,c,.01); g.box(s*(w/2-.05)-.01,.1,-d/2+.5,s*(w/2-.05)+.01,h-.1,d/2-.14,'kaca'); e.box(s*(w/2-.05)-.03,0,-d/2+.5,s*(w/2-.05)+.03,.1,d/2-.14,'baja'); e.collide(s*w/2-.06,-d/2,s*w/2+.06,d/2,0,h)
-    e.box(-w/2-.12,h,-d/2-.05,w/2+.12,h+.6,d/2+.2,c,.03); e.sign(-w/2-.1,h+.03,d/2+.205,w/2+.1,h+.57,'papan_atm_'+b); [e.push((0,0,0),(0,r,0)) or e.sign(-d/2+.05,h+.03,w/2+.125,d/2-.02,h+.57,'papan_atm_'+b) or e.pop() for r in(pi/2,-pi/2)]
+    e.box(-w/2-.12,h,-d/2-.05,w/2+.12,h+.6,d/2+.2,c,.03); e.sign(-w/2-.1,h+.03,d/2+.205,w/2+.1,h+.57,'papan_atm_'+b); [(e.push((0,0,0),(0,r,0)), e.sign(-d/2+.05,h+.03,w/2+.125,d/2-.02,h+.57,'papan_atm_'+b), e.pop()) for r in(pi/2,-pi/2)]
     i.box(-w/2+.15,h-.05,-d/2+.15,w/2-.15,h,d/2-.1,'plafon'); i.box(-.5,h-.08,-.1,.5,h-.05,.1,'led_putih'); i.sign(-.8,.2,-d/2+.105,.8,2.3,'motif_'+b); mesin_atm(i,-.28,-d/2+.42,b,0); i.box(.42,0,-d/2+.2,.72,.62,-d/2+.45,'baja',.02,True); i.sign(.3,1.2,-d/2+.112,.85,1.95,'poster_'+b); e.pop()
     k.P('atm',-.28,Y,.55,pi); k.P('lampu0',0,Y+h-.1,0); k.done(-w/2-.1,-d/2-.1,w/2+.1,d/2+.35)
 def kursi_staf(m,x,z,ry,mat='kulit_hitam'):

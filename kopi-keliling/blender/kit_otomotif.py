@@ -18,7 +18,7 @@ def rakcadang(m,x,z,ry,w,h=2.2,sd=1):
             if (q+sd)%3==0: m.cyl(u+.06,yy+.03,.05,.055,.24,r.choice(['cat_merah','cat_biru','plastik_kuning','cat_hijau']),10); u+=.14
             else: b_=r.uniform(.16,.3); m.box(u,yy+.03,-.16,u+b_,yy+.03+r.uniform(.14,.3),.16,r.choice(['kardus','kertas','cat_merah','cat_biru','plastik_putih']),.006); u+=b_+.03
     m.collide(-w/2,-.22,w/2,.22,0,h); m.pop()
-def umbul(m,x,z,mk): m.cyl(x,0,z,.03,4.6,'baja',8); m.cyl(x,0,z,.24,.12,'beton',12); [m.push((x,0,z),(0,q,0)) or m.sign(.03,.95,.012,.86,4.55,'umbul_'+mk) or m.pop() for q in(0,pi)]; m.collide(x-.15,z-.15,x+.15,z+.15,0,3)
+def umbul(m,x,z,mk): m.cyl(x,0,z,.03,4.6,'baja',8); m.cyl(x,0,z,.24,.12,'beton',12); [(m.push((x,0,z),(0,q,0)), m.sign(.03,.95,.012,.86,4.55,'umbul_'+mk), m.pop()) for q in(0,pi)]; m.collide(x-.15,z-.15,x+.15,z+.15,0,3)
 def mejasales(k,x,z,nm,mat='kayu_muda',ry=0): 
     m=k.i; meja(m,x,z,1.5,.8,.74,mat); kasir(m,x+.3,Y+.74,z-.08,pi+ry); m.box(x-.4,Y+.74,z-.1,x-.12,Y+.752,z+.24,'kertas'); s=1 if ry==0 else -1
     kursi(k.t,m,nm,x,z-.85*s,0 if s>0 else pi,'kulit_hitam'); kursi(k.t,m,nm+'_tamu0',x-.38,z+.85*s,pi if s>0 else 0,'kulit_hitam'); kursi(k.t,m,nm+'_tamu1',x+.38,z+.85*s,pi if s>0 else 0,'kulit_hitam')
@@ -30,7 +30,7 @@ def aula(k,x0,x1,z0,z1,H,W,lantai,bukaan,plf='plafon',bt=()):
         if j=='kaca': kaca(e,g,a,b,z1,y0,y1,max(1,round((b-a)/2.1)),'baja_gelap')
         elif j=='pintu': frame(e,'x',z1,a,b,y0,y1,.3,'baja_gelap',.1,True); [e.box((a if s<0 else b-.06),0,z1-1.2,(a+.06 if s<0 else b),y1-.1,z1-.1,'kaca_buram') for s in(-1,1)]
         elif j=='gulung': frame(e,'x',z1,a,b,y0,y1,.3,'baja_gelap',.09,True); e.box(a,y1-.32,z1-.2,b,y1,z1+.02,'seng_putih',.02)
-    e.box(x0-.05,H,z0-.05,x1+.05,H+.18,z1+.05,'beton'); i.box(x0+.1,H-.3,z0+.1,x1-.1,H-.25,z1-.1,plf) if False else i.push((0,0,0)) or i.box(x0+.1,Y+H-.22,z0+.1,x1-.1,Y+H-.16,z1-.1,plf) or i.pop(); e.pop()
+    e.box(x0-.05,H,z0-.05,x1+.05,H+.18,z1+.05,'beton'); i.box(x0+.1,H-.3,z0+.1,x1-.1,H-.25,z1-.1,plf) if False else (i.push((0,0,0)), i.box(x0+.1,Y+H-.22,z0+.1,x1-.1,Y+H-.16,z1-.1,plf), i.pop()); e.pop()
     n=max(2,int((x1-x0)/3.4))
     for q in range(n):
         x=x0+(x1-x0)*(q+.5)/n; k.P('lampu%s%d'%(bt or '',q),x,Y+H-.3,(z0+z1)/2)
@@ -80,7 +80,7 @@ def modif(id_,w,sign,mobil=True):
     i.push((0,Y,-f+.13)); n=5 if mobil else 3
     for r_ in range(2):
         for q in range(n):
-            x=-h+1+q*.82; y=2.05+r_*.8; i.push((x,y,.06),(pi/2,0,0)); i.lathe([(.19,0),(.33,.0),(.345,.05),(.345,.15),(.31,.17),(.29,.1),(.28,.05),(.0,.05)],'velg' if (q+r_)%2 else 'velg_gelap',22); i.cyl(0,.05,0,.05,.07,'krom',12); [i.push((0,.08,0),(0,2*pi*z/5,0)) or i.box(-.028,-.02,.04,.028,.02,.29,'velg' if (q+r_)%2 else 'velg_gelap',.006) or i.pop() for z in range(5)]; i.pop()
+            x=-h+1+q*.82; y=2.05+r_*.8; i.push((x,y,.06),(pi/2,0,0)); i.lathe([(.19,0),(.33,.0),(.345,.05),(.345,.15),(.31,.17),(.29,.1),(.28,.05),(.0,.05)],'velg' if (q+r_)%2 else 'velg_gelap',22); i.cyl(0,.05,0,.05,.07,'krom',12); [(i.push((0,.08,0),(0,2*pi*z/5,0)), i.box(-.028,-.02,.04,.028,.02,.29,'velg' if (q+r_)%2 else 'velg_gelap',.006), i.pop()) for z in range(5)]; i.pop()
     i.pop(); loket(k,h/2,-f+2.0,3.2,1,'cat_merah','hitam_kilap'); i.sign(h/2-1.6,Y+2.4,-f+.125,h/2+1.6,Y+3.4,'sign_aksesori'); lacialat(i,-h+.5,-1.6,pi/2); lacialat(i,-h+.5,-.4,pi/2); lacialat(i,-.05,-2,pi/2 if mobil else pi/2); ban_tumpuk(i,-h+.6,-f+.9,5); ban_tumpuk(i,-h+1.35,-f+.9,4); rakcadang(i,h-.35,-1.4,-pi/2,2.4,2.2,9); sofa(i,h-.6,2.6 if mobil else 1.8,-pi/2,1.7,'kulit_hitam'); k.P('duduk0',h-.75,Y,2.2 if mobil else 1.4,-pi/2); k.P('duduk1',h-.75,Y,3.0 if mobil else 2.2,-pi/2); k.P('montir',-h/2+2.1,Y,-.4,-pi/2); k.P('servis',.0,Y,f-1.0,pi); k.P('pintu',h/2,Y,f+.8,0); k.P('dalam',h/2,Y,f-1,pi)
     k.done(-h-.3,-f-.3,h+.3,f+1.6,[-h+.1,-f+.1,h-.1,f-.1],H-.2)
 def gemati():
@@ -94,7 +94,7 @@ def terminalg():
     k=K('terminalg'); e,i=k.e,k.i; e.box(-15,-.05,-2.6,15,.22,2.6,'beton',.02,mats={'T':'tegel_jalan'}); k.F(-15,-2.6,15,2.6,.22); e.box(-15.02,.16,-2.62,15.02,.225,-2.3,'plastik_kuning'); e.box(-15.02,.16,2.3,15.02,.225,2.62,'plastik_kuning')
     for x in(-13,-6.5,0,6.5,13): e.cyl(x,.2,0,.16,4.3,'biru_tua',14); e.collide(x-.18,-.18,x+.18,.18,0,4); [e.tube([(x,3.5,0),(x,4.5,s*2.6)],.06,'biru_tua',6) for s in(-1,1)]
     e.face([(-15.6,4.45,0),(15.6,4.45,0),(15.6,5.0,4.2),(-15.6,5.0,4.2)],[(0,0),(15,0),(15,2),(0,2)],'seng_putih'); e.face([(15.6,4.45,0),(-15.6,4.45,0),(-15.6,5.0,-4.2),(15.6,5.0,-4.2)],[(0,0),(15,0),(15,2),(0,2)],'seng_putih'); e.face([(-15.6,4.43,0),(-15.6,4.98,4.2),(15.6,4.98,4.2),(15.6,4.43,0)],[(0,0),(1,0),(1,1),(0,1)],'plastik_putih'); e.face([(15.6,4.43,0),(15.6,4.98,-4.2),(-15.6,4.98,-4.2),(-15.6,4.43,0)],[(0,0),(1,0),(1,1),(0,1)],'plastik_putih'); [e.box(-15.6,4.7,s*4.2-.05,15.6,5.2,s*4.2+.05,'biru_tua',.02) for s in(-1,1)]; e.sign(-4.5,4.72,4.26,4.5,5.18,'sign_terminal4')
-    for j,x in enumerate((-10,-3.4,3.4,10)): e.box(x-.7,3.2,-.05,x+.7,3.9,.05,'cat_hitam',.02); [e.push((0,0,0),(0,q,0)) or e.sign((x if q==0 else -x)-.66,3.23,.056,(x if q==0 else -x)+.66,3.87,'jalur%d'%(j+1)) or e.pop() for q in(0,pi)]; tunggu(k,x,.55,0,4,j*8,'plastik_biru') if False else None
+    for j,x in enumerate((-10,-3.4,3.4,10)): e.box(x-.7,3.2,-.05,x+.7,3.9,.05,'cat_hitam',.02); [(e.push((0,0,0),(0,q,0)), e.sign((x if q==0 else -x)-.66,3.23,.056,(x if q==0 else -x)+.66,3.87,'jalur%d'%(j+1)), e.pop()) for q in(0,pi)]; tunggu(k,x,.55,0,4,j*8,'plastik_biru') if False else None
     for j,x in enumerate((-10,-3.4,3.4,10)):
         for s in(-1,1):
             i.push((x,.22,s*.62),(0,0 if s>0 else pi,0)); i.box(-1.3,.38,-.2,1.3,.43,.22,'plastik_biru',.02); i.box(-1.3,.5,-.24,1.3,.86,-.19,'plastik_biru',.02); [i.box(u-.03,0,-.18,u+.03,.38,.18,'baja_gelap') for u in(-1.1,1.1)]; i.collide(-1.3,-.24,1.3,.22,0,.6); i.pop()
@@ -116,8 +116,8 @@ def poolbus():
     lacialat(i,-14.4,-2,pi/2,.05); lacialat(i,-14.4,-.6,pi/2,.05); ban_tumpuk(i,-14.2,1.4,5,.05,.5); ban_tumpuk(i,-13.1,1.4,4,.05,.5); i.box(-14.6,.05,-7.7,-8.4,.95,-7.0,'baja_gelap',.02,True); i.box(-14.6,.95,-7.75,-8.4,1.0,-6.95,'kayu',.01); [rakcadang(i,x,-6.0,0,1.8,2.0,j) for j,x in enumerate(())]; meja(i,-10.6,4.6,1.4,.7,.74,'kayu',y=.05); kursi(k.t,i,'meja0',-10.6,3.8,0,'plastik_biru',y=.05); k.P('meja0_tamu',-10.6,.05,5.6,pi); k.P('montir',-11.4,.05,-6.3,pi); [k.P('lampu%d'%q,-11+q*7.4,5.9,0) for q in range(4)]; k.P('pintu',-10.6,.05,7.2,0); k.done(-15.8,-9,15.8,9.2)
 def halte5():
     k=K('halte5'); e=k.e; e.box(-2.4,-.05,-1,2.4,.16,1,'beton',.02,mats={'T':'tegel_jalan'}); k.F(-2.4,-1,2.4,1,.16); [e.box(x-.05,.15,z-.05,x+.05,2.7,z+.05,'biru_tua',.01,True) for x in(-2.2,2.2) for z in(-.8,)]; [e.box(x-.04,.15,z-.04,x+.04,2.7,z+.04,'biru_tua',.01) for x in(-2.2,2.2) for z in(.7,)]; e.box(-2.6,2.7,-1.1,2.6,2.84,1.1,'biru_tua',.03); e.box(-2.2,.5,-.84,2.2,2.3,-.8,'kaca_buram'); e.sign(-1.6,2.86,1.0,1.6,3.3,'sign_halte4'); e.box(-1.64,2.84,.95,1.64,3.33,.99,'cat_hitam',.01); e.box(-1.7,.55,-.68,1.7,.6,-.3,'kayu',.01); [e.box(x-.04,.16,-.6,x+.04,.55,-.36,'baja_gelap') for x in(-1.5,1.5)]; e.collide(-1.7,-.8,1.7,-.3,0,.6); [k.P('duduk%d'%j,-1.1+j*1.1,.16,-.48,0) for j in range(3)]; k.P('tunggu',2.0,.16,.3,0); k.P('lampu0',0,2.6,0); k.done(-2.6,-1.1,2.6,1.1)
-def pilon5(id_,sg): k=K(id_); e=k.e; e.box(-1.5,0,-.35,1.5,.4,.35,'granit',.03,True); e.box(-1.3,.3,-.22,1.3,7.2,.22,'panel_abu',.04); [e.push((0,0,0),(0,q,0)) or e.sign(-1.22,.7,.225,1.22,7.1,sg) or e.pop() for q in(0,pi)]; k.done(-1.5,-.4,1.5,.4)
+def pilon5(id_,sg): k=K(id_); e=k.e; e.box(-1.5,0,-.35,1.5,.4,.35,'granit',.03,True); e.box(-1.3,.3,-.22,1.3,7.2,.22,'panel_abu',.04); [(e.push((0,0,0),(0,q,0)), e.sign(-1.22,.7,.225,1.22,7.1,sg), e.pop()) for q in(0,pi)]; k.done(-1.5,-.4,1.5,.4)
 def umbuls():
     for mk in('toyota','honda','mitsubishi','suzuki','yamaha','kawasaki'): k=K('umbul_'+mk); umbul(k.e,0,0,mk); k.done(-.3,-.3,.9,.3)
-def rambup(): k=K('rambu_p'); e=k.e; e.cyl(0,0,0,.035,2.6,'baja',8); e.box(-.34,1.95,-.03,.34,2.63,.03,'baja',.02); [e.push((0,0,0),(0,q,0)) or e.sign(-.32,1.97,.036,.32,2.61,'rambu_p') or e.pop() for q in(0,pi)]; e.collide(-.08,-.08,.08,.08,0,2); k.done(-.35,-.1,.35,.1)
+def rambup(): k=K('rambu_p'); e=k.e; e.cyl(0,0,0,.035,2.6,'baja',8); e.box(-.34,1.95,-.03,.34,2.63,.03,'baja',.02); [(e.push((0,0,0),(0,q,0)), e.sign(-.32,1.97,.036,.32,2.61,'rambu_p'), e.pop()) for q in(0,pi)]; e.collide(-.08,-.08,.08,.08,0,2); k.done(-.35,-.1,.35,.1)
 def otomotif(): [dealer(m) for m in GY5]; [dealerm(m) for m in GM5]; modif('modmobil',17,'muka_modmobil'); modif('modmotor',12,'muka_modmotor',False); gemati(); terminalg(); tiketg(); poolbus(); halte5(); pilon5('pilon_mobil','pilon_mobil'); pilon5('pilon_motor','pilon_motor'); umbuls(); rambup()

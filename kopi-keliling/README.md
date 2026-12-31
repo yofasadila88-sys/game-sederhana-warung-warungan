@@ -100,6 +100,21 @@ Setiap sistem punya satu berkas di `src/systems/`:
 
 `d.money` adalah uang tunai; `dana(d)` menjumlahkan tunai dan rekening. Pembelian besar memakai `bukaTawar()` supaya bisa tunai atau kredit.
 
+## Kendaraan, transportasi, dan wisata
+
+| Berkas | Isi |
+| --- | --- |
+| `src/data/armada.ts` | Katalog mobil, motor, dan armada: harga, laju, tangki, konsumsi |
+| `src/systems/dealer.ts`, `garasi.ts` | Dealer, test drive, servis, modifikasi, garasi, dan parkir otomatis |
+| `src/systems/trans.ts`, `narik.ts` | Usaha transportasi dan menjadi sopir |
+| `src/systems/penumpang.ts` | Mengajak, mengantar, dan menjemput warga dan keluarga |
+| `src/systems/renang.ts` | Berenang, seluncuran, dan wahana |
+| `src/systems/wisata.ts` | Tiket, kamar, tenda, melaut, dan ziarah |
+| `src/systems/kelola.ts`, `src/data/kelolaan.ts` | Usaha wisata: sewa, beli, tiket, pegawai, dan pembangunan |
+| `src/world/wilayah.ts`, `alam.ts` | Wilayah otomotif, wisata, pantai, dan makam |
+
+Harga mobil dan motor mengikuti daftar harga publik 2026. Tarif wahana, vila, harga kelola tempat wisata, bus, dan upah kru adalah perkiraan.
+
 ## Versi PC, Android, tablet, dan website
 
 Satu kode gim, tiga kemasan. Hasilnya masuk ke folder `rilis/` (tidak ikut di-commit).

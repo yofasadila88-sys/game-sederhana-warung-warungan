@@ -38,9 +38,9 @@ def gerbang6():
     for s in(-1,1): # menara batu beratap
         e.box(s*6.2-1.5,-.05,-1.2,s*6.2+1.5,3.1,1.2,'batu_alam',.04,True); e.box(s*6.2-1.65,3.1,-1.35,s*6.2+1.65,3.25,1.35,'kayu',.02); e.push((s*6.2,0,0)); hip(e,-2.1,2.1,-1.8,1.8,3.25,4.7,'genteng'); e.pop()
         e.box(s*6.2-.95,1.0,1.2,s*6.2+.95,2.3,1.24,'cat_hitam',.02); e.sign(s*6.2-.9,1.05,1.245,s*6.2+.9,2.25,'sign_loket6'); e.box(s*6.2-1.1,.9,1.2,s*6.2+1.1,.98,1.55,'marmer',.01); k.P('staf%d'%(0 if s<0 else 1),s*6.2,0,.55,0); k.P('beli' if s<0 else 'beli2',s*6.2,0,2.1,pi); k.P('antre%d'%(0 if s<0 else 2),s*6.2,0,2.95,pi); k.P('antre%d'%(1 if s<0 else 3),s*6.2,0,3.75,pi)
-    e.box(-4.7,3.9,-.35,4.7,5.3,.35,'kayu',.05); [e.push((0,0,0),(0,q,0)) or e.sign(-4.5,4.0,.36,4.5,5.2,'sign_linggar') or e.pop() for q in(0,pi)]; e.push((0,0,0)); hip(e,-5.3,5.3,-1.0,1.0,5.3,6.3,'genteng'); e.pop(); [e.box(s*4.4-.22,0,-.3,s*4.4+.22,3.95,.3,'batu_alam',.03,True) for s in(-1,1)]
+    e.box(-4.7,3.9,-.35,4.7,5.3,.35,'kayu',.05); [(e.push((0,0,0),(0,q,0)), e.sign(-4.5,4.0,.36,4.5,5.2,'sign_linggar'), e.pop()) for q in(0,pi)]; e.push((0,0,0)); hip(e,-5.3,5.3,-1.0,1.0,5.3,6.3,'genteng'); e.pop(); [e.box(s*4.4-.22,0,-.3,s*4.4+.22,3.95,.3,'batu_alam',.03,True) for s in(-1,1)]
     for x in(-2.9,-1.45,1.45,2.9): e.box(x-.09,0,-.7,x+.09,1.05,.7,'baja',.02,True)
-    for x in(-2.2,2.2): e.cyl(x-.45,.0,0,.06,1.0,'baja_gelap',10); [e.push((x-.45,.8,0),(0,2.09*q,0)) or e.tube([(0,0,0),(.42,0,0)],.02,'krom',6) or e.pop() for q in range(3)]
+    for x in(-2.2,2.2): e.cyl(x-.45,.0,0,.06,1.0,'baja_gelap',10); [(e.push((x-.45,.8,0),(0,2.09*q,0)), e.tube([(0,0,0),(.42,0,0)],.02,'krom',6), e.pop()) for q in range(3)]
     k.P('pintu',0,0,1.6,0); k.P('dalam',0,0,-2.2,pi); k.P('tiket',0,0,1.4,pi); k.P('satpam',3.9,0,2.4,0); k.P('lampu0',-6.2,3,0); k.P('lampu1',6.2,3,0); k.done(-7.8,-1.4,7.8,1.6)
 def tembok6():
     """tembok batu dengan tulisan besar dan tanaman bunga"""
@@ -142,7 +142,7 @@ def tenda6():
                 if b_>=n-2 and a in(2,3,4): continue
                 e.face([lk(U[0],V[0]),lk(U[0],V[1]),lk(U[1],V[1]),lk(U[1],V[0])],[(0,0),(0,.5),(.5,.5),(.5,0)],c)
         e.box(-.35,.05,-1.0,.35,.13,.8,'kain_marun',.03); k.P('masuk',0,0,1.9,pi); k.P('kasur',0,.12,-.1,0); e.collide(-1.4,-1.4,1.4,1.0,0,1.2); k.done(-1.5,-1.5,1.5,1.5)
-    k=K('api6'); e=k.e; [e.push((cos(a)*.6,0,sin(a)*.6)) or e.ball(0,.08,0,.16,'batu_alam',8,6) or e.pop() for a in [2*pi*q/9 for q in range(9)]]; [e.tube([(cos(a)*.4,.03,sin(a)*.4),(-cos(a)*.08,.4,-sin(a)*.08)],.05,'kulit_pohon',7) for a in(0,1.2,2.5,3.7,5)]; e.collide(-.6,-.6,.6,.6,0,.5)
+    k=K('api6'); e=k.e; [(e.push((cos(a)*.6,0,sin(a)*.6)), e.ball(0,.08,0,.16,'batu_alam',8,6), e.pop()) for a in [2*pi*q/9 for q in range(9)]]; [e.tube([(cos(a)*.4,.03,sin(a)*.4),(-cos(a)*.08,.4,-sin(a)*.08)],.05,'kulit_pohon',7) for a in(0,1.2,2.5,3.7,5)]; e.collide(-.6,-.6,.6,.6,0,.5)
     for q in range(4): a=q*pi/2+pi/4; e.push((cos(a)*2.1,0,sin(a)*2.1),(0,-a+pi/2,0)); e.tube([(-.7,.2,0),(.7,.2,0)],.19,'kulit_pohon',10); e.pop(); [k.P('duduk%d'%(q*2+j),cos(a)*2.1-sin(a)*s*.36,0,sin(a)*2.1+cos(a)*s*.36,-a-pi/2) for j,s in enumerate((-1,1))]; x,z=cos(a)*2.1,sin(a)*2.1; e.collide(x-.5,z-.5,x+.5,z+.5,0,.4)
     k.done(-2.6,-2.6,2.6,2.6)
 def gardu6():
@@ -176,7 +176,7 @@ def wahana6():
     m.grid(R,'cat_merah',True,True,True); 
     for j,x in enumerate((-2.2,-1.1,0,1.1,2.2)): y=-4.5+.95*(x/3.4)**2; m.box(x-.2,y+.3,-.72,x+.2,y+.38,.72,'kayu_muda',.01); m.box(x-(.2 if x<=0 else -.14),y+.38,-.72,x-(.14 if x<=0 else -.2),y+.8,.72,'plastik_kuning',.01); m.tube([(x+(.38 if x<=0 else -.38),y+.75,-.8),(x+(.38 if x<=0 else -.38),y+.75,.8)],.025,'krom',6)
     [m.ball(s*3.45,-3.0,0,.3,'plastik_kuning',14,10) for s in(-1,1)]; OBJ.append(m.build())
-    k=K('komidi6'); e=k.e; e.cyl(0,-.05,0,4.6,.2,'beton',40); k.F(-3.2,-3.2,3.2,3.2,.15); [e.push((0,.0,0),(0,a,0)) or pagarkayu(e,-1.7,1.7,5.0) or e.pop() for a in(pi/2,pi,-pi/2)]; e.collide(-3.4,-3.4,3.4,3.4,.2,2.4); k.P('naik',0,0,5.1,pi); k.P('jaga',2.6,0,4.9,0); k.P('antre0',0,0,5.7,pi); k.done(-5.2,-5.2,5.2,5.4)
+    k=K('komidi6'); e=k.e; e.cyl(0,-.05,0,4.6,.2,'beton',40); k.F(-3.2,-3.2,3.2,3.2,.15); [(e.push((0,.0,0),(0,a,0)), pagarkayu(e,-1.7,1.7,5.0), e.pop()) for a in(pi/2,pi,-pi/2)]; e.collide(-3.4,-3.4,3.4,3.4,.2,2.4); k.P('naik',0,0,5.1,pi); k.P('jaga',2.6,0,4.9,0); k.P('antre0',0,0,5.7,pi); k.done(-5.2,-5.2,5.2,5.4)
     m=M('dyn_komidi'); m.cyl(0,.0,0,4.0,.12,'kayu_muda',36); m.cyl(0,.12,0,.6,3.2,'plastik_kuning',20); m.lathe([(0,4.7),(4.4,3.5),(4.4,3.2),(0,3.3)],'kanopi_merah',24); [m.ball(cos(a)*4.35,3.3,sin(a)*4.35,.09,'lampu',8,6) for a in [2*pi*q/16 for q in range(16)]]
     for q in range(8):
         a=2*pi*q/8; m.push((cos(a)*3.0,.12,sin(a)*3.0),(0,-a,0)); c=['plastik_putih','plastik_biru','plastik_merah','cat_cokelat'][q%4]; m.cyl(0,0,0,.03,3.1,'kuningan',8); m.push((0,.9,0)); m.grid([[(cos(t)*r*.8,sin(t)*r+yy,z) for t in [2*pi*p/10 for p in range(10)]] for z,r,yy in((-.5,.08,.05),(-.42,.2,.02),(-.1,.21,-.02),(.25,.21,0),(.45,.12,.12))],c,True,True,True); m.tube([(0,.08,.38),(0,.42,.6)],.1,c,8); m.tube([(0,.44,.55),(0,.32,.86)],.075,c,8); [m.tube([(x,-.12,z),(x,-.55,z+dz)],.04,c,6) for x,z,dz in((-.1,.3,.2),(.1,.3,.05),(-.1,-.36,-.2),(.1,-.36,-.05))]; m.box(-.17,.16,-.2,.17,.24,.16,'kulit_cokelat',.02); m.pop(); m.pop()
@@ -212,7 +212,7 @@ def seafood7():
     for j,(c,sg) in enumerate((('kanopi_biru','sign_sea1'),('kanopi_merah','sign_sea2'),('kanopi_hijau','sign_sea3'))):
         k=K('sea%d'%(j+1)); e,i=k.e,k.i; w,d=9,7; e.box(-w/2,-.3,-d/2,w/2,.25,d/2,'kayu',.02,mats={'T':'kayu_muda'}); k.F(-w/2,-d/2,w/2,d/2,.25); e.box(-1.2,-.3,d/2,1.2,.12,d/2+.4,'kayu_muda',.02); k.F(-1.2,d/2,1.2,d/2+.4,.12); [e.box(x-.09,.2,z-.09,x+.09,3,z+.09,'kayu',.01,True) for x in(-4.3,0,4.3) for z in(-3.3,3.3) if not(x==0 and z>0)]
         atap_rumbia(e,-5.3,5.3,-4.3,4.4,3,2.2); e.push((0,.25,0)); wall(e,'x',-3.3,-4.3,4.3,2.7,.1,('papan','papan')); e.pop(); e.box(-2.3,2.85,3.75,2.3,3.65,3.87,'kayu',.02); e.sign(-2.2,2.9,3.88,2.2,3.6,sg); e.face([(-4.4,2.7,3.4),(4.4,2.7,3.4),(4.4,2.35,4.6),(-4.4,2.35,4.6)],[(0,0),(8,0),(8,1),(0,1)],c) if False else None
-        i.push((0,.25-Y,0)); loket(k,-1.6,-1.7,4.4,1,'papan','kayu_muda'); i.pop(); i.box(2,.25,-3.1,4,1.1,-2.4,'bata',.02,True); i.box(2.1,1.1,-3.0,3.9,1.14,-2.5,'baja_gelap'); [i.push((2.35+q*.36,1.19,-2.75),(0,.2*q,0)) or i.grid([[(cos(t)*w_*.5,sin(t)*w_*.6,z) for t in [2*pi*p/8 for p in range(8)]] for z,w_ in((-.17,.01),(-.1,.05),(.05,.07),(.17,.01))],'ikan_merah',True,True,True) or i.pop() for q in range(4)]; i.sign(-3.4,1.65,-3.24,-.2,2.65,'menu_sea7')
+        i.push((0,.25-Y,0)); loket(k,-1.6,-1.7,4.4,1,'papan','kayu_muda'); i.pop(); i.box(2,.25,-3.1,4,1.1,-2.4,'bata',.02,True); i.box(2.1,1.1,-3.0,3.9,1.14,-2.5,'baja_gelap'); [(i.push((2.35+q*.36,1.19,-2.75),(0,.2*q,0)), i.grid([[(cos(t)*w_*.5,sin(t)*w_*.6,z) for t in [2*pi*p/8 for p in range(8)]] for z,w_ in((-.17,.01),(-.1,.05),(.05,.07),(.17,.01))],'ikan_merah',True,True,True), i.pop()) for q in range(4)]; i.sign(-3.4,1.65,-3.24,-.2,2.65,'menu_sea7')
         n=0
         for x in(-2.9,0,2.9):
             meja(i,x,1.6,1.3,.8,.74,'kayu_muda',y=.25)
@@ -238,7 +238,7 @@ def pohonmiring7():
     for c in((4.8,5.9,4.6,2.0),(3.2,6.3,3.2,2.0),(-.6,6.5,3.6,1.8),(5.8,6.7,1.0,1.8),(1.8,6.6,1.6,1.7),(6.4,5.6,3.4,1.5)):
         for a in range(34): t=q.uniform(0,6.28); u=q.uniform(-.5,1); r=c[3]*sqrt(1-u*u)*q.uniform(.6,1); leafcard(e,c[0]+cos(t)*r,c[1]+u*c[3]*.6,c[2]+sin(t)*r,t,q.uniform(-.5,.5),q.uniform(.8,1.2),'daun')
     k.done(-1,-1,1,1)
-def gapura7(): k=K('gapura7'); e=k.e; [e.box(s*4.6-.35,0,-.35,s*4.6+.35,4.4,.35,'batu_alam',.04,True) for s in(-1,1)]; e.box(-5.4,4.4,-.4,5.4,5.9,.4,'kayu',.05); [e.push((0,0,0),(0,q,0)) or e.sign(-5.2,4.5,.41,5.2,5.8,'sign_pantai7') or e.pop() for q in(0,pi)]; atap_rumbia(e,-5.9,5.9,-1.1,1.1,5.9,.9); k.done(-5.6,-.5,5.6,.5)
+def gapura7(): k=K('gapura7'); e=k.e; [e.box(s*4.6-.35,0,-.35,s*4.6+.35,4.4,.35,'batu_alam',.04,True) for s in(-1,1)]; e.box(-5.4,4.4,-.4,5.4,5.9,.4,'kayu',.05); [(e.push((0,0,0),(0,q,0)), e.sign(-5.2,4.5,.41,5.2,5.8,'sign_pantai7'), e.pop()) for q in(0,pi)]; atap_rumbia(e,-5.9,5.9,-1.1,1.1,5.9,.9); k.done(-5.6,-.5,5.6,.5)
 def loket7(): k=K('loket7'); e=k.e; e.box(-1.5,-.05,-1.2,1.5,.15,1.2,'beton',.02); e.push((0,.15,0)); wall(e,'x',1.1,-1.4,1.4,2.6,.1,('papan','papan'),[(-.9,.9,1.0,2.0)]); wall(e,'x',-1.1,-1.4,1.4,2.6,.1,('papan','papan')); [wall(e,'z',x,-1.1,1.1,2.6,.1,('papan','papan')) for x in(-1.4,1.4)]; e.pop(); atap_rumbia(e,-2,2,-1.7,1.9,2.75,1.2); e.box(-1.1,1.1,1.1,1.1,1.17,1.5,'kayu_muda',.01); e.sign(-1.2,2.25,1.16,1.2,2.7,'sign_loket6'); k.P('staf0',0,.15,.4,0); k.P('beli',0,0,2.0,pi); k.P('antre0',0,0,2.8,pi); k.P('antre1',0,0,3.6,pi); k.P('satpam',2.6,0,1.6,0); k.done(-2,-1.7,2,1.9)
 def pantai7(): tpi7(); seafood7(); dermaga7(); perahu7(); menara7(); pohonmiring7(); gapura7(); loket7(); villa6('villa7',True); payung6(); gazebo6(); hotel6(); bilas6(); kafe6(); musala6()
 # ---------------------------------------------------------------- makam umum
