@@ -10,9 +10,9 @@ export class CamRig {
   private lk = new THREE.Vector3(); private lookNow() { return this.lk.clone(); }
   get inShot() { return !!this.shot; }
   snap(x: number, y: number, z: number, yaw: number) { this.look.set(x, y + this.head, z); this.yaw = yaw; this.pitch = .16; this.d = this.dist; this.shot = null; this.blend = 0; }
-  update(dt: number, target: THREE.Vector3, o: { head?: number; dist?: number; follow?: number | null; fov?: number }) {
+  update(dt: number, target: THREE.Vector3, o: { head?: number; dist?: number; follow?: number | null; fov?: number; maks?: number }) {
     const c = this.cam; this.idle = inp.yaw || inp.pitch ? 0 : this.idle + dt;
-    this.yaw += inp.yaw; this.pitch = THREE.MathUtils.clamp(this.pitch + inp.pitch, -.45, 1.15); this.dist = THREE.MathUtils.clamp(this.dist + inp.zoom, 1.6, 6.5); inp.yaw = inp.pitch = inp.zoom = 0;
+    this.yaw += inp.yaw; this.pitch = THREE.MathUtils.clamp(this.pitch + inp.pitch, -.45, 1.15); this.dist = THREE.MathUtils.clamp(this.dist + inp.zoom, 1.6, Math.max(6.5, o.maks ?? 0)); inp.yaw = inp.pitch = inp.zoom = 0;
     if (o.follow != null && this.idle > .7) { this.yaw = dampA(this.yaw, o.follow, 2.2, dt); this.pitch = damp(this.pitch, .2, 1, dt); }
     this.head = damp(this.head, o.head ?? 1.45, 5, dt); T.set(target.x, target.y + this.head, target.z); this.look.x = damp(this.look.x, T.x, 16, dt); this.look.z = damp(this.look.z, T.z, 16, dt); this.look.y = damp(this.look.y, T.y, 9, dt);
     const room = roomAt(this.look.x, this.look.z), want = (o.dist ?? this.dist) * (room && room.id !== 'masjid' && !o.dist ? .78 : 1); const cp = Math.cos(this.pitch); D.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);

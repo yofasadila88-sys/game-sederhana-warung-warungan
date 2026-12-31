@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { A } from '../engine/assets'; import { boxes, addBox, resolve, floorY, type Box } from '../engine/collision'; import world from '../data/world.json'; import { damp } from '../engine/char';
-import type { RideSpec } from '../engine/clips';
+import type { RideSpec } from '../engine/clips'; import { roomAt } from '../engine/collision'; import { MDL } from '../data/armada'; import { rakit, buangRakit, type Rakitan } from './armada'; import type { Own } from '../state/store';
 /** Kendaraan kopi: model per tingkat, fisika sederhana, roda/pedal/setang bergerak. */
 export interface VSpec extends RideSpec { x0: number; x1: number; z0: number; z1: number; yc: number; wheel: number; len: [number, number]; width: number; }
 export const VNAMES = ['', 'sepeda1', 'sepeda2', 'motor', 'roda3', 'truk']; const SP = [0, 4.6, 4.8, 7.4, 6.6, 7.2, 9.2], ACC = [0, 2.6, 2.4, 4.2, 3.2, 3.0, 6.2], TURN = [0, .62, .6, .55, .5, .46, .62];
 const F = new THREE.Vector3();
 export class Vehicle {
-  root = new THREE.Group(); level = 0; spec!: VSpec; name = ''; ry = 0; v = 0; steer = 0; crank = 0; roll = 0; lean = 0; ridden = false; /** pengaruh keausan: laju, tarikan, rem */ kv = 1; ka = 1; kb = 1; private bx: Box[] = []; private parts: Record<string, THREE.Object3D | undefined> = {}; models: Record<string, THREE.Object3D> = {};
+  root = new THREE.Group(); level = 0; spec!: VSpec; name = ''; ry = 0; v = 0; steer = 0; crank = 0; roll = 0; lean = 0; ridden = false; /** pengaruh keausan: laju, tarikan, rem */ kv = 1; ka = 1; kb = 1; private bx: Box[] = []; protected parts: Record<string, THREE.Object3D | undefined> = {}; models: Record<string, THREE.Object3D> = {};
   constructor(scene: THREE.Scene, lib = 'kendaraan', names = VNAMES.slice(1)) { for (const n of names) { const o = A.m[lib].getObjectByName(n)!; o.removeFromParent(); o.position.set(0, 0, 0); this.models[n] = o; } scene.add(this.root); for (let i = 0; i < 5; i++) this.bx.push(addBox({ x0: 0, z0: 0, x1: 0, z1: 0, y0: 0, y1: 1.5, off: true, id: 'kendaraan', soft: true })); }
   setLevel(l: number, up: Record<string, number>) { this.use(VNAMES[Math.max(1, l)], l, up); }
   protected use(name: string, l: number, up: Record<string, number>) { this.root.clear(); this.level = l; this.name = name; const m = this.models[this.name]; this.root.add(m); this.spec = (world.vehicles as any)[this.name]; for (const k of ['steer', 'wf', 'wl', 'wr', 'crank', 'pl', 'pr', 'wfl', 'wfr', 'wfsteerl', 'wfsteerr']) this.parts[k] = m.getObjectByName(`${this.name}_${k}`); this.deco(up); this.sync(); }
@@ -29,18 +29,44 @@ export class Vehicle {
   exit(): [number, number] { const s = this.spec, w = s.width + .42; for (const [x, z] of [[-w, s.seat[2]], [w, s.seat[2]], [-w, s.seat[2] - 1], [w, s.seat[2] - 1], [0, s.len[1] + .5], [0, s.len[0] - .5]] as [number, number][]) { this.at(x, 0, z, F); const [nx, nz] = resolve(F.x, F.z, .28, 0); if (Math.hypot(nx - F.x, nz - F.z) < .12) return [nx, nz]; } this.at(-w, 0, 0, F); return [F.x, F.z]; }
   touch(b: Box) { return this.bx.includes(b); }
 }
-/** Motor supermoto pribadi Egi: tidak membawa gerobak, hanya untuk jalan-jalan dan urusan keliling kampung. */
+/** Kendaraan pribadi yang sedang dipakai: CRF milik Egi, atau motor dan mobil lain dari garasi. */
 export class Moto extends Vehicle {
-  private stand?: THREE.Object3D; private pool: THREE.Mesh; private lampM: THREE.MeshStandardMaterial | null = null;
+  private stand?: THREE.Object3D; private pool: THREE.Mesh; private lampM: THREE.MeshStandardMaterial | null = null; private crfL: THREE.MeshStandardMaterial | null = null; private rem: THREE.MeshStandardMaterial | null = null; private rk: Rakitan | null = null; private setir: THREE.Object3D | null = null; own: Own | null = null; m = 'crf'; dua = true; /** laju jelajah, laju puncak, tarikan */ vs: [number, number] = [11, 16]; private ac = 5.6; private bl = .62; private wb = 1.41; private pit = 0; mobil = false; private ngerem = false;
   constructor(scene: THREE.Scene) {
-    super(scene, 'crf', ['crf']); const m = this.models.crf; m.scale.setScalar((world.vehicles as any).crf.k); this.stand = m.getObjectByName('crf_standar');
-    m.traverse(o => { const x = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (x?.name === 'crf_lampu') { this.lampM = x; x.emissive.set('#fff1d6'); x.emissiveMap = x.map; x.emissiveIntensity = .15; } });
+    super(scene, 'crf', ['crf']); const m = this.models.crf; m.scale.setScalar((world.vehicles as any).crf.k); this.root.rotation.order = 'YXZ'; this.stand = m.getObjectByName('crf_standar');
+    m.traverse(o => { const x = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (x?.name === 'crf_lampu') { this.crfL = x; x.emissive.set('#fff1d6'); x.emissiveMap = x.map; x.emissiveIntensity = .15; } });
     const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!, d = g.createRadialGradient(32, 92, 2, 32, 74, 60); d.addColorStop(0, '#fff'); d.addColorStop(.35, '#8a8068'); d.addColorStop(1, '#000'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = d; g.fillRect(0, 0, 64, 128); const ed = g.createLinearGradient(0, 0, 64, 0); ed.addColorStop(0, '#000'); ed.addColorStop(.35, '#fff'); ed.addColorStop(.65, '#fff'); ed.addColorStop(1, '#000'); g.globalCompositeOperation = 'multiply'; g.fillStyle = ed; g.fillRect(0, 0, 64, 128);
-    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.5).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .42, color: '#ffe9bf', fog: false })); this.pool.position.set(0, .05, 4.4); this.pool.visible = false; this.use('crf', 6, {}); this.root.add(this.pool); this.root.visible = false; this.sync();
+    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.5).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .42, color: '#ffe9bf', fog: false })); this.pool.position.set(0, .05, 4.4); this.pool.visible = false; this.pakai(null); this.root.visible = false;
   }
+  /** pasang model sesuai kendaraan yang dipakai; null = CRF */
+  pakai(o: Own | null) {
+    if (this.rk) { buangRakit(this.rk); this.rk = null; } this.own = o; this.m = o?.m ?? 'crf'; this.v = this.steer = this.pit = this.lean = 0; const crf = this.m === 'crf';
+    if (crf) { this.use('crf', 6, {}); this.lampM = this.crfL; this.rem = null; this.setir = null; this.vs = [11, 16]; this.ac = 5.6; this.bl = .62; this.wb = 1.41; this.mobil = false; }
+    else { const M = MDL[this.m], r = this.rk = rakit(this.m, o!.c, o!.mod), s = r.spec, k = +(o!.mod.mesin ?? 0); this.root.clear(); this.root.add(r.root); this.level = s.motor ? 6 : 5; this.name = r.g; this.spec = { ...s, x0: 0, x1: 0, z0: -.5, z1: 0, yc: 1 } as unknown as VSpec; for (const n of ['steer', 'wf', 'wl', 'wr', 'wfl', 'wfr']) this.parts[n] = r.root.getObjectByName(`${r.g}_${n}`); for (const n of ['crank', 'pl', 'pr', 'wfsteerl', 'wfsteerr']) this.parts[n] = undefined; this.setir = r.root.getObjectByName(r.g + '_setir') ?? null; this.lampM = r.lampu; this.rem = r.rem; const u = 1 + k * .07; this.vs = [M.v[0] * u, M.v[1] * u]; this.ac = M.a * (1 + k * .16); this.bl = M.b * (o!.mod.ban === 'lebar' ? 1.05 : 1); this.wb = s.wb; this.mobil = !s.motor; for (const n of ['wfl', 'wfr']) if (this.parts[n]) this.parts[n]!.rotation.order = 'YXZ'; }
+    this.dua = !this.mobil; const l = this.spec.len[1]; this.pool.scale.set(this.mobil ? 1.5 : 1, 1, 1); this.pool.position.set(0, .05, l + 3.3); this.root.add(this.pool); this.sync();
+  }
+  get panjang() { return this.spec.len[1] - this.spec.len[0]; }
+  protected putar() { const p = this.parts; if (p.steer) p.steer.rotation.y = this.steer; for (const k of ['wfl', 'wfr']) if (p[k]) p[k]!.rotation.y = this.steer; if (this.setir) this.setir.rotation.z = -this.steer * 2.6; }
   /** lampu depan: menyala saat dikendarai; cahaya di jalan hanya saat gelap */
-  lamp(on: boolean, dark: boolean) { if (this.lampM) this.lampM.emissiveIntensity = on ? 1.6 : .15; this.pool.visible = on && dark; }
+  lamp(on: boolean, dark: boolean) { if (this.lampM) this.lampM.emissiveIntensity = on ? 1.6 : .18; this.pool.visible = on && dark; if (this.rem) this.rem.emissiveIntensity = on && this.ngerem ? 2.4 : on && dark ? .9 : .3; }
   /** saat diparkir: standar turun dan motor rebah sedikit ke kiri */
-  sync() { super.sync(); if (this.stand) this.stand.rotation.x = this.ridden ? 1.42 : 0; if (!this.ridden) this.root.rotation.z = -.055; }
+  sync() { super.sync(); if (this.m === 'crf' && this.stand) this.stand.rotation.x = this.ridden ? 1.42 : 0; this.root.rotation.x = this.pit; if (!this.ridden && !this.mobil) this.root.rotation.z = -.055; }
+  glide(d: number, steer = 0) { this.steer = steer; this.gulir(d); }
+  private gulir(d: number) { const a = d / this.spec.wheel; for (const k of ['wf', 'wl', 'wr', 'wfl', 'wfr']) { const o = this.parts[k]; if (o) o.rotation.x += a; } this.putar(); }
+  /** fisika pribadi: laju menurut jenis kendaraan dan permukaan, belok dibatasi cengkeraman ban, berhenti di depan orang dan tembok */
+  drive(dt: number, sx: number, sy: number, boost: boolean) {
+    const P = this.root.position, n = Math.max(1, Math.ceil(Math.abs(this.v) * dt / .3)); let hit = 0; const f = jalan.f(P.x, P.z), trail = this.m === 'crf' || this.m === 'klx' || this.own?.mod.ban === 'at', g = f < 1 && trail ? 1 - (1 - f) * .45 : f; const mundur = sy < 0 && this.v < .4, mx = (boost ? this.vs[1] : this.vs[0]) * g * (mundur ? .22 : 1), tgt = sy > 0 ? sy * mx : mundur ? sy * mx : 0; this.ngerem = sy < 0 && this.v > .3;
+    const rem = this.ngerem ? (this.mobil ? 7.5 : 8.5) * -sy : sy ? 0 : 1.3 + (1 - g) * 3, tarik = this.ac * (1 - .62 * Math.min(1, Math.abs(this.v) / this.vs[1])); if (sy > 0 && this.v < 0) this.v = Math.min(0, this.v + 7 * dt); else if (this.v > tgt + .01) this.v = Math.max(tgt, this.v - Math.max(rem, 2.2 * (sy > 0 ? 1 : 0), mundur ? 2 : 0) * dt); else if (this.v < tgt) this.v = Math.min(tgt, this.v + (tgt === 0 ? 3 : tarik) * dt);
+    const v2 = this.v * this.v, bts = Math.min(this.bl, Math.atan((this.mobil ? 5 : 7.5) * this.wb / Math.max(.5, v2))); this.steer = damp(this.steer, -sx * bts, this.mobil ? 4.5 : 6.5, dt); let d = this.v * dt;
+    if (this.v > .2) { this.at(0, 0, this.spec.len[1] + .35 + v2 / 16, F); if (jalan.orang(F.x, F.z, this.spec.width + .3)) { this.v = Math.max(0, this.v - 13 * dt); d = this.v * dt; } this.at(0, 0, this.spec.len[1] + .25, F); if (jalan.orang(F.x, F.z, this.spec.width + .2)) { this.v = 0; d = 0; } }
+    for (let i = 0; i < n; i++) {
+      const x0 = P.x, z0 = P.z, r0 = this.ry, q = d / n; this.ry += q * Math.tan(this.steer) / this.wb; P.x += Math.sin(this.ry) * q; P.z += Math.cos(this.ry) * q; const w = this.spec.width, r = w * (this.mobil ? .97 : .85), a = this.spec.len[0] + r, b = this.spec.len[1] - r, m = Math.max(2, Math.ceil((b - a) / (r * 1.5)) + 1);
+      for (let k = 0; k < m; k++) { const z = b - (b - a) * k / (m - 1); this.at(0, 0, z, F); const [nx, nz, h] = resolve(F.x, F.z, r, P.y + .02); if (h) { const dx = nx - F.x, dz = nz - F.z; P.x += dx; P.z += dz; const lx = Math.cos(this.ry) * dx - Math.sin(this.ry) * dz; this.ry += THREE.MathUtils.clamp(lx * z * .35 / Math.max(1, b), -.02, .02); hit = Math.max(hit, Math.hypot(dx, dz)); } }
+      this.at(0, 0, b, F); let dlm = !!roomAt(F.x, F.z) || !!roomAt(P.x, P.z); this.at(0, 0, a, F); dlm ||= !!roomAt(F.x, F.z); if (dlm) { P.x = x0; P.z = z0; this.ry = r0; this.v = -this.v * .12; hit = Math.max(hit, .08); break; }
+    }
+    if (hit > .001) this.v *= Math.max(0, 1 - hit * 9); this.at(0, 0, this.spec.len[1] * .75, F); const yd = floorY(F.x, F.z); this.at(0, 0, this.spec.len[0] * .75, F); const yb = floorY(F.x, F.z), y = floorY(P.x, P.z), sela = (this.spec.len[1] - this.spec.len[0]) * .75; P.y = damp(P.y, Math.max(y, (yd + yb) / 2), 12, dt); const nd = this.v > .3 && tgt < this.v - 1 ? .018 : 0; this.pit = damp(this.pit, -Math.atan2(yd - yb, sela) + (this.mobil ? nd : 0), 8, dt); this.gulir(d);
+    this.lean = damp(this.lean, this.mobil ? 0 : THREE.MathUtils.clamp(Math.tan(this.steer) / this.wb * v2 / 9.8, -.62, .62), 7, dt); this.root.rotation.set(this.pit, this.ry, this.mobil ? THREE.MathUtils.clamp(Math.tan(this.steer) / this.wb * v2 * .006, -.05, .05) : -this.lean * .75); return hit > .02;
+  }
 }
+/** ringkasan jalan untuk fisika: 1 = aspal, makin kecil makin berat */ export const jalan: { f: (x: number, z: number) => number; orang: (x: number, z: number, r: number) => boolean } = { f: () => 1, orang: () => false };
 export { boxes };
