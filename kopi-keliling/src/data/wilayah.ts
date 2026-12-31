@@ -1,14 +1,14 @@
-import type { T3 } from './i18n'; import { TARUH_BANK } from './letakbank';
+import type { T3 } from './i18n'; import { TARUH_BANK } from './letakbank'; import { OTOMOTIF } from './wilayahbaru';
 /** Tata letak tiga wilayah di luar kampung: Pusat Kota, Kawasan Industri, dan Desa Dayeuhluhur. Koordinat setempat; pusat tiap wilayah ada di (ox, 0). */
-export type Wid = 'kota' | 'industri' | 'desa';
+export type Wid = 'kota' | 'industri' | 'desa' | 'otomotif';
 /** nama titik, jenis bangunan, x, z, arah muka (0 selatan, 1 timur, 2 utara, 3 barat), ganti papan */
 export type Taruh = [string, string, number, number, number, Record<string, string>?];
 /** salinan gedung kawasan bisnis: nama baru, asal, x, z titik tengah */ export type Salin = [string, 'alfa' | 'indo' | 'super' | 'karaoke' | 'warteg' | 'kafe' | 'roti' | 'ruko' | 'masjid', number, number];
 export type Kotak = [number, number, number, number];
-export interface Wil { id: Wid; n: T3; ox: number; b: Kotak; hw: number; tr: number; H: [number, number, number][]; V: [number, number, number][]; taruh: Taruh[]; salin: Salin[]; paving: Kotak[]; rumput: Kotak[]; pohon: [string, number, number, number][]; lampu: [number, number, number][]; bangku: [number, number, number][]; datang: [number, number, number]; /** ujung jalan tempat bepergian */ pergi: [number, number, number][]; /** ujung pejalan kaki datang dan pulang */ ujung: [number, number][]; parkir: [string, number, number, number][]; lalin: [number, string[]][]; /** petak parkir tambahan: x, z, arah, jenis */ bay?: [number, number, number, ('mobil' | 'motor' | 'bus')?][]; }
+export interface Wil { id: Wid; n: T3; ox: number; b: Kotak; hw: number; tr: number; H: [number, number, number][]; V: [number, number, number][]; taruh: Taruh[]; salin: Salin[]; paving: Kotak[]; rumput: Kotak[]; pohon: [string, number, number, number][]; lampu: [number, number, number][]; bangku: [number, number, number][]; datang: [number, number, number]; /** ujung jalan tempat bepergian */ pergi: [number, number, number][]; /** ujung pejalan kaki datang dan pulang */ ujung: [number, number][]; parkir: [string, number, number, number][]; lalin: [number, string[]][]; /** petak parkir tambahan: x, z, arah, jenis */ bay?: [number, number, number, ('mobil' | 'motor' | 'bus')?][]; /** jangan diberi petak parkir: x, z, jarak */ larang?: [number, number, number][]; /** kit bangunan khusus wilayah ini; tanpa ini memakai kit kota dan desa */ kit?: string[]; /** medan berbukit atau pantai */ alam?: boolean; }
 const deret = (a: number, b: number, s: number) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
 const jln = (z: number, a: number, b: number, hw: number, lewat: (x: number) => boolean = () => false): [number, number, number][] => deret(a, b, 15).filter(x => !lewat(x)).flatMap((x, i): [number, number, number][] => i % 2 ? [[x, z - hw - .5, 0]] : [[x, z + hw + .5, Math.PI]]);
-export const WIL: Record<Wid, Wil> = {
+export const WIL = {
   kota: {
     id: 'kota', n: ['Pusat Kota Gemati', 'Puseur Kota Gemati', 'Gemati City Center'], ox: 1000, b: [-90, -32, 152, 76], hw: 4, tr: 2.6, H: [[0, -90, 152], [46, -90, 152]], V: [[-24, 0, 46], [24, 0, 46]],
     taruh: [['bupati', 'bupati', 0, -18, 0], ...TARUH_BANK.kota, ['rs', 'rs', -41, -16.6, 0], ['polres', 'polres', -61.5, -17, 0], ['koramil', 'koramil', -76.5, -16.4, 0], ['kampus', 'kampus', 25, -15.6, 0], ['airmancur', 'airmancur', 0, 23, 0], ['gapura_kota', 'gapura_kota', -84.5, 0, 1],
@@ -46,6 +46,7 @@ export const WIL: Record<Wid, Wil> = {
     parkir: [['mobil_mpv', -70, -6.2, 1], ['mobil_bak', 58, -6, 1], ['motor_matic', 66, -6.4, 0], ['motor_matic', -45, 5.4, 0], ['motor_matic', -46, 5.4, 0], ['mobil_angkot', -30, -5.8, 1], ['motor_matic', 26.4, 34.6, 0]],
     lalin: [[0, ['mobil_angkot', 'mobil_bak', 'mobil_kecil', 'mobil_mpv']]],
   },
-};
+} as unknown as Record<Wid, Wil>;
+WIL.otomotif = OTOMOTIF;
 export const WIDS = Object.keys(WIL) as Wid[]; export const wilDi = (x: number): Wid | null => x < 500 ? null : WIDS.find(w => Math.abs(x - WIL[w].ox) < 300) ?? null;
 /** sungai di Desa Dayeuhluhur dan sawah berundaknya */ export const SUNGAI: [number, number] = [36, 44]; export const UNDAK: [number, number, number, number, number][] = [[48, 14, 66, 22, .25], [69, 14, 88, 22, .25], [48, 25, 66, 33, .6], [69, 25, 88, 33, .6], [48, 36, 66, 44, 1], [69, 36, 88, 44, 1], [48, 47, 88, 55, 1.5]];

@@ -27,5 +27,5 @@ export const ANTAR = { tarik: 6500, transfer: 2500 };
 /** cicilan per bulan */
 export const cicilan = (a: number, n: number, b: Bunga) => { const r = b.r / 12; return Math.ceil((b.t === 'flat' ? a / n + a * r : a * r / (1 - (1 + r) ** -n)) / 100) * 100; };
 /** tempat cabang dan mesin ATM: [titik, bank, nama tempat]; dipakai peta, panel ATM, dan aplikasi */
-export interface AtmDef { id: string; b: Bid; w?: 'kota' | 'industri' | 'desa'; n: T3; }
+export interface AtmDef { id: string; b: Bid; w?: import('./wilayah').Wid; n: T3; }
 export const jt = (n: number) => n >= 1e9 ? `Rp${(n / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M` : n >= 1e6 ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt` : `Rp${n.toLocaleString('id-ID')}`;
