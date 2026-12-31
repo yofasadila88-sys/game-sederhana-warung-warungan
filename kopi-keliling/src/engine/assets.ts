@@ -10,13 +10,15 @@ const AO = ['atm', 'kontrakan', 'masjid', 'toko', 'bengkel', 'warga', 'rumahku',
 /** build "halaman": model dikemas {"b64":"..."} untuk hosting yang tidak melayani .glb */
 const PAGE = import.meta.env.MODE === 'halaman';
 const url = (n: string) => `${import.meta.env.BASE_URL}models/${n}.${PAGE ? 'json' : 'glb'}`;
-const unpack = (u: Uint8Array): ArrayBuffer => { if (!PAGE) return u.buffer as ArrayBuffer; const s = atob(new TextDecoder().decode(u.subarray(8, u.lastIndexOf(34)))), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o.buffer; };
+/** membuka {"b64":"..."} sambil diunduh, tanpa menyimpan teks utuhnya di memori */
+const B64 = new Uint8Array(256).fill(255); 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split('').forEach((c, i) => { B64[c.charCodeAt(0)] = i; });
+function pembuka() { let lewat = 8, a = 0, n = 0, tutup = false; return (u: Uint8Array): Uint8Array => { const o = new Uint8Array(Math.ceil(u.length * .75) + 3); let k = 0; for (let i = 0; i < u.length && !tutup; i++) { if (lewat) { lewat--; continue; } const c = u[i]; if (c === 34 || c === 61) { tutup = true; break; } const v = B64[c]; if (v === 255) continue; a = (a << 6 | v) & 0xffffff; n += 6; if (n >= 8) { n -= 8; o[k++] = a >> n & 255; } } return o.subarray(0, k); }; }
 const nap = () => new Promise<void>(r => setTimeout(r, 0));
 async function fetchBuf(n: string, on: (b: number) => void, tries = 3): Promise<ArrayBuffer> {
   for (let i = 0; ; i++) try {
-    const r = await fetch(url(n)); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); on(b.length * (PAGE ? .75 : 1)); return unpack(b); }
-    const rd = r.body.getReader(), parts: Uint8Array[] = []; let len = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); len += value.length; on(len * (PAGE ? .75 : 1)); }
-    const out = new Uint8Array(len); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return unpack(out);
+    const r = await fetch(url(n)); if (!r.ok) throw new Error(`${n}: HTTP ${r.status}`); const buka = PAGE ? pembuka() : (u: Uint8Array) => u; if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); on(b.length * (PAGE ? .75 : 1)); return buka(b).slice().buffer as ArrayBuffer; }
+    const rd = r.body.getReader(), parts: Uint8Array[] = []; let len = 0, isi = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; len += value.length; const v = buka(value); parts.push(v); isi += v.length; on(len * (PAGE ? .75 : 1)); }
+    const out = new Uint8Array(isi); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
   } catch (e) { if (i >= tries - 1) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
 }
 let L0: GLTFLoader; let barat: Promise<void> | null = null;

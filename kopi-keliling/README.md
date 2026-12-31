@@ -111,3 +111,9 @@ Satu kode gim, tiga kemasan. Hasilnya masuk ke folder `rilis/` (tidak ikut di-co
 | Android HP dan tablet | `npm run build:android` (alat Ubuntu ada di kepala `scripts/android.sh`) | `rilis/KopiKeliling-Android.apk`, Android 7 ke atas |
 
 Jalankan `npm run build:situs` lebih dulu karena PC dan Android memakai isi `dist/`. APK ditandatangani dengan `rilis/kopikeliling.keystore`; simpan berkas itu, karena pembaruan harus memakai kunci yang sama. Simpanan tiap versi terpisah. Ikon dibuat ulang dengan `npm run ikon`.
+
+## Peta dan memori HP
+
+- Aplikasi **Peta** (`src/ui/phone/peta.tsx`, data di `src/systems/peta.ts`) dibuka dari HP, tombol peta di kanan atas, atau tombol M. Tab "Di sekitar" memasang penunjuk arah, tab "Semua wilayah" untuk bepergian.
+- `src/engine/hemat.ts` mengatur mode hemat di HP: tekstur besar memakai salinan 1024 piksel di `public/textures/hp` (buat ulang dengan `python scripts/tekstur_hp.py`), dan wilayah yang ditinggalkan dilepas dari kartu grafis.
+- Permainan disimpan sebelum berangkat. Kalau halaman termuat ulang sendiri, layar awal menampilkan **Lanjutkan Permainan**.

@@ -33,7 +33,7 @@
 
 /* HP tegak: baris 1 profil + jam + menu, baris 2 kebutuhan + uang, baris 3 misi */
 @media (orientation: portrait) and (max-width: 760px) {
-  :root { --cw: min(188px, calc(100vw - 196px)); } .topr { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; } .topr .time { height: 48px; border-radius: 24px; gap: 6px; padding: 0 11px; } .topr .rb { width: 48px; height: 48px; order: 2; } .topr .money { order: 3; grid-column: 1/-1; } .time > .cl { display: none; } .needs { padding-inline: 8px; }
+  :root { --cw: min(188px, calc(100vw - 196px)); } .topr { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; } .topr .time { height: 48px; border-radius: 24px; gap: 6px; padding: 0 11px; } .topr .rb { width: 48px; height: 48px; order: 2; } .topr .money { order: 3; grid-column: 1/-1; } .topr #b-peta { order: 4; grid-column: 2; } .time > .cl { display: none; } .needs { padding-inline: 8px; }
   .mis { width: min(300px, calc(100% - 20px)); } .toasts { left: 0; right: 0; top: calc(var(--T) + 144px); justify-items: center; } .rot { display: block; }
   .stick { width: 124px; height: 124px; left: calc(16px + var(--sl)); bottom: calc(24px + var(--sb)); } .touch .prompt { right: 50%; translate: 50% 0; bottom: calc(160px + var(--sb)); max-width: calc(100% - 150px); } .phoneb { bottom: calc(24px + var(--sb)); } .tb { bottom: calc(88px + var(--sb)); } .touch .carry { left: 58%; }
 }
@@ -118,5 +118,5 @@ body:has(.toast) .rot { display: none; }
 .ph .pil4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); }
 
 /* saat panel atau HP terbuka di layar kecil, pemberitahuan pindah ke bawah kiri supaya judul dan tombol tutup tetap terlihat */
-@media (max-width: 520px) and (orientation: portrait) { body:has(.panel) .toasts { top: auto; right: auto; left: 10px; bottom: 10px; align-items: flex-start; } body:has(.phoneb) .toasts { top: 14px; } }
+@media (max-width: 520px) and (orientation: portrait) { body:has(.panel) .toasts { top: auto; right: auto; left: 10px; bottom: 10px; align-items: flex-start; } }
 @media (max-height: 430px) { body:has(.panel) .toasts { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: 8px; align-items: center; } }

@@ -1,11 +1,11 @@
 import { DEFS2 } from './merek2'; import { DEFS3 } from './merek3';
-import * as THREE from 'three'; import { DEFS } from './merek';
+import * as THREE from 'three'; import { SKALA } from './hemat'; import { DEFS } from './merek';
 /** Semua papan nama digambar di canvas supaya mudah diganti teksnya. */
 export const FONT = "'Baloo 2'", UI = "'Plus Jakarta Sans'";
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
 export function make(w: number, h: number, draw: Draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d')!; draw(g, w, h);
+  const c = document.createElement('canvas'); c.width = Math.round(w * SKALA); c.height = Math.round(h * SKALA);
+  const g = c.getContext('2d')!; g.scale(SKALA, SKALA); draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
 }
 const text = (g: CanvasRenderingContext2D, s: string, x: number, y: number, px: number, color: string, font = FONT, weight = 700, max?: number) => {

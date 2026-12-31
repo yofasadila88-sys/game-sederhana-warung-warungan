@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { HEMAT, SISI } from './hemat';
 import { signTexture } from './signs'; import { TERANG3 } from './merek3';
 /** Nama material di berkas GLB (Blender) dipetakan ke material PBR di sini. */
 interface Def { t?: string; s?: number; c?: string; r?: number; m?: number; n?: number; e?: string; ei?: number; o?: number; two?: boolean; leaf?: boolean; }
@@ -38,15 +38,18 @@ const D: Record<string, Def> = {
 };
 /** papan dan layar yang menyala sendiri */ export const TERANG: Record<string, number> = { sign_alfa: .3, sign_alfa_p: .3, sign_alfa_t: .3, sign_indo: .3, sign_indo_p: .3, sign_indo_t: .3, sign_super: .5, sign_karaoke: .9, sign_karaoke2: .7, poster_karaoke: .5, sign_kafe: .4, sign_roti: .25, sign_warteg: .2, layar_karaoke: .85, layar_lagu: .8, layar_mixer: .8, layar_kasir: .7, langit_bintang: .8, oven: .9, vip1: .6, vip2: .6, vip3: .6, vip4: .6, menu_kafe: .35, sign_resepsionis: .6, sign_grosir: .2, sign_pemasaran: .2, sign_es: .3, sign_kawasan: .5, sign_kawasan2: .5, papan_angkot: .4, sign_corner: .9, sign_depot88: .8, sign_spbu: .4, sign_spbu2: .4, harga_bbm: .5, layar_pompa: .7, layar_mesin: .7, sign_kriim_kota: .5, sign_kriim_pusat: .35, sign_bank: .4, sign_rs: .4, jadwal_kereta: .7, jadwal_bus: .7, papan_bus: .8, sign_mergosari: .25, sign_eyang: .3, sign_sumberjaya: .3, rak_botol: .28, ...TERANG3 };
 const NORMALS = new Set(['paving', 'genteng_abu', 'kayu_abu', 'genteng', 'kayu', 'papan', 'kayu_muda', 'plester', 'keramik', 'keramik_biru', 'marmer', 'tegel', 'rumput', 'tanah', 'beton', 'bata', 'kain', 'karpet']);
-const loader = new THREE.TextureLoader(); const texCache = new Map<string, THREE.Texture>();
+const loader = new THREE.ImageLoader(); const texCache = new Map<string, THREE.Texture>();
 export const windUniform = { value: 0 };
 export let quality = { normals: true, aniso: 4 };
+/** tekstur yang punya salinan 1024 piksel di textures/hp (lihat scripts/tekstur_hp.py) */ const BESAR = new Set(['ao_barat', 'ao_barat2', 'ao_kit1', 'ao_kit2', 'ao_kit3', 'ao_kit4', 'ao_kontrakan', 'ao_masjid', 'ao_rumahku', 'ao_timur', 'ao_warga', 'crf', 'produk']);
+/** gambar besar dikecilkan sebelum masuk ke kartu grafis pada perangkat yang memorinya terbatas */
+function muatTex(name: string) { const t = new THREE.Texture(); loader.load(`${import.meta.env.BASE_URL}textures/${HEMAT && BESAR.has(name) ? 'hp/' : ''}${name}.webp`, i => { const k = SISI / Math.max(i.width, i.height); if (k < 1) { const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); t.image = c; } else t.image = i; t.needsUpdate = true; }); return t; }
 export function tex(name: string, srgb = true, size = 0): THREE.Texture {
   const k = `${name}|${size}`; let t = texCache.get(k);
-  if (!t) { t = loader.load(`${import.meta.env.BASE_URL}textures/${name}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (size) t.repeat.set(1 / size, 1 / size); t.anisotropy = quality.aniso; texCache.set(k, t); }
+  if (!t) { t = muatTex(name); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (size) t.repeat.set(1 / size, 1 / size); t.anisotropy = quality.aniso; texCache.set(k, t); }
   return t;
 }
-export function setTextureQuality(normals: boolean, aniso: number) { quality.normals = normals; quality.aniso = aniso; texCache.forEach(t => { if (t.anisotropy !== aniso) { t.anisotropy = aniso; if (t.image) t.needsUpdate = true; } }); mats.forEach(m => { const n = m.userData.n as THREE.Texture | undefined; if (n) { m.normalMap = normals ? n : null; m.needsUpdate = true; } }); }
+export function setTextureQuality(normals: boolean, aniso: number) { quality.normals = normals; quality.aniso = aniso; texCache.forEach(t => { if (t.anisotropy !== aniso) { t.anisotropy = aniso; if (t.image) t.needsUpdate = true; } }); mats.forEach(m => { const nm = m.userData.n as [string, number] | undefined; if (nm && (normals || m.normalMap)) { const n = normals ? tex(nm[0], false, nm[1]) : null; m.normalMap = normals ? n : null; m.needsUpdate = true; } }); }
 export function addWind(m: THREE.Material, amt = .05) {
   m.onBeforeCompile = s => {
     s.uniforms.uWind = windUniform;
@@ -73,7 +76,7 @@ export function material(name: string, ao?: string): THREE.MeshStandardMaterial 
   } else {
     const d = D[name] ?? (console.warn('material tidak dikenal', name), { c: '#f0f' } as Def);
     m = new THREE.MeshStandardMaterial({ color: d.c ?? '#fff', roughness: d.r ?? .7, metalness: d.m ?? 0, name });
-    if (d.t) { m.map = tex(d.t, true, d.s); if (NORMALS.has(d.t)) { const n = tex(d.t.replace('_abu', '') + '_n', false, d.s); m.userData.n = n; m.normalScale.setScalar(d.n ?? .8); if (quality.normals) m.normalMap = n; } }
+    if (d.t) { m.map = tex(d.t, true, d.s); if (NORMALS.has(d.t)) { const n = d.t.replace('_abu', '') + '_n'; m.userData.n = [n, d.s]; m.normalScale.setScalar(d.n ?? .8); if (quality.normals) m.normalMap = tex(n, false, d.s); } }
     if (d.e) { m.emissive.set(d.e); m.emissiveIntensity = d.ei ?? 1; }
     if (d.o) { m.transparent = true; m.opacity = d.o; m.depthWrite = false; }
     if (d.two) m.side = THREE.DoubleSide;
